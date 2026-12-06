@@ -125,3 +125,21 @@ body .modal-content {max-height:calc(100dvh - 2rem);overflow-y:auto;}
 .azoe-date-row input{min-width:0;width:auto;flex:1;}
 #azoe-status{color:var(--mc-text-muted)!important;}
 @media(max-width:575px){.azoe-panel{right:.45rem;width:calc(100vw - .9rem);bottom:4.7rem;height:min(680px,calc(100dvh - 5.5rem));border-radius:1.25rem;}.azoe-launch{right:.65rem;bottom:max(.65rem,env(safe-area-inset-bottom));}.azoe-data{grid-template-columns:1fr;gap:.2rem}.azoe-data dd{text-align:left;margin-bottom:.35rem;}}
+
+/* Auth: el formulario y el fondo viven en el mismo plano; sin imágenes ajenas. */
+.asuras-auth .login-container,.asuras-auth .register-container {height:auto;min-height:100dvh;align-items:stretch;}
+.asuras-auth .login-form,.asuras-auth .register-form {background:transparent;min-width:0;padding:clamp(1rem,4vw,3rem);}
+.asuras-auth .login-form>.card,.asuras-auth .register-form>.card {background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important;box-shadow:none!important;}
+.asuras-auth .banner {background:none!important;color:var(--mc-text-heading)!important;padding:2rem;}
+.asuras-auth .banner::before {background:transparent!important;}
+.asuras-auth .banner-content {color:var(--mc-text-heading);}
+.asuras-auth .form-label {color:var(--mc-text-heading)!important;}
+.asuras-auth a {color:var(--glass-focus);}
+.asuras-glass-nav .glass-logout,.asuras-glass-nav .glass-logout .nav-text {color:#8a3647!important;}
+[data-theme="dark"] .asuras-glass-nav .glass-logout,[data-theme="dark"] .asuras-glass-nav .glass-logout .nav-text {color:#f0b4bd!important;}
+#modalNovedades .modal-content {overflow-y:auto!important;}
+#modalNovedades .novedades-brand-panel {background:linear-gradient(140deg,var(--aurora-1),var(--aurora-2) 55%,var(--aurora-3))!important;color:var(--mc-text-heading)!important;}
+#modalNovedades .novedades-brand-panel h3,#modalNovedades .novedades-brand-panel p {color:var(--mc-text-heading)!important;}
+#modalNovedades .novedades-brand-panel .badge {background:var(--glass-strong)!important;color:var(--mc-text-heading)!important;}
+@media(max-width:767.98px){#modalNovedades .modal-dialog{max-height:calc(100dvh - 1rem);margin:.5rem;}#modalNovedades .modal-content{max-height:calc(100dvh - 1rem);}}
+@media(max-width:575px){.asuras-auth .login-form>.card,.asuras-auth .register-form>.card{padding:.75rem!important;}}

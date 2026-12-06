@@ -44,7 +44,7 @@
     // ── Sincronización con el backend (en background) ─────────────
 
     function guardarTemaEnBackend(tema) {
-        return fetch('/api/configuracion/preferencias/tema', {
+        return fetch(document.querySelector('[data-theme-endpoint]')?.dataset.themeEndpoint || '/api/configuracion/preferencias/tema', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ valor: tema })

@@ -248,6 +248,12 @@ public class RestauracionServiceImpl implements IRestauracionService {
         // ─────────────────────────────────────────────
         @Override
         @Transactional(readOnly = true)
+        public java.util.Optional<RestauracionResumenDTO> buscarPorSpv(String spv) {
+                return restauracionDAO.findByNumeroSpv(spv).map(restauracionMapper::toResumenDTO);
+        }
+
+        @Override
+        @Transactional(readOnly = true)
         public List<RestauracionResumenDTO> listar() {
                 List<Restauracion> restauraciones = restauracionDAO.findAll();
                 Map<Long, String> ultimaGuia = obtenerUltimaGuiaPorRestauracion();

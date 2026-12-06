@@ -31,7 +31,7 @@ public final class MarcacionIntenciones {
         String n=normalizar(texto);
         Intencion i=Intencion.DESCONOCIDA;
         String tipo=tiene(n,"tipo a|solo a|todas a")?"A":tiene(n,"tipo b|solo b|todas b")?"B":null;
-        boolean falta=tiene(n,"falt\\w*|restan|necesit\\w*|pendiente\\w*");
+        boolean falta=tiene(n,"falt\\w*|restan|necesit\\w*|pendiente\\w*|debo|deberia|tengo que|requiero");
         boolean ritmo=tiene(n,"diari\\w*|por dia|cada dia|ritmo");
         boolean conversion=tiene(n,"convert\\w*|equival\\w*|representan|cuantos pesos|cuantas marcaciones");
         boolean meta=tiene(n,"presupuesto|meta|objetivo|cumplir|110|100");
@@ -41,7 +41,7 @@ public final class MarcacionIntenciones {
         else if(tiene(n,"proye\\w*|cerrar\\w*|cierre|terminar\\w*|si sigo"))i=Intencion.PROYECCION;
         else if(ritmo&&(falta||meta))i=Intencion.RITMO;
         else if(falta)i=Intencion.FALTANTE;
-        else if(conversion&&tiene(n,"pesos|cop|dinero|\\d+")&&!tiene(n,"hice|llevo|realice|vendi|vendidas"))i=Intencion.CONVERSION;
+        else if(conversion&&tiene(n,"pesos|cop|dinero|convert\\w*|equival\\w*|representan")&&!tiene(n,"hice|llevo|realice|vendi|vendidas"))i=Intencion.CONVERSION;
         else if(tiene(n,"cumplimiento|porcentaje|voy bien|voy atrasado|como voy|vamos bien|vamos atrasados|avance|cumpli\\w*"))i=Intencion.CUMPLIMIENTO;
         else if(tiene(n,"tipo a|tipo b|tipos|distribucion")&&!meta)i=Intencion.TIPOS;
         else if(tiene(n,"venta\\w*|vend\\w*|hice|llevo|realice|marcac\\w*|produje|produccion|ingreso\\w*"))i=Intencion.VENTA;

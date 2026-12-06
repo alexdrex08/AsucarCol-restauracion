@@ -17,6 +17,8 @@ public interface IRestauracionService {
 
         List<RestauracionResumenDTO> listar();
 
+        java.util.Optional<RestauracionResumenDTO> buscarPorSpv(String spv);
+
         List<RestauracionResumenDTO> listarPorCliente(Long idCliente);
 
         RestauracionDetalleDTO cambiarEstado(Long idRestauracion, CambiarEstadoRequestDTO dto, Long idUsuario,

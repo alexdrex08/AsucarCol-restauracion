@@ -37,7 +37,6 @@
  $('azoe-date-toggle').addEventListener('click',()=>mostrarFecha(dateRow.hidden));
  async function enviar(q){
   if(busy||!loaded)return;q=q.trim();if(!q)return;
-  if(fechaPendiente&&!date.value){status.textContent='Selecciona la fecha para completar la consulta.';mostrarFecha(true);return;}
   lock(true);status.textContent='Consultando…';
   const fecha=date.value||null;
   log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);

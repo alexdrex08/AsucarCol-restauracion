@@ -8,9 +8,11 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link th:href="@{/css/login.css}" rel="stylesheet">
     <title>Iniciar Sesión - Asuras Col</title>
+    <link rel="stylesheet" th:href="@{/css/temas.css}">
+    <link rel="stylesheet" th:href="@{/css/liquid-glass.css}">
 </head>
 
-<body>
+<body class="asuras-auth">
     <div class="login-container">
 
         <!-- FORMULARIO -->
@@ -18,7 +20,7 @@
             <div class="card shadow-sm p-4" style="width:100%; max-width:400px;">
 
                 <div class="text-center mb-4">
-                    <img th:src="@{/img/logo_prototipo.png}" alt="Logo" style="max-width:70px;">
+                    <img th:src="@{/img/logo_prototipo.png}" alt="Asuras Col" style="max-width:70px;">
                     <h4 class="fw-bold mt-2">Asuras Col</h4>
                     <p class="text-muted small">Accede a tu panel de gestión</p>
                 </div>
@@ -41,23 +43,23 @@
                 <form th:action="@{/login}" method="post">
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold">Correo electrónico</label>
+                        <label for="loginCorreo" class="form-label fw-bold">Correo electrónico</label>
                         <div class="input-group">
                             <span class="input-group-text">
                                 <i class="fa-solid fa-envelope"></i>
                             </span>
-                            <input type="email" name="correo" class="form-control" placeholder="alguien@gmail.com"
+                            <input type="email" id="loginCorreo" name="correo" autocomplete="username" class="form-control" placeholder="alguien@gmail.com"
                                 th:value="${correoAnterior}" required autofocus>
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold">Contraseña</label>
+                        <label for="inputContrasena" class="form-label fw-bold">Contraseña</label>
                         <div class="input-group">
                             <span class="input-group-text">
                                 <i class="fa-solid fa-lock"></i>
                             </span>
-                            <input type="password" name="contrasena" id="inputContrasena" class="form-control"
+                            <input type="password" name="contrasena" id="inputContrasena" autocomplete="current-password" class="form-control"
                                 placeholder="••••••••" required>
                             <button type="button" class="btn btn-outline-secondary"
                                 onclick="toggleContrasena('inputContrasena', this)" title="Mostrar/ocultar contraseña">
@@ -93,7 +95,7 @@
         <!-- BANNER -->
         <div class="banner position-relative">
             <div class="banner-content">
-                <img th:src="@{/img/logo_prototipo.png}" alt="Logo" style="max-width:100px;" class="mb-3">
+                <img th:src="@{/img/logo_prototipo.png}" alt="Asuras Col" style="max-width:100px;" class="mb-3">
                 <h2 class="fw-bold">Asuras Col</h2>
                 <p class="lead fst-italic">"Control y confianza en cada registro"</p>
             </div>
