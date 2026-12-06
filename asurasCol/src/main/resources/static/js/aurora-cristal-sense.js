@@ -27,7 +27,9 @@
    const interpolate=(a,b)=>'#'+rgb(a).map((v,i)=>Math.round(v+(rgb(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
    const text=interpolate(p.text,dark?'#f0f5fa':'#172b3c'),muted=interpolate(p.muted,dark?'#e0eaf4':'#253c4f');
    const surface=interpolate(p.surface,dark?'#121e2f':'#ffffff');
-   const desired=dark?.98-.22*t:.97-.30*t;
+   const desired = dark
+    ? 0.91 - 0.47 * t
+    : 0.91 - 0.47 * t;
    const a=Math.max(safeAlpha(rgb(surface),rgb(text),desired),safeAlpha(rgb(surface),rgb(muted),desired));
    const chrome=Math.max(a,.98-.13*t);
    const roles={};for(const [k,[bg,fg,hover]] of Object.entries(p.roles)){
