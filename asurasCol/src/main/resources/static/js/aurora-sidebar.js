@@ -15,6 +15,7 @@
    dialog.append(scrim,fog,side);body.append(dialog);
    body.classList.remove('show-sidebar','toggled');root.classList.add('ag-sidebar-ready');
    toggle.setAttribute('aria-controls',dialog.id);toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-haspopup','dialog');
+   for(const a of side.querySelectorAll('[data-bs-toggle="collapse"][aria-controls]')){const group=doc.getElementById(a.getAttribute('aria-controls'));if(group)a.setAttribute('aria-expanded',String(group.classList.contains('show')));}
    let phase='closed',timer=0,frame=0,prior=null,fallback=false,observer=null,stopMeasure=null;
    const preserved=new Map();
    const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -52,7 +53,7 @@
      if(phase==='closed'||phase==='closing'&&!immediate)return false;
      clearTimeout(timer);cancelAnimationFrame(frame);timer=frame=0;finishMeasure();phase='closing';dialog.classList.remove('ag-sidebar-visible');
      if(immediate||reduced())finishClose(restore);
-     else{measure();timer=setTimeout(()=>finishClose(restore),270);}
+     else{measure();timer=setTimeout(()=>finishClose(restore),310);}
      return true;
    }
    function focusables(){return Array.from(side.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(e=>e.tabIndex>=0&&e.getClientRects().length>0&&!e.closest('[hidden],[inert]'));}
@@ -63,6 +64,7 @@
    dialog.addEventListener('close',()=>{if(!dialog.open&&phase!=='closed')finishClose();});
    dialog.addEventListener('keydown',e=>{
      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();return;}
+     if(e.key===' '&&e.target.matches('a[data-bs-toggle="collapse"]')){e.preventDefault();e.target.click();return;}
      if(e.key!=='Tab')return;
      const items=focusables(),first=items[0]||closeButton,last=items[items.length-1]||closeButton;
      if(e.shiftKey&&(doc.activeElement===first||!side.contains(doc.activeElement))){e.preventDefault();last.focus();}
