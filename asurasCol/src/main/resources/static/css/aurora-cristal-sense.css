@@ -1,0 +1,72 @@
+
+/* Material preference: translucency only on backgrounds, never element opacity. */
+:root{--ag-sense-surface:var(--glass);--ag-sense-chrome:var(--glass-strong);--ag-sense-solid:var(--mc-surface);--ag-sense-muted:var(--mc-text-muted);--ag-sense-blur:17px;--ag-sense-chrome-blur:21px;--ag-sense-button-blur:9px;--ag-sense-refraction:7;--ag-sense-gloss:.10;}
+html[data-ag-sense]{--glass:var(--ag-sense-surface);--glass-strong:var(--ag-sense-chrome);--mc-text-muted:var(--ag-sense-muted);}
+html[data-ag-sense] body main .card,html[data-ag-sense] body .glass-disclosure,
+html[data-ag-sense] body [data-ag-sense-surface]{
+ background-color:var(--ag-sense-solid)!important;
+}
+html[data-ag-sense] body :is(.asuras-glass-nav.navbar,.asuras-glass-sidebar,.azoe-panel,.azoe-launch,.modal-content,.glass-theme-toggle){
+ background-color:var(--ag-sense-solid)!important;
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ html[data-ag-sense] body main .card,html[data-ag-sense] body .glass-disclosure,html[data-ag-sense] body [data-ag-sense-surface]{
+  background-color:var(--ag-sense-surface)!important;backdrop-filter:blur(var(--ag-sense-blur)) saturate(125%);-webkit-backdrop-filter:blur(var(--ag-sense-blur)) saturate(125%);
+ }
+ html[data-ag-sense] body :is(.asuras-glass-nav.navbar,.asuras-glass-sidebar,.azoe-panel,.azoe-launch,.modal-content,.glass-theme-toggle){
+  background-color:var(--ag-sense-chrome)!important;backdrop-filter:blur(var(--ag-sense-chrome-blur)) saturate(125%);-webkit-backdrop-filter:blur(var(--ag-sense-chrome-blur)) saturate(125%);
+ }
+ /* Nested cards and tables should not each create expensive backdrop roots. */
+ html[data-ag-sense] body main .card .card,html[data-ag-sense] body .glass-disclosure .card,html[data-ag-sense] body main .card .table-wrapper{
+  backdrop-filter:none;-webkit-backdrop-filter:none;background-color:transparent!important;
+ }
+}
+html[data-ag-sense] body .btn-primary{--ag-sense-action:var(--ag-sense-primary);--ag-sense-action-hover:var(--ag-sense-primary-hover);}
+html[data-ag-sense] body .btn-success{--ag-sense-action:var(--ag-sense-success);--ag-sense-action-hover:var(--ag-sense-success-hover);}
+html[data-ag-sense] body .btn-danger{--ag-sense-action:var(--ag-sense-danger);--ag-sense-action-hover:var(--ag-sense-danger-hover);}
+html[data-ag-sense] body .btn-warning{--ag-sense-action:var(--ag-sense-warning);--ag-sense-action-hover:var(--ag-sense-warning-hover);}
+html[data-ag-sense] body .btn-info{--ag-sense-action:var(--ag-sense-info);--ag-sense-action-hover:var(--ag-sense-info-hover);}
+html[data-ag-sense] body .btn-secondary{--ag-sense-action:var(--ag-sense-secondary);--ag-sense-action-hover:var(--ag-sense-secondary-hover);}
+html[data-ag-sense] body .btn:is(.btn-primary,.btn-success,.btn-danger,.btn-warning,.btn-info,.btn-secondary):not(:disabled,.disabled,[aria-disabled="true"]){
+ background:var(--ag-sense-action,var(--ag-btn-bg))!important;color:var(--ag-btn-fg)!important;
+ box-shadow:inset 0 1px 0 var(--ag-optic-top),inset 0 -1px 0 var(--ag-optic-bottom)!important;
+}
+html[data-ag-sense] body .btn:is(.btn-primary,.btn-success,.btn-danger,.btn-warning,.btn-info,.btn-secondary):not(:disabled,.disabled,[aria-disabled="true"]):is(:hover,:active,.active,.show){
+ background:var(--ag-sense-action-hover,var(--ag-btn-hover))!important;color:var(--ag-btn-fg)!important;
+}
+html[data-ag-sense] body :is(.card,.ag-week-compare,.ag-budget-item,[data-ag-sense-surface]).ag-sense-lit{
+ background-image:radial-gradient(ellipse at var(--ag-light-x,25%) var(--ag-light-y,12%),rgba(255,255,255,var(--ag-sense-gloss)),transparent 55%)!important;
+}
+/* Dark surfaces use only subtle edge lighting, not a bright scrim over text. */
+html[data-theme="dark"][data-ag-sense] body .ag-sense-lit{background-image:radial-gradient(ellipse at var(--ag-light-x,25%) var(--ag-light-y,12%),rgba(150,190,220,.045),transparent 55%)!important;}
+/* Advanced filter is set only on the backdrop of an actively hovered eligible element. */
+html[data-ag-sense] body .ag-sense-refraction{backdrop-filter:var(--ag-sense-filter)!important;-webkit-backdrop-filter:var(--ag-sense-filter)!important;}
+.ag-sense-settings{max-width:760px;}
+.ag-sense-preview{display:grid;place-items:center;min-height:220px;border-radius:1.1rem;margin:1rem 0 1.5rem;padding:1rem;background:radial-gradient(circle at 15% 25%,var(--aurora-2),transparent 50%),radial-gradient(circle at 78% 75%,var(--aurora-3),transparent 50%),repeating-linear-gradient(120deg,var(--aurora-1) 0 20px,var(--aurora-5) 20px 40px);}
+.ag-sense-sample{display:flex;flex-direction:column;gap:.3rem;width:min(100%,310px);border-radius:1.25rem;padding:1.25rem;border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow);color:var(--mc-text);}
+.ag-sample-action,.ag-sample-neutral{padding:.5rem .75rem;border-radius:.75rem;font-size:.8rem;font-weight:600;}
+.ag-sample-action{background:var(--ag-sense-primary,var(--ag-primary));color:var(--ag-on-primary)!important;}
+.ag-sample-neutral{background:var(--ag-sense-secondary,var(--ag-quiet));color:var(--ag-on-quiet)!important;}
+.ag-sense-range{--ag-range-position:50%;padding:.6rem 0;display:flex;align-items:center;}
+.ag-sense-range input{appearance:none;-webkit-appearance:none;width:100%;height:44px;cursor:pointer;margin:0;background:transparent;touch-action:pan-y;}
+.ag-sense-range input::-webkit-slider-runnable-track{height:10px;border-radius:10px;background:linear-gradient(to right,var(--ag-primary) var(--ag-range-position),var(--mc-surface-hover) var(--ag-range-position));border:1px solid var(--mc-border);}
+.ag-sense-range input::-moz-range-track{height:10px;border-radius:10px;background:linear-gradient(to right,var(--ag-primary) var(--ag-range-position),var(--mc-surface-hover) var(--ag-range-position));border:1px solid var(--mc-border);}
+.ag-sense-range input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;height:34px;width:45px;margin-top:-13px;border-radius:22px;background:linear-gradient(145deg,var(--ag-optic-top),var(--ag-sense-solid));border:1px solid var(--mc-border);box-shadow:inset 0 1px 1px white,0 3px 10px var(--ag-optic-shade);transition:transform 180ms var(--ag-ease);}
+.ag-sense-range input::-moz-range-thumb{height:32px;width:43px;border-radius:22px;background:linear-gradient(145deg,var(--ag-optic-top),var(--ag-sense-solid));border:1px solid var(--mc-border);box-shadow:inset 0 1px 1px white,0 3px 10px var(--ag-optic-shade);transition:transform 180ms var(--ag-ease);}
+.ag-sense-range input:active::-webkit-slider-thumb{transform:scale(1.14,.92);}
+.ag-sense-range input:active::-moz-range-thumb{transform:scale(1.14,.92);}
+.ag-sense-range input:focus-visible{outline:2px solid var(--glass-focus);outline-offset:3px;border-radius:.5rem;}
+.ag-sense-range-labels{display:flex;justify-content:space-between;gap:.5rem;font-size:.8rem;color:var(--mc-text-muted);}
+.ag-sense-presets{display:flex;flex-wrap:wrap;gap:.5rem;}
+#ag-sense-value{font-size:1.25rem;font-weight:650;font-variant-numeric:tabular-nums;}
+@media(prefers-reduced-motion:reduce){.ag-sense-range input::-webkit-slider-thumb{transition:none;}.ag-sense-range input::-moz-range-thumb{transition:none;}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+ html[data-ag-sense] body :is(main .card,.glass-disclosure,.asuras-glass-nav.navbar,.asuras-glass-sidebar,.azoe-panel,.azoe-launch,.modal-content,.glass-theme-toggle,[data-ag-sense-surface],.ag-sense-refraction){
+  background:var(--mc-surface)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ html[data-ag-sense] body .btn:is(.btn-primary,.btn-success,.btn-danger,.btn-warning,.btn-info,.btn-secondary):not(:disabled,.disabled,[aria-disabled="true"]){background:var(--ag-btn-bg)!important;color:var(--ag-btn-fg)!important;}
+ html[data-ag-sense] body .ag-sense-lit{background-image:none!important;}
+ .ag-sense-range input{appearance:auto;-webkit-appearance:auto;accent-color:var(--ag-primary);}
+ .ag-sense-range input::-webkit-slider-thumb{appearance:auto;-webkit-appearance:auto;}
+}
+@media(forced-colors:active){html[data-ag-sense] body .btn{background:ButtonFace!important;color:ButtonText!important;border:1px solid ButtonText!important;}}

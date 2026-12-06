@@ -198,6 +198,17 @@
                             </div>
                         </div>
 
+                        <section class="card mb-4" aria-labelledby="ag-sense-link">
+                            <div class="card-body">
+                                <h2 id="ag-sense-link" class="h5">Aurora Cristal Sense</h2>
+                                <p class="ag-caption">Personaliza la transparencia, refracción y densidad del cristal para toda tu sesión.</p>
+                                <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                    <strong th:text="${auroraCristalSense} + '%'">50%</strong>
+                                    <a class="btn btn-outline-primary" th:href="@{/configuracion/cristal-sense}">Personalizar cristal</a>
+                                </div>
+                            </div>
+                        </section>
+
                         <!-- INFO DEL SISTEMA -->
                         <div class="card shadow-sm border-0">
                             <div class="card-header bg-white border-bottom py-3">

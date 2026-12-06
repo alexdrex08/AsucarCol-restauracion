@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(titulo='Aurora Cristal Sense')}"></head>
+<body class="toggled">
+<header th:replace="~{fragments/header :: header}"></header>
+<div class="d-flex" id="wrapper">
+    <div th:replace="~{fragments/sidebar :: menu}"></div>
+    <div id="page-content-wrapper">
+        <main class="container-fluid p-4 my-5" id="inicio-container">
+            <div class="ag-page-title">
+                <div><a th:href="@{/configuracion/perfil}" class="btn btn-sm btn-outline-secondary mb-2">Volver a Configuración</a><h1>Aurora Cristal Sense</h1>
+                <p class="ag-caption">Personaliza el material de Aurora Glass. La preferencia pertenece a tu cuenta.</p></div>
+            </div>
+            <div th:if="${mensaje}" class="alert alert-success" role="status" th:text="${mensaje}"></div>
+            <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+            <section class="card ag-sense-settings" aria-labelledby="ag-sense-heading">
+                <div class="card-body">
+                    <h2 class="h5" id="ag-sense-heading">Intensidad del cristal</h2>
+                    <div class="ag-sense-preview" aria-label="Vista previa de apariencia, datos de ejemplo">
+                        <div class="ag-sense-sample" data-ag-sense-surface>
+                            <span class="ag-caption">Vista previa</span>
+                            <strong class="ag-value">$ 1.350.000</strong><span>75% de cumplimiento</span>
+                            <div class="d-flex gap-2 flex-wrap mt-2"><span class="ag-sample-action">Acción primaria</span><span class="ag-sample-neutral">Secundaria</span></div>
+                        </div>
+                    </div>
+                    <form method="post" th:action="@{/configuracion/cristal-sense}" id="ag-sense-form">
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <label for="ag-sense-level" class="form-label mb-0">Nivel de translucidez</label>
+                            <output id="ag-sense-value" for="ag-sense-level" th:text="${cristalSense}+'%'">50%</output>
+                        </div>
+                        <div class="ag-sense-range" data-ag-sense-range>
+                            <input id="ag-sense-level" type="range" name="nivel" min="0" max="100" step="1" th:value="${cristalSense}" aria-describedby="ag-sense-description">
+                        </div>
+                        <div class="ag-sense-range-labels"><span>Cristal esmerilado</span><span>Cristal translúcido</span></div>
+                        <p id="ag-sense-description" class="ag-caption mt-3">Hacia la izquierda: más sólido y desenfoque mayor. Hacia la derecha: menos tinte, más detalle detrás del cristal y reflejos más perceptibles.</p>
+                        <div class="ag-sense-presets" aria-label="Niveles predefinidos">
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-ag-sense-preset="0">Sólido</button>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-ag-sense-preset="50">Equilibrado</button>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-ag-sense-preset="100">Translúcido</button>
+                        </div>
+                        <p class="ag-caption mt-3">El contraste y las preferencias de accesibilidad tienen prioridad. La refracción avanzada depende del navegador. Los cambios se previsualizan sin guardarse hasta confirmar.</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-primary">Guardar preferencia</button>
+                            <a th:href="@{/configuracion/perfil}" class="btn btn-outline-secondary">Cancelar</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<script th:replace="~{fragments/scripts :: scripts}"></script>
+</body></html>

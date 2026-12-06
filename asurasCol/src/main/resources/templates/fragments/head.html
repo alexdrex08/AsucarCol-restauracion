@@ -9,6 +9,8 @@
             ? #authentication.principal.id : 'guest'}]]*/ 'guest';
     </script>
     <script th:src="@{/js/tema-init.js}"></script>
+    <script th:inline="javascript">window.AG_CRISTAL_SENSE = /*[[${auroraCristalSense}]]*/ 50;</script>
+    <script th:src="@{/js/aurora-cristal-sense.js}"></script>
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
         integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
@@ -36,6 +38,7 @@
     <script th:src="@{/js/aurora-floating.js}" defer></script>
     <link rel="stylesheet" th:href="@{/css/aurora-lenses.css}">
     <script th:src="@{/js/aurora-lenses.js}" defer></script>
+    <link rel="stylesheet" th:href="@{/css/aurora-cristal-sense.css}">
 
 
     <title th:text="${titulo} ? ${nombreSistema} : 'MedicColombia'">MedicColombia</title>

@@ -17,6 +17,17 @@ public class GlobalModelAttributes {
     @Autowired
     private ConfiguracionSistemaService configuracionService;
 
+    @Autowired
+    private com.sena.meciccolombia.mediccolombia.service.ConfiguracionUsuarioService preferenciasUsuario;
+
+    @ModelAttribute("auroraCristalSense")
+    public int auroraCristalSense() {
+        var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if(auth==null||!(auth.getPrincipal() instanceof com.sena.meciccolombia.mediccolombia.security.MyUserDetails user))return 50;
+        try{return com.sena.meciccolombia.mediccolombia.web.controller.view.CristalSenseController.normalizar(preferenciasUsuario.obtenerPreferenciaUsuario(user.getId(),"aurora_cristal_sense","50"));}
+        catch(RuntimeException e){return 50;}
+    }
+
     @Value("${app.version:3.1-beta}")
     private String appVersionProperty;
 
