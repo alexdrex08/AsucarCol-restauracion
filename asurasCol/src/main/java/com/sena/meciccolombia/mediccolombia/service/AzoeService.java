@@ -91,6 +91,9 @@ public class AzoeService {
         String n=normalizar(pregunta);
         Social social=AzoePersonalidad.detectar(pregunta);
         if(social!=null)return responderSocial(c,social);
+        // Una cortesía seguida de una consulta no debe consumir la pregunta.
+        pregunta=pregunta.replaceFirst("(?iu)^\\s*[¡¿]?(?:(?:muchas |mil )?gracias(?: azoe)?|perfecto|genial|listo)[!,.\\s]+","").trim();
+        n=normalizar(pregunta);
         if(tiene(n,"elimina|eliminar|borra|borrar|modifica|modificar|registra|registrar|guarda|guardar|actualiza|actualizar|cambia el estado"))
             return texto("Solo consultas","No puedo cambiar registros. Utiliza los formularios y sus confirmaciones.",INICIO);
         if(n.equals("ayuda")||n.equals("que puedes hacer"))return c.saludo();
@@ -137,7 +140,7 @@ public class AzoeService {
         boolean recuentoNuevo=AzoeRecuento.cantidad(n)&&AzoeRecuento.tema(n)&&!marcacion(n)&&!tiene(n,"cuantos dias|cuantas horas|cuanto tiempo");
         boolean contextoCliente=c.actual!=null&&c.actual.clase().equals("cliente")&&c.dominio.equals("cliente")&&(tiene(n,"tiene|de este cliente|del cliente|sus")||n.equals("muestrame las restauraciones")||n.equals("lista de restauraciones"));
         if((seguimientoRest||recuentoNuevo)&&!contextoCliente){
-            c.tema=Tema.RESTAURACIONES;
+            c.tema=Tema.RESTAURACIONES;c.consultaFecha=null;
             // Para un cliente explícito se utiliza su ID real, nunca se convierte un nombre en un recuento global.
             final String consulta=n;
             var coincidencias=clientes.listar().stream().filter(x->nombreEn(consulta,x.getNombreCliente())).toList();
@@ -188,6 +191,7 @@ public class AzoeService {
         return texto("No pude identificar la consulta","Escribe una pregunta sobre marcaciones, un SPV completo o el nombre de un cliente. No inventaré datos.",INICIO);
     }
     private Respuesta responderSocial(Conversacion c,Social social){
+        if(social==Social.IDENTIDAD&&c.tema==Tema.GENERAL)c.tema=Tema.SISTEMA;
         var frase=AzoePersonalidad.responder(c.tema,social,c.varianteSocial++,c.usuarioNombre);
         if(social==Social.CANCELACION||social==Social.DESPEDIDA){
             c.cancelarConsulta();
@@ -210,7 +214,7 @@ public class AzoeService {
     private static Seleccion seleccionRest(RestauracionResumenDTO r){return new Seleccion("restauracion",r.getId(),seguro(r.getNombreCliente())+" · SPV "+seguro(r.getNumeroSpv())+" · "+seguro(r.getEstadoActual()),r.getNumeroSpv());}
     private static Seleccion seleccionCliente(ClienteResponseDTO c){String id=c.getIdentificacion();String mascara=id==null||id.length()<4?"":" · ID termina en "+id.substring(id.length()-3);return new Seleccion("cliente",c.getId(),seguro(c.getNombreCliente())+mascara,null);}
     private Respuesta seleccionar(Conversacion c,List<Seleccion> list,String consulta){
-        if(!list.isEmpty())c.tema=list.get(0).clase().equals("cliente")?Tema.CLIENTES:Tema.RESTAURACIONES;
+        if(!list.isEmpty()){c.tema=list.get(0).clase().equals("cliente")?Tema.CLIENTES:Tema.RESTAURACIONES;c.consultaFecha=null;c.preguntaRecuento=null;}
         if(list.size()==1){c.actual=list.get(0);c.opciones=List.of();c.pendiente=null;c.dominio=c.actual.clase();return responderSeleccion(c,c.actual,consulta);}
         return opciones(c,"Encontré "+list.size()+" coincidencias",list.size()>10?"Hay muchas coincidencias. Muestro las primeras 10; si no está la que buscas, escribe el SPV o el nombre completo.":"¿A cuál te refieres? Puedes responder por número, SPV o primera/segunda.",list,consulta);
     }
@@ -305,7 +309,9 @@ public class AzoeService {
     }
     private Respuesta responderMarcacion(Conversacion c,String pregunta,YearMonth periodo,LocalDate elegida,LocalDate hoy){
         String n=normalizar(pregunta);
-        c.tema=AzoePersonalidad.marcacion(n,c.tema,c.dominio.equals("marcacion")&&(AzoeRecuento.seguimiento(n)||elegida!=null));
+        boolean mismoDominio=c.dominio.equals("marcacion");
+        c.tema=AzoePersonalidad.marcacion(n,c.tema,mismoDominio&&(AzoeRecuento.seguimiento(n)||elegida!=null));
+        if(!mismoDominio){c.marcacion=null;c.fechaMarcacion=null;}
         c.dominio="marcacion";c.preguntaRecuento=null;c.opciones=List.of();c.pendiente=null;c.actual=null;
         var tiempo=tiempo(pregunta,hoy,elegida);
         if(tiempo.fecha()==null&&tiene(n,"ese dia|aquel dia")&&c.fechaMarcacion!=null)tiempo=new AzoeLenguaje.Tiempo(c.fechaMarcacion,null);

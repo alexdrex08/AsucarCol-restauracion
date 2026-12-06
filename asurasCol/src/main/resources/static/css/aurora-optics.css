@@ -1,0 +1,42 @@
+
+/* Aurora Optics: original web adaptation of optical tiers and sliding selection.
+   Keep decorative effects out of text, input and dropdown stacking contexts. */
+:root{
+ --ag-optic-dense:26px;--ag-optic-medium:16px;--ag-optic-light:8px;
+ --ag-optic-top:rgba(255,255,255,.88);--ag-optic-side:rgba(122,177,207,.26);
+ --ag-optic-bottom:rgba(215,153,178,.21);--ag-optic-sheen:rgba(255,255,255,.38);
+ --ag-optic-shade:rgba(36,57,78,.13);
+}
+[data-theme="dark"]{
+ --ag-optic-top:rgba(220,239,255,.24);--ag-optic-side:rgba(135,190,230,.16);
+ --ag-optic-bottom:rgba(211,139,180,.13);--ag-optic-sheen:rgba(205,235,255,.10);
+ --ag-optic-shade:rgba(0,8,20,.30);
+}
+/* Dense: floating chrome. Reflections are an inset border, not a filter on the content. */
+.asuras-glass-nav.navbar,.azoe-panel,.azoe-launch{
+ box-shadow:inset 0 1px 0 var(--ag-optic-top),inset 1px 0 var(--ag-optic-side),inset -1px -1px var(--ag-optic-bottom),0 12px 32px var(--ag-optic-shade)!important;
+ background-image:linear-gradient(145deg,var(--ag-optic-sheen),transparent 38%)!important;
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .asuras-glass-nav.navbar,.azoe-panel{backdrop-filter:blur(var(--ag-optic-dense)) saturate(135%);-webkit-backdrop-filter:blur(var(--ag-optic-dense)) saturate(135%);}
+ .azoe-launch{backdrop-filter:blur(var(--ag-optic-medium)) saturate(130%);-webkit-backdrop-filter:blur(var(--ag-optic-medium)) saturate(130%);}
+}
+/* Medium: static reading cards. No repeated shimmer or content movement. */
+body .card.glass-kpi,body .card.ag-register{
+ box-shadow:inset 0 1px 0 var(--ag-optic-top),inset 1px 0 var(--ag-optic-side),inset -1px -1px var(--ag-optic-bottom),0 8px 24px var(--ag-optic-shade)!important;
+}
+body .card.glass-kpi:hover,body .card.ag-register:hover{box-shadow:inset 0 1px 0 var(--ag-optic-top),inset 1px 0 var(--ag-optic-side),inset -1px -1px var(--ag-optic-bottom),0 8px 24px var(--ag-optic-shade)!important;}
+/* Lightweight liquid selection. The native Bootstrap tab remains the interaction target. */
+[data-ag-liquid-tabs].ag-liquid-ready{position:relative;isolation:isolate;}
+.ag-liquid-indicator{position:absolute;top:0;left:0;width:var(--ag-pill-w,0px);height:var(--ag-pill-h,0px);transform:translate(var(--ag-pill-x,0px),var(--ag-pill-y,0px));border-radius:.75rem;background:var(--ag-primary);box-shadow:inset 0 1px 0 var(--ag-optic-top),inset 0 -1px 0 var(--ag-optic-bottom),0 3px 8px var(--ag-optic-shade);pointer-events:none;z-index:0;opacity:0;transition:transform 250ms cubic-bezier(.2,.75,.25,1),width 250ms cubic-bezier(.2,.75,.25,1),height 250ms cubic-bezier(.2,.75,.25,1),opacity 140ms;}
+.ag-liquid-ready.ag-liquid-positioned>.ag-liquid-indicator{opacity:1;}
+.ag-liquid-ready>.nav-item:not(.ag-liquid-indicator){position:relative;z-index:1;}
+html body .analytics-tabs.ag-liquid-ready.ag-liquid-positioned .nav-link.active{background:transparent!important;color:var(--ag-on-primary)!important;box-shadow:none;}
+.ag-liquid-ready .nav-link{transition:color 160ms,transform 160ms;}
+.ag-liquid-ready .nav-link:active{transform:scale(.97);}
+@media(prefers-reduced-motion:reduce){.ag-liquid-indicator,.ag-liquid-ready .nav-link{transition:none!important;}}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more){
+ .asuras-glass-nav.navbar,.azoe-panel,.azoe-launch{background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:var(--mc-surface)!important;}
+ .ag-liquid-indicator{display:none!important;}
+ html body .analytics-tabs.ag-liquid-ready.ag-liquid-positioned .nav-link.active{background:var(--ag-primary)!important;}
+}

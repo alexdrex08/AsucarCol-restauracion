@@ -148,4 +148,25 @@ class AzoeServiceTest {
         assertEquals(AzoePersonalidad.Social.CANCELACION,AzoePersonalidad.detectar("No, gracias"));
         assertEquals(AzoePersonalidad.Tema.ASESORES,AzoePersonalidad.marcacion("cuanto vendieron los asesores",AzoePersonalidad.Tema.GENERAL,false));
     }
+
+    @Test void todasLasTematicasTienenPersonalidad(){
+        for(var tema:AzoePersonalidad.Tema.values()){
+            var r=AzoePersonalidad.responder(tema,AzoePersonalidad.Social.AGRADECIMIENTO,0,"Ana");
+            var otro=AzoePersonalidad.responder(tema,AzoePersonalidad.Social.AGRADECIMIENTO,1,"Ana");
+            assertNotEquals(r.mensaje(),otro.mensaje());
+            assertFalse(r.mensaje().isBlank());
+        }
+        assertTrue(preguntar("¿Quién soy?").mensaje().contains("sesión"));
+        assertEquals(AzoePersonalidad.Tema.SISTEMA,chat.tema());
+        assertTrue(preguntar("Gracias").mensaje().contains("sistema"));
+        verifyNoInteractions(restauraciones,clientes,datos,marcaciones);
+    }
+    @Test void graciasMantieneFechaPendienteYCancelarLaLimpia(){
+        assertTrue(preguntar("Cuántas marcaciones necesito para el día").pedirFecha());
+        assertEquals(AzoePersonalidad.Tema.MARCACIONES,chat.tema());
+        assertTrue(preguntar("Gracias").pedirFecha());
+        assertFalse(preguntar("Ya no").pedirFecha());
+        assertFalse(preguntar("Gracias").pedirFecha());
+        verifyNoInteractions(restauraciones,clientes,datos,marcaciones);
+    }
 }

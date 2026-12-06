@@ -1,6 +1,6 @@
 <div th:fragment="panel" th:if="${analitica != null}" xmlns:th="http://www.thymeleaf.org" class="analytics-workspace">
     <div class="analytics-intro"><p class="text-muted mb-2">Consulta una categoría a la vez. Todos los indicadores son de solo lectura.</p></div>
-    <ul class="nav nav-pills analytics-tabs" id="analytics-tabs" role="tablist" aria-label="Categorías de estadísticas">
+    <ul class="nav nav-pills analytics-tabs" id="analytics-tabs" data-ag-liquid-tabs role="tablist" aria-label="Categorías de estadísticas">
         <li class="nav-item" role="presentation"><button class="nav-link active" id="analytics-tab-resumen" data-bs-toggle="tab" data-bs-target="#analytics-resumen" type="button" role="tab" aria-controls="analytics-resumen" aria-selected="true">Resumen</button></li>
         <li class="nav-item" role="presentation"><button class="nav-link" id="analytics-tab-objetivos" data-bs-toggle="tab" data-bs-target="#analytics-objetivos" type="button" role="tab" aria-controls="analytics-objetivos" aria-selected="false" tabindex="-1">Objetivos</button></li>
         <li class="nav-item" role="presentation"><button class="nav-link" id="analytics-tab-semanas" data-bs-toggle="tab" data-bs-target="#analytics-semanas" type="button" role="tab" aria-controls="analytics-semanas" aria-selected="false" tabindex="-1">Comparativa</button></li>
@@ -72,7 +72,7 @@
               <div><h3 class="h6 mb-0" th:text="'Semana ' + ${iter.count}"></h3><p class="ag-caption mb-0" th:text="${s.inicio} + ' — ' + ${s.fin}"></p></div>
               <div class="ag-week-status">
                 <strong th:text="${@marcacionFormato.porcentaje(s.cumplimiento)}"></strong>
-                <small th:text="${s.presupuesto == null ? 'Presupuesto pendiente' : (s.diferencia >= 0 ? 'Meta cubierta' : 'Por alcanzar')}"></small>
+                <small th:text="${s.presupuesto == null ? 'Presupuesto pendiente' : (s.presupuesto == 0 ? 'Meta de $ 0' : (s.diferencia >= 0 ? 'Meta cubierta' : 'Por alcanzar'))}"></small>
               </div>
             </header>
             <div class="ag-week-bars">
@@ -87,7 +87,7 @@
               </div>
             </div>
             <footer class="ag-week-foot">
-              <span th:text="${s.diferencia == null ? 'Diferencia pendiente' : (s.diferencia >= 0 ? 'Excedente respecto a la meta' : 'Diferencia respecto a la meta')}"></span>
+              <span th:text="${s.diferencia == null ? 'Diferencia pendiente' : (s.diferencia > 0 ? 'Excedente respecto a la meta' : 'Diferencia respecto a la meta')}"></span>
               <strong th:text="${@marcacionFormato.cop(s.diferencia)}"></strong>
             </footer>
           </article>
