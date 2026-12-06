@@ -9,10 +9,10 @@
    const place=()=>{
      raf=0;if(dead)return;
      const active=tabs.querySelector('.nav-link.active');
-     if(!active||!active.offsetWidth||!tabs.clientWidth){tabs.classList.remove('ag-liquid-positioned');return;}
+     if(!active||!active.offsetWidth||!tabs.clientWidth){if(tabs.classList.contains('ag-liquid-positioned'))tabs.classList.remove('ag-liquid-positioned');return;}
      const ar=active.getBoundingClientRect(),tr=tabs.getBoundingClientRect();
      for(const [name,value] of Object.entries({x:ar.left-tr.left+tabs.scrollLeft-tabs.clientLeft,y:ar.top-tr.top+tabs.scrollTop-tabs.clientTop,w:ar.width,h:ar.height}))pill.style.setProperty('--ag-pill-'+name,value+'px');
-     tabs.classList.add('ag-liquid-positioned');
+     if(!tabs.classList.contains('ag-liquid-positioned'))tabs.classList.add('ag-liquid-positioned');
    };
    const refresh=()=>{if(!dead&&!raf)raf=requestAnimationFrame(place);};
    const ro=typeof ResizeObserver==='function'?new ResizeObserver(refresh):null;ro?.observe(tabs);
