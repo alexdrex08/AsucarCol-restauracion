@@ -12,18 +12,21 @@ public final class MarcacionAnalitica {
         long venta, Long diferencia, BigDecimal cumplimiento, BigDecimal variacion,
         BigDecimal diferenciaEquivalenteA, long unidades, BigDecimal cumplimientoUnidades,
         Long presupuestoAcumulado, long ventaAcumulada, Long diferenciaAcumulada,
-        BigDecimal cumplimientoAcumulado) {}
+        BigDecimal cumplimientoAcumulado, int diasDisponibles, Objetivo objetivo,
+        BigDecimal metaSemanalPorAsesor, BigDecimal metaDiariaPorAsesor) {}
     public record Objetivo(long presupuesto,long faltante,long equivalentesA,long equivalentesB,
         BigDecimal requeridoDiario) {}
     public record Participacion(String codigo,long marcaciones,long facturas,BigDecimal relacion,
         BigDecimal participacion) {}
+    public record Tendencia(LocalDate fecha,Long venta,BigDecimal meta) {}
     public record Informe(LocalDate inicio,LocalDate fin,int diasTotales,int diasRegistrados,
         int diasTranscurridos,int diasSinRegistro,int diasRestantes,
         long totalA,long totalB,BigDecimal porcentajeA,BigDecimal porcentajeB,
         BigDecimal promedioDiario,BigDecimal proyeccion,LocalDate mejorDia,Long mejorVenta,
         Objetivo meta100,Objetivo meta110,BigDecimal metaDiariaUnidades,
         BigDecimal variacionMensual,BigDecimal cumplimientoUnidades,
-        List<Comparativa> semanas,List<Participacion> asesores,long escalaGrafico) {}
+        List<Comparativa> semanas,List<Participacion> asesores,long escalaGrafico,
+        List<Tendencia> tendencia,long escalaDiaria,int asesoresRegistrados, int diasDisponibles) {}
     public static Informe calcular(Resumen resumen, LocalDate hoy) {
         List<Semana> semanas=resumen.semanas();
         if(semanas.isEmpty()) throw new IllegalArgumentException("Periodo sin semanas.");
@@ -32,11 +35,21 @@ public final class MarcacionAnalitica {
         long a=0,b=0,venta=0,acumPres=0,acumVenta=0,escala=1;
         LocalDate mejorDia=null; Long mejorVenta=null;
         boolean acumuladoCompleto=true;
+        List<Tendencia> tendencia=new ArrayList<>();
+        long escalaDiaria=1;
+        int diasDisponibles=0;
+        int asesoresRegistrados=resumen.asesores().size();
         List<Comparativa> comparativas=new ArrayList<>();
         for(Semana s:semanas){
             long ventaSemana=0,unidadesSemana=0;
+            int disponiblesSemana=0;
             for(Dia d:s.dias()){
+                if(d.fecha().isAfter(hoy) || (d.fecha().equals(hoy) && d.venta()==null)) {
+                    disponiblesSemana++; diasDisponibles++;
+                }
                 if(d.fecha().isAfter(hoy)){restantes++;continue;}
+                tendencia.add(new Tendencia(d.fecha(),d.venta(),d.meta()));
+                escalaDiaria=Math.max(escalaDiaria,Math.max(d.venta()==null?0:d.venta(),d.meta()==null?0:d.meta().setScale(0,RoundingMode.CEILING).longValue()));
                 transcurridos++;
                 if(d.venta()==null)continue;
                 registrados++; a+=d.a(); b+=d.b(); venta+=d.venta();
@@ -55,7 +68,10 @@ public final class MarcacionAnalitica {
                 unidadesSemana, cumplimientoUnidades(unidadesSemana,p),
                 acumuladoCompleto?acumPres:null,acumVenta,
                 acumuladoCompleto?acumVenta-acumPres:null,
-                acumuladoCompleto?MarcacionCalculos.cumplimiento(acumVenta,acumPres):null));
+                acumuladoCompleto?MarcacionCalculos.cumplimiento(acumVenta,acumPres):null,
+                disponiblesSemana,p==null?null:objetivo(p,ventaSemana,disponiblesSemana),
+                p==null?null:MarcacionCalculos.dividir(p,MarcacionCalculos.TARIFA_A*asesoresRegistrados),
+                p==null?null:MarcacionCalculos.dividir(p,MarcacionCalculos.TARIFA_A*asesoresRegistrados*7)));
         }
         // Se proyecta por días realmente registrados, incluyendo registros explícitos de cero.
         // No interpretar fechas sin registro como ventas de cero.
@@ -65,10 +81,10 @@ public final class MarcacionAnalitica {
                 .divide(BigDecimal.valueOf(registrados),2,RoundingMode.HALF_UP));
         long presupuesto=resumen.presupuesto();
         boolean completo=resumen.completo();
-        Objetivo meta100=completo?objetivo(presupuesto,venta,restantes):null;
+        Objetivo meta100=completo?objetivo(presupuesto,venta,diasDisponibles):null;
         long presupuesto110=BigDecimal.valueOf(presupuesto).multiply(new BigDecimal("1.10"))
             .setScale(0,RoundingMode.CEILING).longValueExact();
-        Objetivo meta110=completo?objetivo(presupuesto110,venta,restantes):null;
+        Objetivo meta110=completo?objetivo(presupuesto110,venta,diasDisponibles):null;
         long sumaAsesores=resumen.asesores().stream().mapToLong(Asesor::marcaciones).sum();
         List<Participacion> asesores=resumen.asesores().stream()
             .map(x->new Participacion(x.codigo(),x.marcaciones(),x.facturas(),x.relacion(),
@@ -80,7 +96,7 @@ public final class MarcacionAnalitica {
             promedio,proyeccion,mejorDia,mejorVenta,meta100,meta110,
             completo?MarcacionCalculos.dividir(presupuesto,MarcacionCalculos.TARIFA_A*diasTotales):null,
             completo?MarcacionCalculos.cumplimiento(venta-presupuesto,presupuesto):null,
-            cumplimientoUnidades(a+b,completo?presupuesto:null),List.copyOf(comparativas),asesores,escala);
+            cumplimientoUnidades(a+b,completo?presupuesto:null),List.copyOf(comparativas),asesores,escala,List.copyOf(tendencia),escalaDiaria,asesoresRegistrados,diasDisponibles);
     }
     private static BigDecimal cumplimientoUnidades(long unidades, Long presupuesto) {
         return presupuesto==null?null:MarcacionCalculos.cumplimiento(unidades*MarcacionCalculos.TARIFA_A,presupuesto);

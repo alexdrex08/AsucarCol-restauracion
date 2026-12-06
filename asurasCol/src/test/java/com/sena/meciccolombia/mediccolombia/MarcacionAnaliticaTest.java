@@ -23,6 +23,10 @@ class MarcacionAnaliticaTest {
         assertEquals(1,x.diasRegistrados());
         assertEquals(2,x.diasSinRegistro());
         assertEquals(4,x.diasRestantes());
+        assertEquals(5,x.diasDisponibles());
+        assertEquals(5,x.semanas().get(0).diasDisponibles());
+        assertEquals(0,new BigDecimal("30600").compareTo(x.meta100().requeridoDiario()));
+        assertEquals(0,new BigDecimal("7").compareTo(x.semanas().get(0).metaSemanalPorAsesor()));
         assertEquals(2,x.totalA()); assertEquals(1,x.totalB());
         assertEquals(0,new BigDecimal("285000").compareTo(x.proyeccion()));
         assertEquals(153000,x.meta100().faltante());
