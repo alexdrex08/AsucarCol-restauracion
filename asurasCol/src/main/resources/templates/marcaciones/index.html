@@ -17,6 +17,7 @@
     <p th:if="${error}" th:text="${error}" class="alert alert-danger" role="alert"></p>
     <p th:if="${mensaje}" th:text="${mensaje}" class="alert alert-success" role="status"></p>
     <div th:if="${resumen != null}">
+        <div th:replace="~{marcaciones/asistente :: panel}"></div>
         <div th:replace="~{marcaciones/exportaciones :: panel}"></div>
         <p id="marcacion-confirmacion-error" class="alert alert-danger d-none" role="alert"></p>
         <div class="row g-3 mb-4">
@@ -111,4 +112,5 @@
 <script th:src="@{/js/marcaciones/formato.js}"></script>
 <script th:src="@{/js/marcaciones/confirmacion.js}"></script>
 <script th:src="@{/js/marcaciones/exportaciones.js}"></script>
+<script th:src="@{/js/marcaciones/asistente.js}"></script>
 </body></html>

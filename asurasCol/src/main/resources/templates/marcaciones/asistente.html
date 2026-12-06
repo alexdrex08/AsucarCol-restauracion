@@ -1,0 +1,28 @@
+<section th:fragment="panel" class="card p-3 mb-4" xmlns:th="http://www.thymeleaf.org">
+    <details id="asuras-asistente">
+        <summary class="h5 mb-0">Asistente de marcaciones</summary>
+        <div class="mt-3">
+            <p class="small text-muted">Consultas calculadas con tus registros. Sin IA ni servicios externos. No modifica datos.</p>
+            <div id="asuras-chat-log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversación" class="asuras-chat-log">
+                <p class="asuras-chat-respuesta">Hola. Pregúntame por el presupuesto, las ventas, las marcaciones faltantes o tu ritmo para alcanzar la meta.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2 my-3" id="asuras-chat-sugerencias" aria-label="Consultas sugeridas">
+                <button type="button" class="btn btn-outline-secondary btn-sm">¿Cuánto me falta esta semana?</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm">¿Cómo voy este mes?</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm">¿Cuánto vendí hoy?</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm">¿Cuántas marcaciones necesito por día?</button>
+            </div>
+            <form id="asuras-chat-form" th:action="@{/marcaciones/asistente}" method="post" class="d-flex flex-wrap gap-2 align-items-end">
+                <input type="hidden" name="periodo" th:value="${periodo}">
+                <div class="flex-grow-1">
+                    <label for="asuras-chat-pregunta" class="form-label">Tu pregunta</label>
+                    <input id="asuras-chat-pregunta" name="pregunta" class="form-control" maxlength="240" required autocomplete="off" placeholder="¿Cuánto me falta para cumplir el presupuesto?">
+                </div>
+                <button type="submit" class="btn btn-primary">Consultar</button>
+                <button id="asuras-chat-limpiar" type="button" class="btn btn-outline-secondary">Limpiar</button>
+            </form>
+            <p id="asuras-chat-estado" class="small text-muted mt-2 mb-0" role="status"></p>
+            <small class="text-muted">Las preguntas sin fecha usan el mes comercial seleccionado. «Hoy» y «esta semana» usan el calendario actual. El historial solo permanece mientras esta página esté abierta.</small>
+        </div>
+    </details>
+</section>
