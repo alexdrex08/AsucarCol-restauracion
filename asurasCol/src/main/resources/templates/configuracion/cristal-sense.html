@@ -46,6 +46,19 @@
                     </form>
                 </div>
             </section>
+            <section class="card ag-sense-settings mt-3" aria-labelledby="ag-workspace-settings">
+                <div class="card-body">
+                    <h2 id="ag-workspace-settings" class="h5">Aurora Workspace · Experimental</h2>
+                    <p class="ag-caption">Desacopla apartados, muévelos y minimízalos en un dock. Cerrar una ventana devuelve su contenido al lugar original. La navegación entre módulos y las recargas reinician las ventanas.</p>
+                    <form method="post" th:action="@{/configuracion/cristal-sense/workspace}">
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="ag-workspace-enabled" name="activo" value="true" th:checked="${auroraWorkspace}">
+                            <label class="form-check-label" for="ag-workspace-enabled">Activar Aurora Workspace</label>
+                        </div>
+                        <button class="btn btn-primary" type="submit">Guardar Workspace</button>
+                    </form>
+                </div>
+            </section>
         </main>
     </div>
 </div>

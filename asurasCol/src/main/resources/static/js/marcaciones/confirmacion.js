@@ -28,6 +28,7 @@
           if([...data].some(([k,v])=>actual.get(k)!==v)){release();showError();return;}
           hidden(form,'idConfirmado',estado.id);hidden(form,'versionConfirmada',estado.version);
           hidden(form,'confirmado',tipo==='presupuesto'?'true':'false');
+          document.dispatchEvent(new CustomEvent("aurora:confirmed-submit"));
           HTMLFormElement.prototype.submit.call(form);
         };
         if(estado.id==null && tipo!=='presupuesto'){enviar();return;}

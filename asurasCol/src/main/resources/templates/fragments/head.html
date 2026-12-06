@@ -42,6 +42,11 @@
     <script th:src="@{/js/aurora-sense-hover.js}" defer></script>
 
 
+    <script th:inline="javascript">window.AG_WORKSPACE = /*[[${auroraWorkspace}]]*/ false;</script>
+    <link rel="stylesheet" th:href="@{/css/aurora-workspace.css}">
+    <script th:src="@{/js/aurora-workspace.js}" defer></script>
+    <script th:src="@{/js/azoe-workspace.js}" defer></script>
+
     <title th:text="${titulo} ? ${nombreSistema} : 'MedicColombia'">MedicColombia</title>
 
     <th:block th:replace="${linksExtra} ?: _" />

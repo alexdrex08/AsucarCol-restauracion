@@ -19,7 +19,7 @@
     <p th:if="${mensaje}" th:text="${mensaje}" class="alert alert-success" role="status"></p>
     <div th:if="${resumen != null}">
     <p id="marcacion-confirmacion-error" class="alert alert-danger d-none" role="alert"></p>
-    <div class="marcacion-hero">
+    <div class="marcacion-hero" data-ag-window="cumplimiento" data-ag-title="Cumplimiento y faltantes" data-ag-alias="metas|ritmo|resumen comercial|cumplimiento semanal|cumplimiento mensual|faltantes|presupuesto cumplido">
       <section class="card glass-kpi" th:with="s=${semanaVisible}" aria-label="Cumplimiento semanal">
         <div class="ag-kpi-head"><h2 class="h6 glass-eyebrow mb-0">Semana <span th:text="${semanaNumero}"></span></h2><small th:text="${s.inicio} + ' — ' + ${s.fin}"></small></div>
         <div class="ag-kpi-main">
@@ -57,7 +57,7 @@
       <button type="button" data-azoe-open class="btn btn-outline-primary">Consultar a Azoe</button>
       <a href="#estadisticas-marcacion" data-glass-open="estadisticas-marcacion" class="btn btn-outline-secondary">Ver estadísticas</a>
     </div>
-    <section class="card glass-register ag-register mb-3">
+    <section class="card glass-register ag-register mb-3" data-ag-window="registro" data-ag-title="Registro diario" data-ag-alias="registro de marcaciones|registrar marcaciones|registro diario de marcaciones|registro del dia|registro">
             <h2 class="h5">Registro diario</h2>
             <p class="small text-muted">Registra el total del día. Guardar de nuevo la misma fecha reemplaza sus cantidades; no las suma.</p>
             <form method="post" th:action="@{/marcaciones/dia}" data-confirmacion="dia" class="ag-register-form">
@@ -70,7 +70,7 @@
                 <div><button class="btn btn-primary w-100" type="submit">Guardar día</button></div>
             </form><p class="ag-register-total mb-0" aria-live="polite"><span>Venta estimada del registro</span><strong class="ag-value" id="marcacion-total-preview">—</strong></p>
         </section>
-    <details class="glass-disclosure" id="presupuesto-semanal"><summary><span><strong>Presupuestos semanales</strong><small>Configura únicamente los importes de cada semana.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="glass-disclosure-body"><section class="card p-3 mb-4">
+    <details class="glass-disclosure" id="presupuesto-semanal" data-ag-window="presupuesto" data-ag-title="Presupuestos semanales" data-ag-alias="presupuesto semanal|presupuesto|metas semanales"><summary><span><strong>Presupuestos semanales</strong><small>Configura únicamente los importes de cada semana.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="glass-disclosure-body"><section class="card p-3 mb-4">
             <h2 class="h5">Presupuestos semanales</h2>
             <p class="small text-muted">Introduce solamente el presupuesto de cada semana. El resto se calcula automáticamente. Un presupuesto sin registrar no equivale a cero.</p>
             <div class="ag-budget-list">
@@ -94,8 +94,8 @@
              </article>
             </div>
         </section></div></details>
-    <details class="glass-disclosure" id="estadisticas-marcacion"><summary><span><strong>Estadísticas y proyecciones</strong><small>Comparativas, objetivos 100/110%, distribución y tendencias.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="glass-disclosure-body"><div th:replace="~{marcaciones/analitica :: panel}"></div></div></details>
-    <details class="glass-disclosure" id="historial-marcacion"><summary><span><strong>Historial diario</strong><small>Consulta los registros por semana.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="glass-disclosure-body"><section class="card p-3 mb-4">
+    <details class="glass-disclosure" id="estadisticas-marcacion" data-ag-window="estadisticas" data-ag-title="Estadísticas y proyecciones" data-ag-alias="estadisticas|proyecciones|comparativa|analitica|grafico|estadisticas de marcaciones"><summary><span><strong>Estadísticas y proyecciones</strong><small>Comparativas, objetivos 100/110%, distribución y tendencias.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="glass-disclosure-body"><div th:replace="~{marcaciones/analitica :: panel}"></div></div></details>
+    <details class="glass-disclosure" id="historial-marcacion" data-ag-window="historial" data-ag-title="Historial diario" data-ag-alias="historial|registros diarios|historial de marcaciones"><summary><span><strong>Historial diario</strong><small>Consulta los registros por semana.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="glass-disclosure-body"><section class="card p-3 mb-4">
             <h2 class="h5">Historial del periodo</h2>
             <p class="small text-muted">Selecciona una semana para ver los registros. «—» indica que no se ha registrado el dato.</p>
             <details th:each="s : ${resumen.semanas}" class="mb-3">
@@ -111,7 +111,7 @@
                 </tr></tbody></table></div>
             </details>
         </section></div></details>
-    <details class="glass-disclosure" id="asesores-marcacion"><summary><span><strong>Asesores</strong><small>Registra y consulta las marcaciones y facturas.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="glass-disclosure-body"><section class="card p-3 mb-4">
+    <details class="glass-disclosure" id="asesores-marcacion" data-ag-window="asesores" data-ag-title="Asesores" data-ag-alias="asesor|equipo|facturas|registro de asesores"><summary><span><strong>Asesores</strong><small>Registra y consulta las marcaciones y facturas.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="glass-disclosure-body"><section class="card p-3 mb-4">
             <h2 class="h5">Asesores</h2>
             <p class="small text-muted">Registro independiente de marcaciones y facturas por código interno. No se suma otra vez a la venta diaria.</p>
             <form method="post" th:action="@{/marcaciones/asesor}" data-confirmacion="asesor" class="row g-3 align-items-end mb-3">
@@ -127,7 +127,7 @@
                 <tr th:if="${resumen.asesores.isEmpty()}"><td colspan="4">Aún no hay registros de asesores.</td></tr></tbody>
             </table></div>
         </section></div></details>
-    <details class="glass-disclosure" id="exportaciones-marcacion"><summary><span><strong>Exportaciones</strong><small>Descarga PDF, XLSX o CSV por periodo.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="glass-disclosure-body"><div th:replace="~{marcaciones/exportaciones :: panel}"></div></div></details>
+    <details class="glass-disclosure" id="exportaciones-marcacion" data-ag-window="exportaciones" data-ag-title="Exportaciones" data-ag-alias="exportar|descargas|reportes de marcaciones|excel|pdf|csv"><summary><span><strong>Exportaciones</strong><small>Descarga PDF, XLSX o CSV por periodo.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="glass-disclosure-body"><div th:replace="~{marcaciones/exportaciones :: panel}"></div></div></details>
     </div>
 </main>
 </div></div>

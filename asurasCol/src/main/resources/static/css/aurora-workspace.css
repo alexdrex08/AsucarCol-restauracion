@@ -1,0 +1,28 @@
+
+/* Nonmodal windows below Azoe and Bootstrap modals. No duplicate IDs or forms. */
+.ag-workspace-layer{position:fixed;inset:0;z-index:1043;pointer-events:none;isolation:isolate;}
+.ag-workspace-window{position:fixed;pointer-events:auto;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border-radius:1.3rem;border:1px solid var(--glass-edge);background:var(--ag-sense-solid,var(--mc-surface));color:var(--mc-text);box-shadow:inset 0 1px 0 var(--ag-optic-top),inset 0 -1px 0 var(--ag-optic-bottom),0 18px 55px var(--ag-optic-shade);}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.ag-workspace-window,.ag-workspace-dock{background-color:var(--ag-sense-chrome,var(--glass-strong));backdrop-filter:blur(var(--ag-sense-chrome-blur,22px)) saturate(125%);-webkit-backdrop-filter:blur(var(--ag-sense-chrome-blur,22px)) saturate(125%);}}
+.ag-workspace-window[hidden],.ag-workspace-dock[hidden],.ag-window-placeholder[hidden],.ag-window-launch[hidden]{display:none!important;}
+.ag-window-header{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.6rem .8rem;border-bottom:1px solid var(--mc-border-light);background:linear-gradient(130deg,var(--ag-optic-sheen),transparent 70%);cursor:grab;touch-action:none;flex:none;}
+.ag-window-title{font-size:.94rem!important;font-weight:650;margin:0;overflow-wrap:anywhere;color:var(--mc-text-heading)!important;}
+.ag-window-controls{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.2rem;}
+.ag-window-button{min-width:32px;min-height:32px;border:1px solid var(--ag-line);border-radius:.65rem;background:var(--ag-inset);color:var(--mc-text-heading)!important;font:inherit;font-size:.82rem;padding:.25rem .45rem;cursor:pointer;}
+.ag-window-button:hover{background:var(--mc-surface-hover);}
+.ag-window-button:focus-visible,.ag-window-header:focus-visible,.ag-window-grip:focus-visible{outline:2px solid var(--glass-focus)!important;outline-offset:-2px;}
+.ag-window-scroll-frame{flex:1 1 0;min-height:0;display:flex;overflow:hidden;--ag-edge-bg:var(--ag-sense-chrome,var(--mc-surface));}
+.ag-window-content{overflow:auto;overscroll-behavior:contain;flex:1;min-width:0;min-height:0;padding:1rem;scrollbar-width:thin;}
+.ag-window-content>.ag-window-detached{margin:0!important;min-width:0;max-width:100%;}
+.ag-window-content>details>summary{display:none!important;}
+.ag-window-content>details,.ag-window-content>.card,.ag-window-content .card{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border:0!important;}
+.ag-window-content>.marcacion-hero{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));}
+.ag-window-content .ag-register-form{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));}
+.ag-window-content .ag-week-comparison{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));}
+.ag-window-content .table-responsive{overflow-x:auto;}
+.ag-window-grip{flex:none;align-self:flex-end;width:34px;height:28px;cursor:nwse-resize;touch-action:none;background:transparent;border:0;color:var(--mc-text-muted);}
+.ag-workspace-dock{position:fixed;z-index:1044;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:min(72vw,760px);display:flex;gap:.35rem;align-items:center;overflow-x:auto;padding:.45rem;border:1px solid var(--glass-edge);border-radius:1.2rem;background-color:var(--ag-sense-chrome,var(--mc-surface));box-shadow:var(--glass-shadow);}
+.ag-dock-item{display:flex;flex:none;gap:.2rem;align-items:center;}
+.ag-window-launch{display:block;margin:0 0 .35rem auto;}
+.ag-window-placeholder{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;padding:.7rem;margin-bottom:.7rem;border:1px dashed var(--mc-border);border-radius:.8rem;color:var(--mc-text);}
+@media(max-width:635px){.ag-window-header{flex-wrap:wrap;cursor:default;touch-action:auto;}.ag-window-controls button:nth-child(-n+5),.ag-window-controls button:nth-child(7),.ag-window-grip{display:none;}.ag-window-button{min-height:42px;}.ag-workspace-dock{left:8px;transform:none;max-width:calc(100vw - 120px);}.ag-window-content{padding:.65rem;}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){.ag-workspace-window,.ag-workspace-dock{background:var(--mc-surface)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}}

@@ -13,7 +13,7 @@ public class MarcacionSecurityConfig {
     @Bean
     @Order(1)
     public SecurityFilterChain marcacionSecurityFilterChain(HttpSecurity http) throws Exception {
-        http.securityMatcher("/marcaciones","/marcaciones/**","/azoe","/azoe/**","/configuracion/cristal-sense")
+        http.securityMatcher("/marcaciones","/marcaciones/**","/azoe","/azoe/**","/configuracion/cristal-sense","/configuracion/cristal-sense/workspace")
             .authorizeHttpRequests(auth->auth.requestMatchers("/marcaciones/presupuesto").hasRole("ADMIN")
                 .anyRequest().authenticated())
             .exceptionHandling(ex->ex.authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/auth/login")));

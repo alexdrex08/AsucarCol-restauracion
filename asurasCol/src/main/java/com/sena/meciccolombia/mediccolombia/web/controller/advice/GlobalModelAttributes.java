@@ -20,6 +20,14 @@ public class GlobalModelAttributes {
     @Autowired
     private com.sena.meciccolombia.mediccolombia.service.ConfiguracionUsuarioService preferenciasUsuario;
 
+    @ModelAttribute("auroraWorkspace")
+    public boolean auroraWorkspace(){
+        var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if(auth==null||!(auth.getPrincipal() instanceof com.sena.meciccolombia.mediccolombia.security.MyUserDetails user))return false;
+        try{return "true".equals(preferenciasUsuario.obtenerPreferenciaUsuario(user.getId(),"aurora_workspace","false"));}
+        catch(RuntimeException e){return false;}
+    }
+
     @ModelAttribute("auroraCristalSense")
     public int auroraCristalSense() {
         var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();

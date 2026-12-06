@@ -43,4 +43,15 @@ public class CristalSenseController {
         }
         return "redirect:/configuracion/cristal-sense";
     }
+
+    public static final String WORKSPACE="aurora_workspace";
+    @PostMapping("/workspace")
+    public String workspace(@RequestParam(name="activo",defaultValue="false") boolean activo,Authentication auth,RedirectAttributes flash){
+        var user=(MyUserDetails)auth.getPrincipal();
+        try{
+            preferencias.guardarPreferenciaUsuario(user.getId(),WORKSPACE,Boolean.toString(activo));
+            flash.addFlashAttribute("mensaje",activo?"Aurora Workspace experimental activado.":"Aurora Workspace desactivado.");
+        }catch(RuntimeException e){flash.addFlashAttribute("error","No se pudo guardar la preferencia de Workspace.");}
+        return "redirect:/configuracion/cristal-sense";
+    }
 }
