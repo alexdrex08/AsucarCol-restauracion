@@ -11,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import com.sena.meciccolombia.mediccolombia.web.dto.response.*;
 import com.sena.meciccolombia.mediccolombia.service.MarcacionIntenciones.Contexto;
 import static com.sena.meciccolombia.mediccolombia.service.AzoeLenguaje.*;
+import com.sena.meciccolombia.mediccolombia.service.AzoePersonalidad.Tema;
+import com.sena.meciccolombia.mediccolombia.service.AzoePersonalidad.Social;
 
 @Service @RequiredArgsConstructor
 public class AzoeService {
@@ -39,6 +41,10 @@ public class AzoeService {
         private Contexto marcacion;
         private LocalDate fechaMarcacion;
         private String dominio="";
+        private Tema tema=Tema.GENERAL;
+        private int varianteSocial;
+        public synchronized Tema tema(){return tema;}
+        private void cancelarConsulta(){opciones=List.of();actual=null;pendiente=null;consultaFecha=null;preguntaRecuento=null;marcacion=null;fechaMarcacion=null;filtroRest=null;paginaRest=0;dominio="";}
         private Long usuarioId;
         private String usuarioNombre;
         private AzoeRecuento.Filtro filtroRest;
@@ -46,14 +52,14 @@ public class AzoeService {
         private String preguntaRecuento;
         public synchronized void identificar(Long id,String nombre){usuarioId=id;usuarioNombre=nombre;}
         private Respuesta saludo(){return bienvenida(usuarioNombre);}
-        public synchronized Vista vista(){return new Vista("0.3",List.copyOf(historial),saludo());}
-        public synchronized void limpiar(){historial.clear();opciones=List.of();actual=null;pendiente=null;consultaFecha=null;marcacion=null;fechaMarcacion=null;dominio="";filtroRest=null;paginaRest=0;preguntaRecuento=null;}
+        public synchronized Vista vista(){return new Vista("0.4",List.copyOf(historial),saludo());}
+        public synchronized void limpiar(){historial.clear();cancelarConsulta();tema=Tema.GENERAL;varianteSocial=0;}
         private void guardar(String pregunta,Respuesta r){
             historial.addLast(new Turno(pregunta,r));
             while(historial.size()>30)historial.removeFirst();
         }
     }
-    private static Respuesta bienvenida(String nombre){return respuesta("Hola"+(nombre==null||nombre.isBlank()?"":", "+nombre)+". Soy Azoe","Soy tu asistente de Asuras Col, versión 0.3. Puedo ayudarte con marcaciones, clientes y restauraciones. Solo consulto información.",List.of(),INICIO,List.of(),false);}
+    private static Respuesta bienvenida(String nombre){return respuesta("Hola"+(nombre==null||nombre.isBlank()?"":", "+nombre)+". Soy Azoe","Soy tu asistente de Asuras Col, versión 0.4. Puedo ayudarte con marcaciones, clientes y restauraciones. Solo consulto información.",List.of(),INICIO,List.of(),false);}
     private static Respuesta respuesta(String t,String m,List<Dato> d,List<String> s,List<Enlace> e,boolean f){return new Respuesta(t,m,List.copyOf(d),List.of(),List.copyOf(s),List.copyOf(e),f);}
     private static Respuesta texto(String t,String m,List<String> sugerencias){return respuesta(t,m,List.of(),sugerencias,List.of(),false);}
     private static Dato dato(String k,String v){return new Dato(k,v==null||v.isBlank()?"No registrado":v);}
@@ -83,22 +89,19 @@ public class AzoeService {
     }
     private Respuesta resolver(Conversacion c,String pregunta,YearMonth periodo,LocalDate elegida,LocalDate hoy){
         String n=normalizar(pregunta);
+        Social social=AzoePersonalidad.detectar(pregunta);
+        if(social!=null)return responderSocial(c,social);
         if(tiene(n,"elimina|eliminar|borra|borrar|modifica|modificar|registra|registrar|guarda|guardar|actualiza|actualizar|cambia el estado"))
             return texto("Solo consultas","No puedo cambiar registros. Utiliza los formularios y sus confirmaciones.",INICIO);
-        if(n.equals("hola")||n.equals("ayuda")||n.equals("que puedes hacer"))return c.saludo();
-        if(tiene(n,"eres una ia|eres ia|eres una inteligencia artificial|eres inteligencia artificial|eres un robot|eres chatgpt|tienes inteligencia artificial"))
-            return texto("Azoe, sin IA","¡No, no lo soy! Solo soy un chat bastante entrenado en las reglas de Asuras, ja, ja. No adivino: consulto datos y hago cuentas.",INICIO);
-        if(tiene(n,"quien soy|como me llamo|quien esta en sesion|quien ha iniciado sesion"))
-            return texto("Tu sesión",c.usuarioNombre==null?"No tengo disponible tu nombre de sesión.":"Estás en sesión como "+c.usuarioNombre+".",INICIO);
-        if(tiene(n,"gracias|muchas gracias")&&n.length()<45)return texto("¡De nada!","Para eso estoy. Las restauraciones no se cuentan solas... bueno, ahora un poquito sí.",INICIO);
+        if(n.equals("ayuda")||n.equals("que puedes hacer"))return c.saludo();
         if(c.filtroRest!=null&&c.dominio.equals("recuento")&&n.matches("^(ver lista|ver la lista|mostrar lista|mostrar la lista|muestrame la lista|siguiente pagina|pagina siguiente|anterior pagina|pagina anterior)$")){
             int pagina=tiene(n,"siguiente pagina|pagina siguiente")?c.paginaRest+1:tiene(n,"anterior pagina|pagina anterior")?Math.max(0,c.paginaRest-1):0;
             return recuento(c,c.filtroRest,pagina,true);
         }
         if(c.filtroRest!=null&&c.dominio.equals("recuento")&&n.matches("^(si|si por favor|muestramelas|muestramelos|muestrame|verlas)$"))
             return recuento(c,c.filtroRest,0,true);
-        if(n.equals("consultar restauracion por spv")){c.actual=null;c.opciones=List.of();c.pendiente=null;c.dominio="buscar-restauracion";return texto("Restauraciones","Escribe el SPV completo, sus últimas cuatro cifras o el nombre del cliente.",List.of());}
-        if(n.equals("buscar cliente por nombre")){c.actual=null;c.opciones=List.of();c.pendiente=null;c.dominio="buscar-cliente";return texto("Clientes","Escribe el nombre y apellido del cliente.",List.of());}
+        if(n.equals("consultar restauracion por spv")){c.actual=null;c.opciones=List.of();c.pendiente=null;c.dominio="buscar-restauracion";c.tema=Tema.RESTAURACIONES;c.consultaFecha=null;c.preguntaRecuento=null;return texto("Restauraciones","Escribe el SPV completo, sus últimas cuatro cifras o el nombre del cliente.",List.of());}
+        if(n.equals("buscar cliente por nombre")){c.actual=null;c.opciones=List.of();c.pendiente=null;c.dominio="buscar-cliente";c.tema=Tema.CLIENTES;c.consultaFecha=null;c.preguntaRecuento=null;return texto("Clientes","Escribe el nombre y apellido del cliente.",List.of());}
         String spv=idSpv(n);
         if(!c.opciones.isEmpty()){
             Integer numero=opcion(n);
@@ -121,6 +124,7 @@ public class AzoeService {
         }
         if(marcacion(n)&&spv==null&&!cliente(n)&&!tiene(n,"restauraci\\w*|spv|estado|llego|llegada|entreg\\w*|devoluci\\w*|garantia|historial|guia\\w*|abandono|finaliz\\w*"))return responderMarcacion(c,pregunta,periodo,elegida,hoy);
         if(spv!=null){
+            c.tema=Tema.RESTAURACIONES;c.consultaFecha=null;c.preguntaRecuento=null;
             var encontrados=(spv.length()==4?restauraciones.buscarPorSufijoSpv(spv).stream():restauraciones.buscarPorSpv(spv).stream()).map(AzoeService::seleccionRest).toList();
             if(encontrados.isEmpty()){c.actual=null;c.opciones=List.of();c.pendiente=null;return texto("SPV no encontrado","No encontré una restauración con ese SPV o terminación.",List.of("Consultar restauración por SPV"));}
             return seleccionar(c,encontrados,n);
@@ -133,6 +137,7 @@ public class AzoeService {
         boolean recuentoNuevo=AzoeRecuento.cantidad(n)&&AzoeRecuento.tema(n)&&!marcacion(n)&&!tiene(n,"cuantos dias|cuantas horas|cuanto tiempo");
         boolean contextoCliente=c.actual!=null&&c.actual.clase().equals("cliente")&&c.dominio.equals("cliente")&&(tiene(n,"tiene|de este cliente|del cliente|sus")||n.equals("muestrame las restauraciones")||n.equals("lista de restauraciones"));
         if((seguimientoRest||recuentoNuevo)&&!contextoCliente){
+            c.tema=Tema.RESTAURACIONES;
             // Para un cliente explícito se utiliza su ID real, nunca se convierte un nombre en un recuento global.
             final String consulta=n;
             var coincidencias=clientes.listar().stream().filter(x->nombreEn(consulta,x.getNombreCliente())).toList();
@@ -165,7 +170,7 @@ public class AzoeService {
         }
         if((restauracion(n)||c.dominio.equals("buscar-restauracion"))&&!restNombre.isEmpty()){
             if(tiene(n,"cuantas|cuantos|cantidad|total")&&!tiene(n,"dias|tiempo|horas")){
-                if(porNombre.size()==1){c.actual=seleccionCliente(porNombre.get(0));c.dominio="cliente";}
+                if(porNombre.size()==1){c.actual=seleccionCliente(porNombre.get(0));c.dominio="cliente";c.tema=Tema.RESTAURACIONES;}
                 return texto("Restauraciones encontradas","Hay "+restNombre.size()+(restNombre.size()==1?" restauración que coincide con el nombre consultado.":" restauraciones que coinciden con el nombre consultado."),List.of("Muéstrame las restauraciones"));
             }
             return seleccionar(c,restNombre.stream().map(AzoeService::seleccionRest).toList(),n);
@@ -178,9 +183,25 @@ public class AzoeService {
             return responderSeleccion(c,c.actual,n);
         }
         if(c.dominio.equals("marcacion")&&(tiene(n,"y|entonces|ahora|solo|hoy|ayer|semana|mes|dia|diarias")||elegida!=null))return responderMarcacion(c,pregunta,periodo,elegida,hoy);
-        if(restauracion(n)||cliente(n))return texto("Identifica el registro","Dime el SPV completo o el nombre y apellido del cliente para consultar información.",List.of("Consultar restauración por SPV","Buscar cliente por nombre"));
+        if(restauracion(n)||cliente(n)){c.tema=restauracion(n)?Tema.RESTAURACIONES:Tema.CLIENTES;return texto("Identifica el registro","Dime el SPV completo o el nombre y apellido del cliente para consultar información.",List.of("Consultar restauración por SPV","Buscar cliente por nombre"));}
         if(marcacion(n))return responderMarcacion(c,pregunta,periodo,elegida,hoy);
         return texto("No pude identificar la consulta","Escribe una pregunta sobre marcaciones, un SPV completo o el nombre de un cliente. No inventaré datos.",INICIO);
+    }
+    private Respuesta responderSocial(Conversacion c,Social social){
+        var frase=AzoePersonalidad.responder(c.tema,social,c.varianteSocial++,c.usuarioNombre);
+        if(social==Social.CANCELACION||social==Social.DESPEDIDA){
+            c.cancelarConsulta();
+            return texto(frase.titulo(),frase.mensaje(),INICIO);
+        }
+        // Los agradecimientos y saludos no consultan datos ni invalidan la selección pendiente.
+        var opts=new ArrayList<Opcion>();
+        for(int i=0;i<c.opciones.size();i++)opts.add(new Opcion(i+1,c.opciones.get(i).etiqueta(),String.valueOf(i+1)));
+        boolean pedir=c.consultaFecha!=null||c.preguntaRecuento!=null;
+        List<String> sugerencias=opts.isEmpty()&&!pedir?(c.historial.isEmpty()?INICIO:c.historial.peekLast().respuesta().sugerencias()):List.of();
+        String mensaje=frase.mensaje();
+        if(!opts.isEmpty())mensaje+=" Puedes elegir una de las opciones cuando quieras.";
+        else if(pedir)mensaje+=" La fecha sigue pendiente.";
+        return new Respuesta(frase.titulo(),mensaje,List.of(),opts,sugerencias,List.of(),pedir);
     }
     private static boolean nombreParcial(String fragmento,String nombre){
         if(nombre==null)return false;String completo=normalizar(nombre);
@@ -189,6 +210,7 @@ public class AzoeService {
     private static Seleccion seleccionRest(RestauracionResumenDTO r){return new Seleccion("restauracion",r.getId(),seguro(r.getNombreCliente())+" · SPV "+seguro(r.getNumeroSpv())+" · "+seguro(r.getEstadoActual()),r.getNumeroSpv());}
     private static Seleccion seleccionCliente(ClienteResponseDTO c){String id=c.getIdentificacion();String mascara=id==null||id.length()<4?"":" · ID termina en "+id.substring(id.length()-3);return new Seleccion("cliente",c.getId(),seguro(c.getNombreCliente())+mascara,null);}
     private Respuesta seleccionar(Conversacion c,List<Seleccion> list,String consulta){
+        if(!list.isEmpty())c.tema=list.get(0).clase().equals("cliente")?Tema.CLIENTES:Tema.RESTAURACIONES;
         if(list.size()==1){c.actual=list.get(0);c.opciones=List.of();c.pendiente=null;c.dominio=c.actual.clase();return responderSeleccion(c,c.actual,consulta);}
         return opciones(c,"Encontré "+list.size()+" coincidencias",list.size()>10?"Hay muchas coincidencias. Muestro las primeras 10; si no está la que buscas, escribe el SPV o el nombre completo.":"¿A cuál te refieres? Puedes responder por número, SPV o primera/segunda.",list,consulta);
     }
@@ -198,11 +220,12 @@ public class AzoeService {
         return new Respuesta(titulo,mensaje,List.of(),opts,List.of(),List.of(),false);
     }
     private Respuesta responderSeleccion(Conversacion c,Seleccion s,String n){
-        c.dominio=s.clase();c.actual=s;
+        c.dominio=s.clase();c.actual=s;c.tema=s.clase().equals("cliente")?Tema.CLIENTES:Tema.RESTAURACIONES;c.consultaFecha=null;c.preguntaRecuento=null;
         if(s.clase().equals("cliente")){
             var detalle=clientes.obtenerDetalles(s.id());
             var lista=restauraciones.listarPorCliente(s.id());
             boolean preguntaRest=restauracion(n)||tiene(n,"cuantas restauraciones|cuantos procesos");
+            if(preguntaRest)c.tema=Tema.RESTAURACIONES;
             if(preguntaRest&&tiene(n,"llego|llegada|estado|entrega|entrego|ultimo cambio|devolucion|guia")){
                 if(lista.isEmpty())return texto("Cliente sin restauraciones",detalle.getNombreCliente()+" no tiene restauraciones vinculadas.",List.of("Ver información del cliente"));
                 return seleccionar(c,lista.stream().map(AzoeService::seleccionRest).toList(),n);
@@ -262,7 +285,7 @@ public class AzoeService {
     private Respuesta recuento(Conversacion c,AzoeRecuento.Filtro f,int pagina,boolean listar){
         var resultado=restauraciones.consultarAzoe(f,pagina);
         if(pagina>0&&resultado.filas().isEmpty()){pagina=0;resultado=restauraciones.consultarAzoe(f,0);}
-        c.filtroRest=f;c.paginaRest=pagina;c.dominio="recuento";c.consultaFecha=null;c.preguntaRecuento=null;c.actual=null;c.opciones=List.of();c.pendiente=null;
+        c.filtroRest=f;c.paginaRest=pagina;c.dominio="recuento";c.tema=Tema.RESTAURACIONES;c.consultaFecha=null;c.preguntaRecuento=null;c.actual=null;c.opciones=List.of();c.pendiente=null;
         String alcance=f.usuario()==null?"en el sistema":"por ti";
         String rango=f.desde()==null?"Todo el histórico":f.desde().equals(f.hasta())?fecha(f.desde()):fecha(f.desde())+" al "+fecha(f.hasta());
         String mensaje="Encontré "+F.entero(resultado.total())+(resultado.total()==1?" restauración registrada ":" restauraciones registradas ")+alcance+
@@ -282,6 +305,8 @@ public class AzoeService {
     }
     private Respuesta responderMarcacion(Conversacion c,String pregunta,YearMonth periodo,LocalDate elegida,LocalDate hoy){
         String n=normalizar(pregunta);
+        c.tema=AzoePersonalidad.marcacion(n,c.tema,c.dominio.equals("marcacion")&&(AzoeRecuento.seguimiento(n)||elegida!=null));
+        c.dominio="marcacion";c.preguntaRecuento=null;c.opciones=List.of();c.pendiente=null;c.actual=null;
         var tiempo=tiempo(pregunta,hoy,elegida);
         if(tiempo.fecha()==null&&tiene(n,"ese dia|aquel dia")&&c.fechaMarcacion!=null)tiempo=new AzoeLenguaje.Tiempo(c.fechaMarcacion,null);
         if(tiempo.error()!=null){c.consultaFecha=pregunta;return respuesta("Selecciona una fecha",tiempo.error(),List.of(),List.of(),List.of(),true);}
@@ -316,6 +341,8 @@ public class AzoeService {
         }
         if(consulta.length()>240)consulta=consulta.substring(0,240);
         var res=marcaciones.consultar(consulta,periodo,hoy,c.marcacion);c.marcacion=res.contexto();
+        if(c.marcacion!=null&&c.marcacion.intencion()==MarcacionIntenciones.Intencion.ASESORES)c.tema=Tema.ASESORES;
+        else if(c.marcacion!=null&&c.marcacion.intencion()==MarcacionIntenciones.Intencion.VENTA)c.tema=Tema.VENTAS;
         return respuesta(res.titulo(),res.mensaje(),res.datos().stream().map(d->dato(d.etiqueta(),d.valor())).toList(),res.sugerencias(),List.of(new Enlace("Abrir Marcaciones","/marcaciones")),false);
     }
     private Respuesta conversionServicios(String n){

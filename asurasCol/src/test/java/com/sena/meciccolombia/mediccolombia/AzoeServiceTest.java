@@ -81,7 +81,7 @@ class AzoeServiceTest {
 
     @Test void identidadYRecuentoPersonalPaginado(){
         chat.identificar(7L,"Ana Prueba");
-        assertEquals("0.3",chat.vista().version());
+        assertEquals("0.4",chat.vista().version());
         assertTrue(chat.vista().bienvenida().titulo().contains("Ana Prueba"));
         when(restauraciones.estadosAzoe()).thenReturn(List.of(new AzoeRecuento.Estado(3L,"Tienda")));
         var f=new AzoeRecuento.Filtro(7L,null,null,hoy,hoy,null);
@@ -120,5 +120,32 @@ class AzoeServiceTest {
     @Test void personalidadSinConsultarDatos(){
         assertTrue(preguntar("¿Eres una IA?").mensaje().contains("No, no lo soy"));
         verifyNoInteractions(restauraciones,clientes,datos);
+    }
+
+    @Test void agradecimientoMantieneTemaYNoConsultaDatos(){
+        assertTrue(preguntar("¿Cuántos pesos son 2 A y 1 B?").mensaje().contains("57.000"));
+        assertEquals(AzoePersonalidad.Tema.VENTAS,chat.tema());
+        assertTrue(preguntar("Muchas gracias, Azoe").mensaje().contains("ventas"));
+        assertTrue(preguntar("Adiós").mensaje().contains("ventas"));
+        verifyNoInteractions(restauraciones,clientes,datos,marcaciones);
+        chat.limpiar();assertEquals(AzoePersonalidad.Tema.GENERAL,chat.tema());
+    }
+    @Test void graciasConservaOpcionesYCancelarLasDescarta(){
+        when(restauraciones.buscarPorSufijoSpv("2808")).thenReturn(List.of(resumen(1,"539400002808"),resumen(2,"111100002808")));
+        assertEquals(2,preguntar("2808").opciones().size());
+        var gracias=preguntar("Gracias");
+        assertEquals(2,gracias.opciones().size());
+        assertTrue(gracias.datos().isEmpty());
+        assertTrue(gracias.mensaje().contains("restauraciones"));
+        assertEquals(0,preguntar("Ya no").opciones().size());
+        assertFalse(preguntar("No gracias").pedirFecha());
+        verify(restauraciones,times(1)).buscarPorSufijoSpv("2808");
+        verifyNoMoreInteractions(restauraciones);
+    }
+    @Test void gratitudNoConsumeConsultaCompuesta(){
+        assertNull(AzoePersonalidad.detectar("Gracias, ¿cuánto vendí ayer?"));
+        assertEquals(AzoePersonalidad.Social.AGRADECIMIENTO,AzoePersonalidad.detectar("¡Muchas gracias, Azoe!"));
+        assertEquals(AzoePersonalidad.Social.CANCELACION,AzoePersonalidad.detectar("No, gracias"));
+        assertEquals(AzoePersonalidad.Tema.ASESORES,AzoePersonalidad.marcacion("cuanto vendieron los asesores",AzoePersonalidad.Tema.GENERAL,false));
     }
 }
