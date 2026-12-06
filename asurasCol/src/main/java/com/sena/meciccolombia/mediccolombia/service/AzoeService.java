@@ -60,7 +60,16 @@ public class AzoeService {
     private static String fecha(LocalDateTime d){return d==null?"No registrado":d.format(HORA);}
     private static String fecha(LocalDate d){return d.format(FECHA);}
     private static String seguro(String s){return s==null?"Sin información":s;}
-    private static String idSpv(String n){Matcher m=Pattern.compile("\\bspv\\s*([0-9]+)\\b").matcher(n);return m.find()?m.group(1):n.matches("[0-9]{4,50}")?n:null;}
+    private static String idSpv(String n){
+        Matcher m=Pattern.compile("\\bspv\\s*([0-9]{4,50})\\b").matcher(n);
+        if(m.find())return m.group(1);
+        if(n.matches("[0-9]{4,50}"))return n;
+        if(tiene(n,"quien|restauracion|estado")&&!tiene(n,"ano|mes|dia|semana")){
+            m=Pattern.compile("\\b([0-9]{4,50})$").matcher(n);
+            if(m.find())return m.group(1);
+        }
+        return null;
+    }
     private static boolean marcacion(String n){return tiene(n,"marcac\\w*|presupuesto|respuesto|venta\\w*|vend\\w*|asesor\\w*|factura\\w*|cumplimien\\w*|proye\\w*|tipo a|tipo b|110|100|ritmo|como voy|me falta|cuanto falta|pesos|cop");}
     private static boolean cliente(String n){return tiene(n,"cliente\\w*|contacto|telefono|correo|identificacion");}
     private static boolean restauracion(String n){return tiene(n,"restauraci\\w*|spv|estado|llego|llegada|entreg\\w*|devuel\\w*|devoluci\\w*|taller|tienda|garantia|historial|guia\\w*|abandono|finaliz\\w*");}
@@ -122,7 +131,7 @@ public class AzoeService {
         }
         boolean seguimientoRest=c.filtroRest!=null&&c.dominio.equals("recuento")&&AzoeRecuento.seguimiento(n)&&!marcacion(n)&&tiene(n,"hoy|ayer|anteayer|semana|mes|ano|dia|tienda|garantia|borrador|entregado|entregadas|finalizado|finalizadas|abandono|abandonadas|taller|devueltas|mis|mias|todos|total");
         boolean recuentoNuevo=AzoeRecuento.cantidad(n)&&AzoeRecuento.tema(n)&&!marcacion(n)&&!tiene(n,"cuantos dias|cuantas horas|cuanto tiempo");
-        boolean contextoCliente=c.actual!=null&&c.actual.clase().equals("cliente")&&c.dominio.equals("cliente")&&tiene(n,"tiene|de este cliente|del cliente|sus");
+        boolean contextoCliente=c.actual!=null&&c.actual.clase().equals("cliente")&&c.dominio.equals("cliente")&&(tiene(n,"tiene|de este cliente|del cliente|sus")||n.equals("muestrame las restauraciones")||n.equals("lista de restauraciones"));
         if((seguimientoRest||recuentoNuevo)&&!contextoCliente){
             // Para un cliente explícito se utiliza su ID real, nunca se convierte un nombre en un recuento global.
             final String consulta=n;
@@ -138,7 +147,7 @@ public class AzoeService {
                 c.preguntaRecuento=consultaRest.pedirFecha()?pregunta:null;
                 return respuesta("Aclaremos la consulta",consultaRest.error(),List.of(),List.of(),List.of(),consultaRest.pedirFecha());
             }
-            c.preguntaRecuento=null;
+            c.preguntaRecuento=null;c.consultaFecha=null;
             return recuento(c,consultaRest.filtro(),0,AzoeRecuento.lista(n));
         }
         // Los datos se consultan de nuevo en cada turno; nunca se reutiliza un resultado antiguo como estado actual.
@@ -163,7 +172,7 @@ public class AzoeService {
         }
         if(!porNombre.isEmpty())return seleccionar(c,porNombre.stream().map(AzoeService::seleccionCliente).toList(),n);
         if(!restNombre.isEmpty())return seleccionar(c,restNombre.stream().map(AzoeService::seleccionRest).toList(),n);
-        if(c.actual!=null&&!c.dominio.equals("marcacion")&&(restauracion(n)||cliente(n)||tiene(n,"cuando|cuantas|cuantos|cual|ultima|ultimo|mas informacion|detalle|alerta|alertas"))&&!marcacion(n)){
+        if(c.actual!=null&&!c.dominio.equals("marcacion")&&(restauracion(n)||cliente(n)||tiene(n,"cuando|quien|cuantas|cuantos|cual|ultima|ultimo|mas informacion|detalle|alerta|alertas"))&&!marcacion(n)){
             if(tiene(n,"de|del")&&n.matches(".*\\b(?:de|del) [a-z]+ [a-z]+.*")&&!tiene(n,"de estado|de tienda|de entrega|de la restauracion|del cliente|de este cliente|de esta restauracion|de restauracion|de contacto|de devolucion|de creacion|de garantia"))
                 {c.actual=null;c.opciones=List.of();c.pendiente=null;return texto("Identifica el registro","No pude asociar ese nombre con un registro. Escribe el nombre completo o el SPV.",INICIO);}
             return responderSeleccion(c,c.actual,n);
@@ -248,12 +257,12 @@ public class AzoeService {
         }
         datos.add(dato("SPV",r.getNumeroSpv()));datos.add(dato("Estado actual",r.getEstadoActual()));
         datos.add(dato("Tipo",r.getTipoRestauracionDescripcion()));
-        return respuesta("Restauración "+seguro(r.getNumeroSpv()),mensaje,datos,List.of("¿Cuándo llegó a tienda?","¿Cuál fue el último cambio de estado?","¿Cuál es su estado actual?","Ver historial","¿Cuándo se entregó?"),List.of(new Enlace("Abrir restauración","/restauraciones/"+s.id())),false);
+        return respuesta("Restauración "+seguro(r.getNumeroSpv()),mensaje,datos,List.of("¿Quién la registró?","¿Cuándo llegó a tienda?","¿Cuál fue el último cambio de estado?","¿Cuál es su estado actual?","Ver historial","¿Cuándo se entregó?"),List.of(new Enlace("Abrir restauración","/restauraciones/"+s.id())),false);
     }
     private Respuesta recuento(Conversacion c,AzoeRecuento.Filtro f,int pagina,boolean listar){
         var resultado=restauraciones.consultarAzoe(f,pagina);
         if(pagina>0&&resultado.filas().isEmpty()){pagina=0;resultado=restauraciones.consultarAzoe(f,0);}
-        c.filtroRest=f;c.paginaRest=pagina;c.dominio="recuento";c.actual=null;c.opciones=List.of();c.pendiente=null;
+        c.filtroRest=f;c.paginaRest=pagina;c.dominio="recuento";c.consultaFecha=null;c.preguntaRecuento=null;c.actual=null;c.opciones=List.of();c.pendiente=null;
         String alcance=f.usuario()==null?"en el sistema":"por ti";
         String rango=f.desde()==null?"Todo el histórico":f.desde().equals(f.hasta())?fecha(f.desde()):fecha(f.desde())+" al "+fecha(f.hasta());
         String mensaje="Encontré "+F.entero(resultado.total())+(resultado.total()==1?" restauración registrada ":" restauraciones registradas ")+alcance+

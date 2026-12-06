@@ -1,22 +1,38 @@
-<div th:fragment="panel" th:if="${analitica != null}" xmlns:th="http://www.thymeleaf.org">
-    <section class="card p-3 mb-4">
+<div th:fragment="panel" th:if="${analitica != null}" xmlns:th="http://www.thymeleaf.org" class="analytics-workspace">
+    <div class="analytics-intro"><p class="text-muted mb-2">Consulta una categoría a la vez. Todos los indicadores son de solo lectura.</p></div>
+    <ul class="nav nav-pills analytics-tabs" id="analytics-tabs" role="tablist" aria-label="Categorías de estadísticas">
+        <li class="nav-item" role="presentation"><button class="nav-link active" id="analytics-tab-resumen" data-bs-toggle="tab" data-bs-target="#analytics-resumen" type="button" role="tab" aria-controls="analytics-resumen" aria-selected="true">Resumen</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="analytics-tab-objetivos" data-bs-toggle="tab" data-bs-target="#analytics-objetivos" type="button" role="tab" aria-controls="analytics-objetivos" aria-selected="false" tabindex="-1">Objetivos</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="analytics-tab-semanas" data-bs-toggle="tab" data-bs-target="#analytics-semanas" type="button" role="tab" aria-controls="analytics-semanas" aria-selected="false" tabindex="-1">Comparativa</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="analytics-tab-diario" data-bs-toggle="tab" data-bs-target="#analytics-diario" type="button" role="tab" aria-controls="analytics-diario" aria-selected="false" tabindex="-1">Por día</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="analytics-tab-equipo" data-bs-toggle="tab" data-bs-target="#analytics-equipo" type="button" role="tab" aria-controls="analytics-equipo" aria-selected="false" tabindex="-1">Asesores</button></li>
+    </ul>
+    <div class="tab-content analytics-content">
+        <div class="tab-pane fade show active" id="analytics-resumen" role="tabpanel" aria-labelledby="analytics-tab-resumen" tabindex="0">
+<section class="analytics-section">
         <h2 class="h5">Seguimiento y proyección</h2>
         <p class="text-muted small">Periodo <span th:text="${analitica.inicio}"></span> a <span th:text="${analitica.fin}"></span>. Los días restantes son calendario comercial posteriores a hoy, no turnos laborales. Para calcular el esfuerzo necesario también se incluye hoy si aún no tiene registro.</p>
-        <div class="row g-3">
-            <div class="col-6 col-lg-3"><div class="marcacion-stat"><span>Días registrados</span><strong th:text="${analitica.diasRegistrados} + ' / ' + ${analitica.diasTotales}"></strong></div></div>
-            <div class="col-6 col-lg-3"><div class="marcacion-stat"><span>Días restantes</span><strong th:text="${analitica.diasRestantes}"></strong></div></div>
-            <div class="col-6 col-lg-3"><div class="marcacion-stat"><span>Promedio por día registrado</span><strong th:text="${@marcacionFormato.cop(analitica.promedioDiario)}"></strong></div></div>
-            <div class="col-6 col-lg-3"><div class="marcacion-stat"><span>Proyección de cierre</span><strong th:text="${@marcacionFormato.cop(analitica.proyeccion)}"></strong></div></div>
-            <div class="col-6 col-lg-3"><div class="marcacion-stat"><span>Mejor día registrado</span><strong th:text="${analitica.mejorDia == null ? '—' : analitica.mejorDia}"></strong><small th:text="${@marcacionFormato.cop(analitica.mejorVenta)}"></small></div></div>
-            <div class="col-6 col-lg-3"><div class="marcacion-stat"><span>Variación mensual en pesos</span><strong th:text="${@marcacionFormato.porcentaje(analitica.variacionMensual)}"></strong></div></div>
-            <div class="col-6 col-lg-3"><div class="marcacion-stat"><span>Meta diaria equivalente A</span><strong th:text="${@marcacionFormato.decimal(analitica.metaDiariaUnidades)}"></strong></div></div>
-            <div class="col-6 col-lg-3"><div class="marcacion-stat"><span>Cumplimiento en unidades</span><strong th:text="${@marcacionFormato.porcentaje(analitica.cumplimientoUnidades)}"></strong></div></div>
+        <div class="analytics-metrics">
+            <div class="analytics-metric"><div class="marcacion-stat"><span>Días registrados</span><strong th:text="${analitica.diasRegistrados} + ' / ' + ${analitica.diasTotales}"></strong></div></div>
+            <div class="analytics-metric"><div class="marcacion-stat"><span>Días restantes</span><strong th:text="${analitica.diasRestantes}"></strong></div></div>
+            <div class="analytics-metric"><div class="marcacion-stat"><span>Promedio por día registrado</span><strong th:text="${@marcacionFormato.cop(analitica.promedioDiario)}"></strong></div></div>
+            <div class="analytics-metric"><div class="marcacion-stat"><span>Proyección de cierre</span><strong th:text="${@marcacionFormato.cop(analitica.proyeccion)}"></strong></div></div>
+            <div class="analytics-metric"><div class="marcacion-stat"><span>Mejor día registrado</span><strong th:text="${analitica.mejorDia == null ? '—' : analitica.mejorDia}"></strong><small th:text="${@marcacionFormato.cop(analitica.mejorVenta)}"></small></div></div>
+            <div class="analytics-metric"><div class="marcacion-stat"><span>Variación mensual en pesos</span><strong th:text="${@marcacionFormato.porcentaje(analitica.variacionMensual)}"></strong></div></div>
+            <div class="analytics-metric"><div class="marcacion-stat"><span>Meta diaria equivalente A</span><strong th:text="${@marcacionFormato.decimal(analitica.metaDiariaUnidades)}"></strong></div></div>
+            <div class="analytics-metric"><div class="marcacion-stat"><span>Cumplimiento en unidades</span><strong th:text="${@marcacionFormato.porcentaje(analitica.cumplimientoUnidades)}"></strong></div></div>
         </div>
         <p th:if="${analitica.diasSinRegistro > 0}" class="small text-muted mt-3 mb-0" th:text="${analitica.diasSinRegistro} + ' días transcurridos sin registro (incluye hoy si está pendiente). La proyección no inventa sus ventas.'"></p>
         <p class="small text-muted mb-0 mt-2">Proyección = venta registrada + promedio por día registrado × días futuros. Es una estimación, no una venta confirmada.</p>
         <p class="small text-muted mb-0 mt-2">El cumplimiento en unidades compara cantidades A+B con la meta equivalente A; no es igual al cumplimiento monetario.</p>
+    </section><section class="analytics-section">
+        <h2 class="h5">Distribución de servicios</h2>
+        <div class="marcacion-bar"><span>Tipo A</span><progress th:value="${analitica.totalA}" th:max="${analitica.totalA + analitica.totalB > 0 ? analitica.totalA + analitica.totalB : 1}" aria-label="Proporción tipo A"></progress><span th:text="${@marcacionFormato.entero(analitica.totalA)} + ' · ' + ${@marcacionFormato.porcentaje(analitica.porcentajeA)}"></span></div>
+        <div class="marcacion-bar marcacion-bar-real"><span>Tipo B</span><progress th:value="${analitica.totalB}" th:max="${analitica.totalA + analitica.totalB > 0 ? analitica.totalA + analitica.totalB : 1}" aria-label="Proporción tipo B"></progress><span th:text="${@marcacionFormato.entero(analitica.totalB)} + ' · ' + ${@marcacionFormato.porcentaje(analitica.porcentajeB)}"></span></div>
     </section>
-    <section class="card p-3 mb-4">
+        </div>
+        <div class="tab-pane fade" id="analytics-objetivos" role="tabpanel" aria-labelledby="analytics-tab-objetivos" tabindex="0">
+<section class="analytics-section">
         <h2 class="h5">Objetivos del 100% y 110%</h2>
         <p th:if="${analitica.meta100 == null}" class="text-muted">Completa los presupuestos semanales para conocer los objetivos mensuales.</p>
         <div th:if="${analitica.meta100 != null}" class="row g-3">
@@ -33,8 +49,19 @@
             </div>
         </div>
         <p class="small text-muted mt-2 mb-0">Las alternativas A/B usan las tarifas actuales. El 110% se redondea hacia arriba al peso entero.</p>
-    </section>
-    <section class="card p-3 mb-4">
+    </section><section class="analytics-section"><h2 class="h5">Ritmo necesario por semana</h2><div class="table-responsive"><table class="table table-sm align-middle">
+            <caption class="visually-hidden">Ritmo necesario por semana</caption>
+            <thead><tr><th scope="col">Semana</th><th scope="col">Faltante COP</th><th scope="col">Alternativa A</th><th scope="col">Alternativa B</th><th scope="col">Días disponibles</th><th scope="col">Necesario por día</th></tr></thead>
+            <tbody><tr th:each="s,iter : ${analitica.semanas}"><th scope="row" th:text="${iter.count}"></th>
+                <td th:text="${s.objetivo == null ? '—' : @marcacionFormato.cop(s.objetivo.faltante)}"></td>
+                <td th:text="${s.objetivo == null ? '—' : s.objetivo.equivalentesA}"></td>
+                <td th:text="${s.objetivo == null ? '—' : s.objetivo.equivalentesB}"></td>
+                <td th:text="${s.diasDisponibles}"></td>
+                <td th:text="${s.objetivo == null ? '—' : @marcacionFormato.cop(s.objetivo.requeridoDiario)}"></td>
+            </tr></tbody></table></div></section>
+        </div>
+        <div class="tab-pane fade" id="analytics-semanas" role="tabpanel" aria-labelledby="analytics-tab-semanas" tabindex="0">
+<section class="analytics-section">
         <h2 class="h5">Venta frente al presupuesto semanal</h2>
         <p class="small text-muted">Barras con escala común. El presupuesto pendiente no se representa como cero.</p>
         <div th:each="s,iter : ${analitica.semanas}" class="mb-3">
@@ -44,17 +71,9 @@
                 <span th:text="${@marcacionFormato.cop(s.presupuesto)}"></span></div>
             <div class="marcacion-bar marcacion-bar-real"><span>Venta</span><progress th:value="${s.venta}" th:max="${analitica.escalaGrafico}" th:aria-label="'Venta semana ' + ${iter.count}"></progress><span th:text="${@marcacionFormato.cop(s.venta)}"></span></div>
         </div>
-        <div class="table-responsive"><table class="table table-sm align-middle">
-            <caption class="marcacion-caption">Ritmo necesario por semana</caption>
-            <thead><tr><th scope="col">Semana</th><th scope="col">Faltante COP</th><th scope="col">Alternativa A</th><th scope="col">Alternativa B</th><th scope="col">Días disponibles</th><th scope="col">Necesario por día</th></tr></thead>
-            <tbody><tr th:each="s,iter : ${analitica.semanas}"><th scope="row" th:text="${iter.count}"></th>
-                <td th:text="${s.objetivo == null ? '—' : @marcacionFormato.cop(s.objetivo.faltante)}"></td>
-                <td th:text="${s.objetivo == null ? '—' : s.objetivo.equivalentesA}"></td>
-                <td th:text="${s.objetivo == null ? '—' : s.objetivo.equivalentesB}"></td>
-                <td th:text="${s.diasDisponibles}"></td>
-                <td th:text="${s.objetivo == null ? '—' : @marcacionFormato.cop(s.objetivo.requeridoDiario)}"></td>
-            </tr></tbody></table></div>
-        <div class="table-responsive"><table class="table table-sm align-middle">
+        
+        
+    </section><details class="analytics-detail"><summary>Ver acumulados y diferencias por semana</summary><div class="table-responsive"><table class="table table-sm align-middle">
             <caption class="marcacion-caption">Comparativas acumuladas y diferencias por semana</caption>
             <thead><tr><th scope="col">Semana</th><th scope="col">Variación</th><th scope="col">Diferencia equivalente A</th><th scope="col">Cumpl. unidades</th><th scope="col">Presupuesto acumulado</th><th scope="col">Venta acumulada</th><th scope="col">Diferencia acumulada</th><th scope="col">Cumpl. acumulado</th></tr></thead>
             <tbody><tr th:each="s,iter : ${analitica.semanas}">
@@ -66,9 +85,10 @@
                 <td th:text="${@marcacionFormato.cop(s.ventaAcumulada)}"></td>
                 <td th:text="${@marcacionFormato.cop(s.diferenciaAcumulada)}"></td>
                 <td th:text="${@marcacionFormato.porcentaje(s.cumplimientoAcumulado)}"></td>
-            </tr></tbody></table></div>
-    </section>
-    <section class="card p-3 mb-4">
+            </tr></tbody></table></div></details>
+        </div>
+        <div class="tab-pane fade" id="analytics-diario" role="tabpanel" aria-labelledby="analytics-tab-diario" tabindex="0">
+<section class="analytics-section">
         <h2 class="h5">Evolución diaria</h2>
         <p class="small text-muted">Venta y meta de cada día transcurrido, con escala común. Los días sin registro no se representan como cero.</p>
         <p th:if="${analitica.tendencia.isEmpty()}" class="text-muted">El periodo todavía no comienza.</p>
@@ -79,12 +99,9 @@
                 <td><progress class="w-100" th:if="${d.venta != null}" th:value="${d.venta}" th:max="${analitica.escalaDiaria}" th:aria-label="'Venta del ' + ${d.fecha}"></progress><span th:text="${@marcacionFormato.cop(d.venta)}"></span></td>
             </tr></tbody></table></div>
     </section>
-    <section class="card p-3 mb-4">
-        <h2 class="h5">Distribución de servicios</h2>
-        <div class="marcacion-bar"><span>Tipo A</span><progress th:value="${analitica.totalA}" th:max="${analitica.totalA + analitica.totalB > 0 ? analitica.totalA + analitica.totalB : 1}" aria-label="Proporción tipo A"></progress><span th:text="${@marcacionFormato.entero(analitica.totalA)} + ' · ' + ${@marcacionFormato.porcentaje(analitica.porcentajeA)}"></span></div>
-        <div class="marcacion-bar marcacion-bar-real"><span>Tipo B</span><progress th:value="${analitica.totalB}" th:max="${analitica.totalA + analitica.totalB > 0 ? analitica.totalA + analitica.totalB : 1}" aria-label="Proporción tipo B"></progress><span th:text="${@marcacionFormato.entero(analitica.totalB)} + ' · ' + ${@marcacionFormato.porcentaje(analitica.porcentajeB)}"></span></div>
-    </section>
-    <section class="card p-3 mb-4">
+        </div>
+        <div class="tab-pane fade" id="analytics-equipo" role="tabpanel" aria-labelledby="analytics-tab-equipo" tabindex="0">
+<section class="analytics-section">
         <h2 class="h5">Participación de asesores</h2>
         <p class="small text-muted">Meta orientativa por asesor: distribución igual entre los códigos con registros en el periodo (no equivale a una nómina ni considera turnos).</p>
         <p th:if="${analitica.asesoresRegistrados == 0}" class="text-muted">Sin asesores registrados; no es posible repartir la meta.</p>
@@ -98,4 +115,6 @@
             <tr th:if="${analitica.asesores.isEmpty()}"><td colspan="5">Sin registros de asesores.</td></tr></tbody>
         </table></div>
     </section>
+        </div>
+    </div>
 </div>

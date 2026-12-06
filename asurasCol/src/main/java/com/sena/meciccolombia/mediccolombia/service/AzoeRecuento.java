@@ -16,7 +16,7 @@ public final class AzoeRecuento {
     public static boolean personal(String n){return tiene(n,"he subido|he registrado|he creado|he hecho|he ingresado|he cargado|he realizado|subi|registre|cree|hice|ingrese|cargue|realice|mis|mias|mios|por mi|yo");}
     public static boolean cantidad(String n){return tiene(n,"cuantas|cuantos|cantidad|total|numero de|cuanto hay|lista|listar|listado|muestrame|mostrar");}
     public static boolean lista(String n){return tiene(n,"lista|listar|listado|muestrame|mostrar");}
-    public static boolean tema(String n){return tiene(n,"restauraci\\w*|subido|registrado|creado|borrador|garantia|tienda|taller|entregadas|entregados|finalizadas|abandonadas|estado|devueltas");}
+    public static boolean tema(String n){return tiene(n,"restauraci\\w*|subido|registrado|creado|borrador|garantia|tienda|taller|entregado|entregadas|entregados|finalizado|finalizadas|abandono|abandonadas|estado|devueltas|devuelto");}
     public static boolean seguimiento(String n){return n.matches("^(y|entonces|ahora|tambien|solo)\\b.*");}
     private static final List<String> MESES=List.of("enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre");
     public static Interpretacion interpretar(String pregunta,LocalDate hoy,LocalDate elegida,Long usuario,List<Estado> estados,Filtro previo,Long cliente){
@@ -35,7 +35,7 @@ public final class AzoeRecuento {
             if(alias!=null)for(Estado e:estados)if(normalizar(e.nombre()).equals(alias)){estado=e;break;}
         }
         boolean todos=tiene(n,"todos los estados|cualquier estado|sin filtrar estado");
-        if(estado==null&&!todos&&tiene(n,"estado"))return new Interpretacion(null,"Indica un estado válido: "+String.join(", ",estados.stream().map(Estado::nombre).toList())+".",false);
+        if(estado==null&&!todos&&tiene(n,"estado|en tienda|en garantia|en taller|en abandono|en borrador|finalizadas|abandonadas|devueltas|entregadas"))return new Interpretacion(null,"Indica un estado válido: "+String.join(", ",estados.stream().map(Estado::nombre).toList())+".",false);
         Long eid=todos?null:estado!=null?estado.id():seguir?previo.estado():null;
         String en=todos?null:estado!=null?estado.nombre():seguir?previo.nombreEstado():null;
         // Recuentos por fecha de creación y estado actual; no inferir eventos históricos.

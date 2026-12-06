@@ -17,7 +17,7 @@ public class GlobalModelAttributes {
     @Autowired
     private ConfiguracionSistemaService configuracionService;
 
-    @Value("${app.version:3.0-beta}")
+    @Value("${app.version:3.1-beta}")
     private String appVersionProperty;
 
     @ModelAttribute("nombreEmpresa")
