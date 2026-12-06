@@ -1,0 +1,20 @@
+<section th:fragment="panel" class="card p-3 mb-4" xmlns:th="http://www.thymeleaf.org">
+    <h2 class="h5">Exportaciones</h2>
+    <p class="small text-muted">Descarga ventas, presupuestos, cumplimiento y asesores del periodo elegido. Las semanas y años son comerciales; el rango personalizado incluye ambas fechas.</p>
+    <form id="marcacion-exportar" method="get" th:action="@{/marcaciones/exportar}" class="row g-3 align-items-end">
+        <div class="col-md-3"><label for="export-tipo" class="form-label">Periodo</label>
+            <select id="export-tipo" name="tipo" class="form-select">
+                <option value="dia">Día</option><option value="semana">Semana</option><option value="mes" selected>Mes comercial</option><option value="anio">Año comercial</option><option value="rango">Rango personalizado</option>
+            </select>
+        </div>
+        <div class="col-md-3" data-export-tipos="dia semana"><label for="export-fecha" class="form-label">Fecha de referencia</label><input type="date" id="export-fecha" name="fecha" th:value="${hoy}" class="form-control"></div>
+        <div class="col-md-3" data-export-tipos="mes"><label for="export-mes" class="form-label">Mes</label><input type="month" id="export-mes" name="mes" th:value="${periodo}" class="form-control"></div>
+        <div class="col-md-3" data-export-tipos="anio"><label for="export-anio" class="form-label">Año</label><input type="number" id="export-anio" name="anio" min="2000" max="2100" th:value="${#temporals.year(hoy)}" class="form-control"></div>
+        <div class="col-md-3" data-export-tipos="rango"><label for="export-desde" class="form-label">Desde</label><input type="date" id="export-desde" name="desde" th:value="${hoy}" class="form-control"></div>
+        <div class="col-md-3" data-export-tipos="rango"><label for="export-hasta" class="form-label">Hasta</label><input type="date" id="export-hasta" name="hasta" th:value="${hoy}" class="form-control"></div>
+        <div class="col-md-3"><label for="export-formato" class="form-label">Formato</label><select id="export-formato" name="formato" class="form-select">
+            <option value="xlsx">Excel (.xlsx)</option><option value="pdf">PDF (.pdf)</option><option value="csv">CSV (.csv)</option></select></div>
+        <div class="col-md-3"><button type="submit" class="btn btn-primary w-100"><i class="fa-solid fa-download me-1" aria-hidden="true"></i>Descargar</button></div>
+    </form>
+    <small class="text-muted d-block mt-2">El reporte conserva los días sin registro y los presupuestos pendientes. Los rangos parciales prorratean la meta semanal. Máximo 371 días por descarga.</small>
+</section>
