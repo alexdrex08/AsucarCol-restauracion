@@ -66,6 +66,7 @@ public final class MarcacionReporte {
         var diario=new ArrayList<List<Object>>();var semanal=new ArrayList<List<Object>>();var mensual=new ArrayList<List<Object>>();
         var total=new Totales();var mensualMap=new LinkedHashMap<YearMonth,Totales>();
         var procesadas=new HashSet<LocalDate>();
+        int futuros=0,disponibles=0,sinRegistro=0;Long mejorVenta=null;LocalDate mejorDia=null;
         for(Resumen m:meses)for(Semana s:m.semanas()){
             if(!procesadas.add(s.inicio()))continue;
             var sem=new Totales();
@@ -78,6 +79,9 @@ public final class MarcacionReporte {
                 sem.agregar(d,meta);total.agregar(d,meta);
                 mensualMap.computeIfAbsent(MarcacionCalculos.periodo(d.fecha()),k->new Totales()).agregar(d,meta);
                 String estado=d.venta()!=null?"Registrado":d.fecha().isAfter(hoy)?"Futuro":"Sin registro";
+                if(d.fecha().isAfter(hoy)){futuros++;disponibles++;}
+                else if(d.venta()==null){sinRegistro++;if(d.fecha().equals(hoy))disponibles++;}
+                else if(mejorVenta==null||d.venta()>mejorVenta){mejorVenta=d.venta();mejorDia=d.fecha();}
                 diario.add(fila(d.fecha().toString(),estado,d.a(),d.b(),d.venta(),meta,
                     d.venta()==null||meta==null?null:pesos(d.venta()).subtract(meta),porcentaje(d.venta()==null?0:d.venta(),d.venta()==null?null:meta)));
             }
@@ -102,6 +106,23 @@ public final class MarcacionReporte {
         resumen.add(fila("Objetivo 110% COP",meta110));
         resumen.add(fila("Faltante 100% COP",total.presupuesto()==null?null:total.meta.subtract(pesos(total.venta)).max(BigDecimal.ZERO)));
         resumen.add(fila("Faltante 110% COP",meta110==null?null:meta110.subtract(pesos(total.venta)).max(BigDecimal.ZERO)));
+        resumen.add(fila("Días futuros",futuros));resumen.add(fila("Días transcurridos sin registro",sinRegistro));
+        resumen.add(fila("Días disponibles",disponibles));
+        resumen.add(fila("Promedio por día registrado COP",MarcacionCalculos.dividir(total.venta,total.registrados)));
+        resumen.add(fila("Proyección al cierre COP",total.registrados==0?null:pesos(total.venta).add(pesos(total.venta).multiply(pesos(futuros)).divide(pesos(total.registrados),2,RoundingMode.HALF_UP))));
+        resumen.add(fila("Mejor día",mejorDia==null?null:mejorDia.toString()));resumen.add(fila("Venta del mejor día COP",mejorVenta));
+        resumen.add(fila("Participación tipo A %",MarcacionCalculos.cumplimiento(total.a,total.a+total.b)));
+        resumen.add(fila("Participación tipo B %",MarcacionCalculos.cumplimiento(total.b,total.a+total.b)));
+        resumen.add(fila("Variación %",total.presupuesto()==null||total.meta.signum()==0?null:total.diferencia().multiply(pesos(100)).divide(total.meta,2,RoundingMode.HALF_UP)));
+        resumen.add(fila("Cumplimiento unidades %",porcentaje((total.a+total.b)*MarcacionCalculos.TARIFA_A,total.presupuesto())));
+        resumen.add(fila("Meta equivalente A",total.presupuesto()==null?null:total.meta.divide(pesos(MarcacionCalculos.TARIFA_A),2,RoundingMode.HALF_UP)));
+        for(int objetivo:new int[]{100,110}){
+            BigDecimal meta=objetivo==100?total.presupuesto():meta110;
+            BigDecimal faltante=meta==null?null:meta.subtract(pesos(total.venta)).max(BigDecimal.ZERO);
+            resumen.add(fila("Alternativa A para "+objetivo+"%",faltante==null?null:faltante.divide(pesos(MarcacionCalculos.TARIFA_A),0,RoundingMode.CEILING).longValue()));
+            resumen.add(fila("Alternativa B para "+objetivo+"%",faltante==null?null:faltante.divide(pesos(MarcacionCalculos.TARIFA_B),0,RoundingMode.CEILING).longValue()));
+            resumen.add(fila("Ritmo diario "+objetivo+"% COP",faltante==null?null:faltante.signum()==0?BigDecimal.ZERO:disponibles==0?null:faltante.divide(pesos(disponibles),2,RoundingMode.HALF_UP)));
+        }
         var detalleAsesor=new ArrayList<List<Object>>();var porAsesor=new TreeMap<String,long[]>();
         for(AsesorDia a:asesores)if(rango.incluye(a.fecha())){
             detalleAsesor.add(fila(a.fecha().toString(),a.codigo(),a.marcaciones(),a.facturas(),MarcacionCalculos.cumplimiento(a.marcaciones(),a.facturas())));
@@ -124,7 +145,7 @@ public final class MarcacionReporte {
     public static Tipo tipoCelda(Tabla tabla,List<Object> fila,int i){
         if(tabla.nombre().equals("Resumen")&&i==1&&fila.get(i) instanceof Number){
             String indicador=String.valueOf(fila.get(0));
-            return indicador.endsWith("COP")?Tipo.COP:indicador.endsWith("%")?Tipo.PORCENTAJE:Tipo.ENTERO;
+            return indicador.endsWith("COP")?Tipo.COP:indicador.startsWith("Alternativa ")?Tipo.ENTERO:indicador.endsWith("%")?Tipo.PORCENTAJE:indicador.equals("Meta equivalente A")?Tipo.DECIMAL:Tipo.ENTERO;
         }
         return tabla.columnas().get(i).tipo();
     }

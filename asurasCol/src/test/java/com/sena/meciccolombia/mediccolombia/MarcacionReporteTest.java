@@ -35,9 +35,9 @@ class MarcacionReporteTest {
         var resumen=new Resumen(List.of(s),70000,42000,2,true,null,null,null,List.of());
         var reporte=MarcacionReporte.construir("5394",new MarcacionReporte.Rango(d,d.plusDays(6)),d.plusDays(1),List.of(resumen),List.of(new AsesorDia(d,"A01",2,1)));
         try(var wb=new XSSFWorkbook(new ByteArrayInputStream(MarcacionExportador.exportar(reporte,"xlsx")))){
-            assertEquals(6,wb.getNumberOfSheets());assertEquals(42000,wb.getSheet("Detalle diario").getRow(1).getCell(4).getNumericCellValue());assertEquals(org.apache.poi.ss.usermodel.CellType.BLANK,wb.getSheet("Detalle diario").getRow(2).getCell(4).getCellType());
+            assertEquals(6,wb.getNumberOfSheets());assertEquals(4.2,wb.getSheet("Detalle diario").getRow(1).getCell(7).getNumericCellValue(),0.000001);assertEquals(42000,wb.getSheet("Detalle diario").getRow(1).getCell(4).getNumericCellValue());assertEquals(org.apache.poi.ss.usermodel.CellType.BLANK,wb.getSheet("Detalle diario").getRow(2).getCell(4).getCellType());
         }
-        try(var pdf=Loader.loadPDF(MarcacionExportador.exportar(reporte,"pdf"))){assertTrue(pdf.getNumberOfPages()>=6);}
+        try(var pdf=Loader.loadPDF(MarcacionExportador.exportar(reporte,"pdf"))){assertTrue(pdf.getNumberOfPages()>=6);assertTrue(new org.apache.pdfbox.text.PDFTextStripper().getText(pdf).contains("Asuras Col"));}
         String csv=new String(MarcacionExportador.exportar(reporte,"csv"),java.nio.charset.StandardCharsets.UTF_8);
         assertTrue(csv.contains("Sin registro"));assertTrue(csv.contains("42000"));assertTrue(csv.startsWith("\uFEFF"));
     }

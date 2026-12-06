@@ -53,7 +53,7 @@ public final class MarcacionExportador {
             for(Tipo tipo:Tipo.values()){CellStyle s=wb.createCellStyle();switch(tipo){
                 case COP->s.setDataFormat(df.getFormat("\"$\" #,##0.##;[Red]-\"$\" #,##0.##"));
                 case ENTERO->s.setDataFormat(df.getFormat("#,##0"));
-                case PORCENTAJE->s.setDataFormat(df.getFormat("0.00\"%\""));
+                case PORCENTAJE->s.setDataFormat(df.getFormat("0.00%"));
                 case DECIMAL->s.setDataFormat(df.getFormat("0.00"));default->{}
             }estilos.put(tipo,s);}
             for(Tabla t:doc.tablas()){
@@ -61,7 +61,7 @@ public final class MarcacionExportador {
                 for(int i=0;i<t.columnas().size();i++){Cell c=h.createCell(i);c.setCellValue(t.columnas().get(i).nombre());c.setCellStyle(header);sh.setColumnWidth(i,Math.min(42,Math.max(17,t.columnas().get(i).nombre().length()+4))*256);}
                 int ri=1;for(List<Object> fila:t.filas()){Row row=sh.createRow(ri++);
                     for(int i=0;i<fila.size();i++){Cell cell=row.createCell(i);Object v=fila.get(i);Tipo tipo=MarcacionReporte.tipoCelda(t,fila,i);cell.setCellStyle(estilos.get(tipo));
-                        if(v instanceof Number n)cell.setCellValue(n.doubleValue());else if(v!=null)cell.setCellValue(v.toString());}
+                        if(v instanceof Number n)cell.setCellValue(tipo==Tipo.PORCENTAJE?n.doubleValue()/100d:n.doubleValue());else if(v!=null)cell.setCellValue(v.toString());}
                 }
                 if(t.nombre().equals("Resumen")){sh.setColumnWidth(0,34*256);sh.setColumnWidth(1,25*256);}
                 sh.createFreezePane(0,1);
@@ -83,13 +83,13 @@ public final class MarcacionExportador {
                         escribir(cs,bold,16,32,y,"Asuras Col | Marcaciones");y-=21;
                         escribir(cs,normal,10,32,y,"Tienda "+doc.tienda()+" | "+doc.rango().desde()+" a "+doc.rango().hasta()+" | Generado "+doc.generado());y-=26;
                         escribir(cs,bold,13,32,y,t.nombre());y-=23;
-                        cs.setNonStrokingColor(36,60,91);cs.addRect(32,y-7,size.getWidth()-64,22);cs.fill();cs.setNonStrokingColor(255,255,255);
+                        cs.setNonStrokingColor(new java.awt.Color(36,60,91));cs.addRect(32,y-7,size.getWidth()-64,22);cs.fill();cs.setNonStrokingColor(java.awt.Color.WHITE);
                         for(int i=0;i<t.columnas().size();i++)ajustar(cs,bold,32+i*w+4,y,t.columnas().get(i).nombre(),w-8);
-                        cs.setNonStrokingColor(25,35,48);y-=23;
+                        cs.setNonStrokingColor(new java.awt.Color(25,35,48));y-=23;
                         if(t.filas().isEmpty())escribir(cs,normal,10,36,y,"Sin registros.");
                         while(offset<t.filas().size()&&y>54){
                             var fila=t.filas().get(offset);
-                            if(offset%2==0){cs.setNonStrokingColor(241,245,249);cs.addRect(32,y-5,size.getWidth()-64,17);cs.fill();cs.setNonStrokingColor(25,35,48);}
+                            if(offset%2==0){cs.setNonStrokingColor(new java.awt.Color(241,245,249));cs.addRect(32,y-5,size.getWidth()-64,17);cs.fill();cs.setNonStrokingColor(new java.awt.Color(25,35,48));}
                             for(int i=0;i<fila.size();i++)ajustar(cs,normal,32+i*w+4,y,visible(fila.get(i),MarcacionReporte.tipoCelda(t,fila,i)),w-8);
                             offset++;y-=18;
                         }
