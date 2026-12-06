@@ -3,7 +3,15 @@
  'use strict';
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t);
  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
- const active=new Map();
+ const active=new Map(),samples=[];
+ function measure(kind){
+   if(typeof performance==='undefined'||typeof requestAnimationFrame!=='function')return ()=>{};
+   const start=performance.now();let prev=start,frames=0,slow=0,worst=0,raf=0,finished=false;
+   const tick=now=>{const gap=now-prev;prev=now;if(frames>0){worst=Math.max(worst,gap);if(gap>34)slow++;}frames++;raf=requestAnimationFrame(tick);};
+   raf=requestAnimationFrame(tick);
+   return ()=>{if(finished)return;finished=true;cancelAnimationFrame(raf);if(document.visibilityState!=='visible')return;samples.push({kind,ms:Math.round(performance.now()-start),frames,slow,worst:Math.round(worst)});if(samples.length>20)samples.shift();};
+ }
+ function diagnostics(){return {samples:samples.map(s=>({...s})),count:samples.length,slowGaps:samples.reduce((a,s)=>a+s.slow,0),maxGap:Math.max(0,...samples.map(s=>s.worst))};}
  function geometry(from,to,t){
    t=clamp(t,0,1);
    const left=[],right=[],steps=20,cx=to.left+to.width/2,cy=to.top+to.height/2;
@@ -30,10 +38,10 @@
    }
    const oldOrigin=el.style.transformOrigin,oldInert=el.inert;
    el.style.transformOrigin='top left';el.inert=true;el.classList.add('ag-genie-running');
-   let finished=false,animation;
-   const finish=()=>{if(finished)return;finished=true;el.classList.remove('ag-genie-running');el.style.transformOrigin=oldOrigin;el.inert=oldInert;done();};
+   let finished=false,animation,stopMeasure=()=>{};
+   const finish=()=>{if(finished)return;finished=true;stopMeasure();el.classList.remove('ag-genie-running');el.style.transformOrigin=oldOrigin;el.inert=oldInert;done();};
    try{animation=el.animate(frames,{duration:440,easing:'linear',fill:'both'});}catch(e){finish();return false;}
-   active.set(el,{animation,finish});
+   stopMeasure=measure('genie');active.set(el,{animation,finish});
    animation.onfinish=()=>{if(active.get(el)?.animation!==animation)return;active.delete(el);animation.cancel();finish();};
    animation.oncancel=()=>{if(active.get(el)?.animation===animation){active.delete(el);finish();}};
    return true;
@@ -50,5 +58,5 @@
  }
  window.addEventListener?.('resize',cancelAll,{passive:true});
  window.visualViewport?.addEventListener('resize',cancelAll,{passive:true});
- window.AuroraGenie=Object.freeze({geometry,play,cancel,cancelAll,magnify});
+ window.AuroraGenie=Object.freeze({geometry,play,cancel,cancelAll,magnify,measure,diagnostics});
 })();
