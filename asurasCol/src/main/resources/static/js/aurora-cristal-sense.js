@@ -37,7 +37,12 @@
    const a=Math.max(...[text,muted,heading].map(fg=>safeAlpha(rgb(surface),rgb(fg),desired,dark?.045:0)));
    const chrome=a; // Una sola curva para tarjetas, navegación y ventanas.
    const roles={};for(const [k,[bg,fg,hover]] of Object.entries(p.roles)){
-     roles[k]={bg:rgba(bg,safeAlpha(rgb(bg),rgb(fg),desired,dark?.045:0)),hover:rgba(hover,safeAlpha(rgb(hover),rgb(fg),desired,dark?.045:0)),fg};
+     // Preserve each semantic hue while adapting its tint to allow more translucency.
+     // White foregrounds need a deeper tint; dark foregrounds need a lighter tint.
+     const tone=lum(rgb(fg))>.4?0:255;
+     const tune=h=>'#'+rgb(h).map(v=>Math.round(v+(tone-v)*.38*t).toString(16).padStart(2,'0')).join('');
+     const normal=tune(bg),active=tune(hover);
+     roles[k]={bg:rgba(normal,safeAlpha(rgb(normal),rgb(fg),desired,dark?.045:0)),hover:rgba(active,safeAlpha(rgb(active),rgb(fg),desired,dark?.045:0)),fg};
    }
    return {value,desired,alpha:a,blur:Math.round(30-29*t),chromeBlur:Math.round(34-32*t),buttonBlur:Math.round(16-15*t),saturation:Math.round(110+25*t),refraction:Math.round(2+10*t),surface:rgba(surface,a),chrome:rgba(surface,chrome),solid:surface,text,muted,roles};
  }
