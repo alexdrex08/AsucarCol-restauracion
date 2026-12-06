@@ -60,6 +60,7 @@
      }
    }
    if(!active)return;
+   if(!active.isConnected){reset();return;}
    const rect=active.getBoundingClientRect();if(!rect.width||!rect.height){reset();return;}
    const bound=v=>Math.max(0,Math.min(100,v));
    active.style.setProperty('--ag-light-x',bound((point.x-rect.left)/rect.width*100)+'%');
@@ -70,6 +71,7 @@
  document.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;point={target:e.target,x:e.clientX,y:e.clientY};queue();},{passive:true});
  document.addEventListener('pointerout',e=>{if(!e.relatedTarget){point=null;queue();}});
  window.addEventListener('blur',()=>{point=null;queue();});
+ window.addEventListener('scroll',()=>{if(active){point=null;queue();}},{capture:true,passive:true});
  document.addEventListener('aurora:sense-change',()=>{if(filterMap)filterMap.setAttribute('scale',String(2+10*(window.AuroraCristalSense?.actual()??50)/100));});
  media.forEach(q=>q.addEventListener?.('change',()=>{point=null;queue();}));
 })();

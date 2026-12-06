@@ -24,18 +24,21 @@
  const rgba=(h,a)=>'rgba('+rgb(h).join(',')+','+a+')';
  function material(n,dark){
    const value=normalize(n),t=value/100,p=palettes[dark?'dark':'light'];
-   const desired=dark?.98-.12*t:.97-.23*t;
-   const a=Math.max(safeAlpha(rgb(p.surface),rgb(p.text),desired),safeAlpha(rgb(p.surface),rgb(p.muted),desired));
+   const interpolate=(a,b)=>'#'+rgb(a).map((v,i)=>Math.round(v+(rgb(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
+   const text=interpolate(p.text,dark?'#f0f5fa':'#172b3c'),muted=interpolate(p.muted,dark?'#e0eaf4':'#253c4f');
+   const surface=interpolate(p.surface,dark?'#121e2f':'#ffffff');
+   const desired=dark?.98-.22*t:.97-.30*t;
+   const a=Math.max(safeAlpha(rgb(surface),rgb(text),desired),safeAlpha(rgb(surface),rgb(muted),desired));
    const chrome=Math.max(a,.98-.13*t);
    const roles={};for(const [k,[bg,fg,hover]] of Object.entries(p.roles)){
      roles[k]={bg:rgba(bg,safeAlpha(rgb(bg),rgb(fg),.99-.23*t)),hover:rgba(hover,safeAlpha(rgb(hover),rgb(fg),.99-.18*t)),fg};
    }
-   return {value,alpha:a,blur:Math.round(28-22*t),chromeBlur:Math.round(32-22*t),buttonBlur:Math.round(14-10*t),refraction:Math.round(2+10*t),surface:rgba(p.surface,a),chrome:rgba(p.surface,chrome),solid:p.surface,muted:p.muted,roles};
+   return {value,alpha:a,blur:Math.round(28-22*t),chromeBlur:Math.round(32-22*t),buttonBlur:Math.round(14-10*t),refraction:Math.round(2+10*t),surface:rgba(surface,a),chrome:rgba(surface,chrome),solid:surface,text,muted,roles};
  }
  let level=normalize(window.AG_CRISTAL_SENSE);
  function apply(n,notify=true){
    level=normalize(n);const m=material(level,root.dataset.theme==='dark');
-   const vars={'level':level,'percent':level+'%','surface':m.surface,'chrome':m.chrome,'solid':m.solid,'muted':m.muted,'blur':m.blur+'px','chrome-blur':m.chromeBlur+'px','button-blur':m.buttonBlur+'px','refraction':m.refraction,'gloss':(.04+.12*level/100).toFixed(3)};
+   const vars={'level':level,'percent':level+'%','surface':m.surface,'chrome':m.chrome,'solid':m.solid,'muted':m.muted,'text':m.text,'blur':m.blur+'px','chrome-blur':m.chromeBlur+'px','button-blur':m.buttonBlur+'px','refraction':m.refraction,'gloss':(.04+.12*level/100).toFixed(3)};
    for(const [k,v] of Object.entries(vars))root.style.setProperty('--ag-sense-'+k,v);
    for(const [k,v] of Object.entries(m.roles)){root.style.setProperty('--ag-sense-'+k,v.bg);root.style.setProperty('--ag-sense-'+k+'-hover',v.hover);}
    root.dataset.agSense=String(level);

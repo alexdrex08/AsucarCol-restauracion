@@ -1,7 +1,7 @@
 
 /* Material preference: translucency only on backgrounds, never element opacity. */
 :root{--ag-sense-surface:var(--glass);--ag-sense-chrome:var(--glass-strong);--ag-sense-solid:var(--mc-surface);--ag-sense-muted:var(--mc-text-muted);--ag-sense-blur:17px;--ag-sense-chrome-blur:21px;--ag-sense-button-blur:9px;--ag-sense-refraction:7;--ag-sense-gloss:.10;}
-html[data-ag-sense]{--glass:var(--ag-sense-surface);--glass-strong:var(--ag-sense-chrome);--mc-text-muted:var(--ag-sense-muted);}
+html[data-ag-sense]{--glass:var(--ag-sense-surface);--glass-strong:var(--ag-sense-chrome);--mc-text-muted:var(--ag-sense-muted);--mc-text:var(--ag-sense-text,#26394a);}
 html[data-ag-sense] body main .card,html[data-ag-sense] body .glass-disclosure,
 html[data-ag-sense] body [data-ag-sense-surface]{
  background-color:var(--ag-sense-solid)!important;
@@ -82,6 +82,7 @@ html[data-ag-sense] body .btn:is(.btn-primary,.btn-success,.btn-danger,.btn-warn
 html[data-ag-sense] body :is(.ag-budget-item,.ag-week-compare){background-color:var(--ag-sense-surface);}
 html[data-ag-sense] body :is(.ag-budget-item,.ag-week-compare,.ag-stepper button,.azoe-chip,.azoe-choice){box-shadow:inset 0 1px 0 var(--ag-optic-top),inset 0 -1px 0 var(--ag-optic-bottom);}
 html[data-ag-sense] body .azoe-head{background:var(--ag-sense-chrome);}
+html[data-ag-sense] body .azoe-panel .azoe-note{color:var(--mc-text-muted)!important;}
 html[data-ag-sense] body .azoe-reply{background:var(--ag-sense-surface);}
 html[data-ag-sense] body .ag-sense-refraction:not(.ag-lens){backdrop-filter:var(--ag-sense-filter)!important;-webkit-backdrop-filter:var(--ag-sense-filter)!important;}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
