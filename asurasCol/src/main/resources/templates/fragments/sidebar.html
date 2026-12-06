@@ -4,9 +4,13 @@
     <div>
         <div class="sidebar-heading p-4 fs-4 d-flex align-items-center justify-content-center">
             <span class="card-text">Menú</span>
+            <button type="button" class="ag-sidebar-close" data-ag-sidebar-close aria-label="Cerrar menú lateral" title="Cerrar menú lateral">×</button>
         </div>
 
         <div class="list-group list-group-flush">
+
+            <a th:href="@{/principal}" class="list-group-item list-group-item-action bg-dark text-white p-4" th:classappend="${vistaActiva == 'principal'} ? 'active' : ''"><i class="fa-solid fa-house me-2" aria-hidden="true"></i> Inicio</a>
+            <a th:href="@{/dashboard}" class="list-group-item list-group-item-action bg-dark text-white p-4" th:classappend="${vistaActiva == 'dashboard'} ? 'active' : ''"><i class="fa-solid fa-chart-line me-2" aria-hidden="true"></i> Dashboard</a>
 
             <!-- RESTAURACIONES -->
             <a href="#collapseRestauraciones" class="list-group-item list-group-item-action bg-dark text-white p-4"
@@ -94,6 +98,8 @@
             </a>
             <div class="collapse ms-3" id="collapseConfig"
                 th:classappend="${vistaActiva == 'configuracion' or vistaActiva == 'configuracion-params'} ? 'show' : ''">
+                <a th:href="@{/configuracion/perfil}" class="list-group-item list-group-item-action bg-dark text-white p-4 border-0" th:classappend="${vistaActiva == 'configuracion-perfil'} ? 'active' : ''"><i class="fa-solid fa-user-gear me-2" aria-hidden="true"></i> Mi configuración</a>
+                <a th:href="@{/configuracion/cristal-sense}" class="list-group-item list-group-item-action bg-dark text-white p-4 border-0"><i class="fa-solid fa-sliders me-2" aria-hidden="true"></i> Personaliza Aurora Glass</a>
                 <a th:href="@{/configuracion/sistema}"
                     class="list-group-item list-group-item-action bg-dark text-white p-4 border-0"
                     th:classappend="${vistaActiva == 'configuracion'} ? 'active' : ''">

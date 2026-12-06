@@ -51,6 +51,9 @@
     <script th:src="@{/js/aurora-workspace.js}" defer></script>
     <script th:src="@{/js/azoe-workspace.js}" defer></script>
 
+    <link rel="stylesheet" th:href="@{/css/aurora-sidebar.css}">
+    <script th:src="@{/js/aurora-sidebar.js}" defer></script>
+
     <title th:text="${titulo} ? ${nombreSistema} : 'MedicColombia'">MedicColombia</title>
 
     <th:block th:replace="${linksExtra} ?: _" />
