@@ -10,7 +10,7 @@
         <div id="page-content-wrapper">
             <main class="container-fluid p-4 my-5">
 
-                <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="ag-page-title">
                     <h2 class="fw-bold mb-0">
                         <i class="fa-solid fa-plus text-primary me-2"></i>Nueva Restauración
                     </h2>
@@ -19,19 +19,19 @@
                     </a>
                 </div>
 
-                <div id="alertaAjax" class="alert d-none py-2 mb-3"></div>
+                <div id="alertaAjax" role="status" class="alert d-none py-2 mb-3"></div>
 
                 <form id="formRestauracion" enctype="multipart/form-data">
                     <div class="row g-4">
                         <div class="col-12 col-lg-8">
 
                             <!-- SPV -->
-                            <div class="card shadow-sm border-0 mb-3">
+                            <div class="card ag-form-section mb-3">
                                 <div class="card-header bg-white fw-bold border-bottom">
                                     <i class="fa-solid fa-barcode me-2 text-primary"></i>N° SPV
                                 </div>
                                 <div class="card-body">
-                                    <label class="form-label small fw-bold">Código de restauración *</label>
+                                    <label for="inputSpv" class="form-label">Código de restauración *</label>
                                     <div class="input-group input-group-lg">
                                         <span class="input-group-text font-monospace bg-light"
                                             th:text="${prefijoSpv}">0000000000</span>
@@ -47,14 +47,14 @@
                             </div>
 
                             <!-- CLIENTE -->
-                            <div class="card shadow-sm border-0 mb-3">
+                            <div class="card ag-form-section mb-3">
                                 <div class="card-header bg-white fw-bold border-bottom">
                                     <i class="fa-solid fa-user me-2 text-info"></i>Cliente
                                 </div>
                                 <div class="card-body">
                                     <div class="row g-2 align-items-end mb-3">
                                         <div class="col-md-6">
-                                            <label class="form-label small fw-bold">Cédula</label>
+                                            <label for="inputCcCliente" class="form-label">Cédula</label>
                                             <div class="input-group">
                                                 <span class="input-group-text"><i
                                                         class="fa-solid fa-id-card"></i></span>
@@ -73,7 +73,7 @@
                                     <div id="clienteEncontrado" class="alert alert-success d-none py-2">
                                         <i class="fa-solid fa-circle-check me-2"></i>
                                         <strong id="nombreClienteEncontrado"></strong>
-                                        <button type="button" class="btn-close float-end"
+                                        <button type="button" class="btn-close float-end" aria-label="Quitar cliente seleccionado"
                                             onclick="limpiarCliente()"></button>
                                     </div>
 
@@ -86,15 +86,15 @@
                                         </div>
                                         <div class="row g-2">
                                             <div class="col-md-6">
-                                                <label class="form-label small fw-bold">Nombre completo</label>
+                                                <label for="inputNombreCliente" class="form-label">Nombre completo</label>
                                                 <input type="text" id="inputNombreCliente" class="form-control">
                                             </div>
                                             <div class="col-md-3">
-                                                <label class="form-label small fw-bold">Teléfono</label>
+                                                <label for="inputTelefonoCliente" class="form-label">Teléfono</label>
                                                 <input type="text" id="inputTelefonoCliente" class="form-control">
                                             </div>
                                             <div class="col-md-3">
-                                                <label class="form-label small fw-bold">Correo</label>
+                                                <label for="inputCorreoCliente" class="form-label">Correo</label>
                                                 <input type="email" id="inputCorreoCliente" class="form-control">
                                             </div>
                                         </div>
@@ -103,13 +103,13 @@
                             </div>
 
                             <!-- PRODUCTO -->
-                            <div class="card shadow-sm border-0 mb-3">
+                            <div class="card ag-form-section mb-3">
                                 <div class="card-header bg-white fw-bold border-bottom">
                                     <i class="fa-solid fa-box me-2 text-primary"></i>Producto a Restaurar
                                 </div>
                                 <div class="card-body">
                                     <div class="position-relative mb-3">
-                                        <label class="form-label small fw-bold">Tipo de restauración *</label>
+                                        <label for="inputTipoRestauracion" class="form-label">Tipo de restauración *</label>
                                         <div class="input-group">
                                             <span class="input-group-text"><i
                                                     class="fa-solid fa-magnifying-glass"></i></span>
@@ -123,37 +123,37 @@
                                     <input type="hidden" id="inputIdTipoRestauracion">
 
                                     <div class="mb-3">
-                                        <label class="form-label small fw-bold">Observaciones</label>
+                                        <label for="inputObservaciones" class="form-label">Observaciones</label>
                                         <textarea id="inputObservaciones" class="form-control" rows="2"></textarea>
                                     </div>
                                 </div>
                             </div>
 
                             <!-- FOTOS -->
-                            <div class="card shadow-sm border-0 mb-3">
+                            <div class="card ag-form-section mb-3">
                                 <div class="card-header bg-white fw-bold border-bottom">
                                     <i class="fa-solid fa-camera me-2 text-secondary"></i>Fotos (máximo 4)
                                 </div>
                                 <div class="card-body">
-                                    <input type="file" id="inputFotos" class="form-control" accept="image/*" multiple>
+                                    <input type="file" id="inputFotos" aria-label="Fotos del producto o factura, máximo cuatro" class="form-control" accept="image/*" multiple>
                                     <small class="text-muted">Fotos del producto y/o factura de restauración.</small>
                                     <div id="previewFotos" class="row g-2 mt-3"></div>
                                 </div>
                             </div>
 
                             <!-- GUÍA OPCIONAL -->
-                            <div class="card shadow-sm border-0 mb-3">
+                            <div class="card ag-form-section mb-3">
                                 <div class="card-header bg-white fw-bold border-bottom">
                                     <i class="fa-solid fa-truck me-2 text-warning"></i>Guía (opcional)
                                 </div>
                                 <div class="card-body">
                                     <div class="row g-2">
                                         <div class="col-md-6">
-                                            <label class="form-label small fw-bold">N° de guía</label>
+                                            <label for="inputGuia" class="form-label">N° de guía</label>
                                             <input type="text" id="inputGuia" class="form-control">
                                         </div>
                                         <div class="col-md-6">
-                                            <label class="form-label small fw-bold">Transportadora</label>
+                                            <label for="inputTransportadora" class="form-label">Transportadora</label>
                                             <input type="text" id="inputTransportadora" class="form-control">
                                         </div>
                                     </div>
@@ -164,9 +164,9 @@
 
                         <!-- BOTÓN -->
                         <div class="col-12 col-lg-4">
-                            <div class="card shadow-sm border-0 sticky-top" style="top: 1rem;">
+                            <div class="card ag-save-panel sticky-top" style="top: 1rem;">
                                 <div class="card-body text-center">
-                                    <i class="fa-solid fa-clipboard-check fa-3x text-primary mb-3"></i>
+                                    <i class="fa-solid fa-clipboard-check fa-3x text-primary mb-3 ag-save-symbol"></i>
                                     <h6 class="fw-bold">Guardar Restauración</h6>
                                     <p class="text-muted small">
                                         El producto quedará en estado <strong>Borrador</strong> hasta asignarle una

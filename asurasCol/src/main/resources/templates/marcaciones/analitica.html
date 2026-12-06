@@ -23,8 +23,10 @@
             <div class="analytics-metric"><div class="marcacion-stat"><span>Cumplimiento en unidades</span><strong th:text="${@marcacionFormato.porcentaje(analitica.cumplimientoUnidades)}"></strong></div></div>
         </div>
         <p th:if="${analitica.diasSinRegistro > 0}" class="small text-muted mt-3 mb-0" th:text="${analitica.diasSinRegistro} + ' días transcurridos sin registro (incluye hoy si está pendiente). La proyección no inventa sus ventas.'"></p>
-        <p class="small text-muted mb-0 mt-2">Proyección = venta registrada + promedio por día registrado × días futuros. Es una estimación, no una venta confirmada.</p>
-        <p class="small text-muted mb-0 mt-2">El cumplimiento en unidades compara cantidades A+B con la meta equivalente A; no es igual al cumplimiento monetario.</p>
+        <details class="ag-analytics-note"><summary>Cómo se calculan estos indicadores</summary><div class="ag-motion-body">
+          <p>Proyección = venta registrada + promedio por día registrado × días futuros. Es una estimación, no una venta confirmada.</p>
+          <p>El cumplimiento en unidades compara cantidades A+B con la meta equivalente A; no es igual al cumplimiento monetario.</p>
+        </div></details>
     </section><section class="analytics-section">
         <h2 class="h5">Distribución de servicios</h2>
         <div class="marcacion-bar"><span>Tipo A</span><progress th:value="${analitica.totalA}" th:max="${analitica.totalA + analitica.totalB > 0 ? analitica.totalA + analitica.totalB : 1}" aria-label="Proporción tipo A"></progress><span th:text="${@marcacionFormato.entero(analitica.totalA)} + ' · ' + ${@marcacionFormato.porcentaje(analitica.porcentajeA)}"></span></div>
@@ -73,7 +75,7 @@
         </div>
         
         
-    </section><details class="analytics-detail"><summary>Ver acumulados y diferencias por semana</summary><div class="table-responsive"><table class="table table-sm align-middle">
+    </section><details class="analytics-detail"><summary>Ver acumulados y diferencias por semana</summary><div class="table-responsive ag-motion-body"><table class="table table-sm align-middle">
             <caption class="marcacion-caption">Comparativas acumuladas y diferencias por semana</caption>
             <thead><tr><th scope="col">Semana</th><th scope="col">Variación</th><th scope="col">Diferencia equivalente A</th><th scope="col">Cumpl. unidades</th><th scope="col">Presupuesto acumulado</th><th scope="col">Venta acumulada</th><th scope="col">Diferencia acumulada</th><th scope="col">Cumpl. acumulado</th></tr></thead>
             <tbody><tr th:each="s,iter : ${analitica.semanas}">
