@@ -42,16 +42,16 @@ public final class AzoePersonalidad {
             case SALUDO->new Frase("Hola"+(nombre==null||nombre.isBlank()?"":", "+nombre)+". Soy Azoe","¿Qué te gustaría consultar hoy?");
             case IA->new Frase("Azoe, sin IA",alternar(variante,"¡No, no lo soy! Soy un chat con reglas de Asuras, ja, ja. Consulto datos, no adivino.","No soy una IA. Lo mío son las reglas y las cuentas; el misterio lo dejamos para otro día."));
             case IDENTIDAD->new Frase("Tu sesión",nombre==null?"No tengo disponible tu nombre de sesión.":"Estás en sesión como "+nombre+".");
-            case AGRADECIMIENTO->new Frase("¡De nada!",alternar(variante,
+            case AGRADECIMIENTO->new Frase("¡De nada!",Math.floorMod(variante,3)==2?"Me alegra que la consulta sobre "+sujeto+" te haya servido. Puedes continuar cuando quieras.":alternar(variante,
                 "Fue un gusto ayudarte con "+sujeto+". Estaré aquí si necesitas otra consulta.",
                 "¡Con gusto! Cuando quieras volver a revisar "+sujeto+", cuenta conmigo."));
-            case DESPEDIDA->new Frase("¡Hasta pronto!",alternar(variante,
+            case DESPEDIDA->new Frase("¡Hasta pronto!",Math.floorMod(variante,3)==2?"Hasta la próxima. Cuando necesites consultar "+sujeto+", estaré aquí.":alternar(variante,
                 "Nos vemos. Cuando necesites ayuda con "+sujeto+", aquí estaré.",
                 "¡Que tengas un buen día! Podemos retomar "+sujeto+" cuando vuelvas."));
             case CANCELACION->new Frase("Entendido",alternar(variante,
                 "Dejamos "+sujeto+" por ahora. No he cambiado ningún registro.",
                 "De acuerdo, no continuaré con esa consulta sobre "+sujeto+". Dime si necesitas algo más."));
-            case AFIRMACION->new Frase("Perfecto",alternar(variante,
+            case AFIRMACION->new Frase("Perfecto",Math.floorMod(variante,3)==2?"Entendido. Podemos continuar con "+sujeto+" o comenzar otro tema.":alternar(variante,
                 "Me alegra que te sirva. Si necesitas algo más sobre "+sujeto+", aquí estoy.",
                 "Bien. Podemos seguir con "+sujeto+" o cambiar de tema cuando quieras."));
         };

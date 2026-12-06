@@ -15,7 +15,7 @@
    const width=Math.max(0,(v?.width||document.documentElement.clientWidth)-16),height=Math.max(0,(v?.height||innerHeight)-16);
    const nav=document.querySelector('.asuras-glass-nav')?.getBoundingClientRect();
    const y=nav&&nav.bottom>top&&nav.bottom<top+height-180?nav.bottom+8:top;
-   const bottom=top+height-(dock&&!dock.hidden?Math.min(64,height*.15):0);
+   const bottom=top+height-(dock&&!dock.hidden?Math.min(Math.max(0,height-100),dock.getBoundingClientRect().height+12):0);
    return {x:left,y,w:width,h:Math.max(0,bottom-y)};
  };
  function fit(rect,b){

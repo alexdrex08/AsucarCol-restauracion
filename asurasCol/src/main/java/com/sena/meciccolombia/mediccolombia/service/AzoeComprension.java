@@ -39,8 +39,8 @@ public final class AzoeComprension {
         // Targeted synonym aliases: do not normalize arbitrary name tokens or identifiers.
         if(tiene(n,"cuantas|cuantos|cantidad|total|numero")&&tiene(n,"arreglos|reparaciones")&&!tiene(n,"precio|costo|pesos"))
             return pregunta.replaceAll("(?iu)\\b(?:arreglos|reparaciones)\\b","restauraciones");
-        if(n.matches(".*\\b(?:cuanto dinero|cuanta plata|cuanto efectivo)\\b.*")&&tiene(n,"vendi|vendimos|llevo|llevamos|hice|hicimos|facture|facturamos"))
-            return pregunta.replaceAll("(?iu)\\b(?:cuánto dinero|cuanto dinero|cuánta plata|cuanta plata|cuánto efectivo|cuanto efectivo)\\b","cuánto vendí");
+        if(n.matches("^(?:cuanto dinero|cuanta plata|cuanto efectivo) (?:vendi|vendimos|llevo|llevamos|hice|hicimos|facture|facturamos)(?: .*)?$"))
+            return pregunta.replaceFirst("(?iu)^(?:[¿¡]\\s*)?(?:cuánto dinero|cuanto dinero|cuánta plata|cuanta plata|cuánto efectivo|cuanto efectivo)\\s+(?:vendí|vendi|vendimos|llevo|llevamos|hice|hicimos|facturé|facture|facturamos)\\b","cuánto vendí");
         return pregunta;
     }
     public static boolean esContexto(String n){return n.matches("(?:de que estabamos hablando|que estabamos consultando|que tema estamos viendo|recuerdas de que hablabamos|cual es el contexto)");}

@@ -54,3 +54,6 @@
 .ag-dock-icon:focus-visible .ag-dock-glyph{transform:scale(1.15);}
 @media(prefers-reduced-motion:reduce){.ag-dock-glyph{transform:none!important;transition:none!important;}}
 @media(pointer:coarse){.ag-dock-close{min-height:44px;min-width:30px;}.ag-dock-glyph{transform:none!important;}}
+
+/* Keep dock usable on very short screens without excessive workspace occupation. */
+@media(max-height:420px){.ag-workspace-dock{min-height:46px;padding:.2rem .4rem;}.ag-dock-icon{height:42px;}.ag-dock-glyph{height:23px;width:23px;}}
