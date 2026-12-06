@@ -100,11 +100,11 @@
    window.AuroraScrollEdges?.destroy(x.frame);x.placeholder.after(x.node);x.node.classList.remove('ag-window-detached');if(x.wasOpen!==null)x.node.open=x.wasOpen;
    x.win.remove();x.win=null;x.state='static';x.maximized=false;x.placeholder.hidden=true;x.launch.hidden=false;
    if(!batch){updateDock();if(focus)x.launch.focus({preventScroll:true});emit(x.title+' devuelta a su apartado.');}return true;}
- function maximize(id){const x=registry.get(id);if(!x||x.state!=='open')return false;if(mobile)return false;genie?.cancel(x.win);
+ function maximize(id){clearIssue();const x=registry.get(id);if(!x||x.state!=='open')return false;if(mobile)return false;genie?.cancel(x.win);
    if(!x.maximized){x.savedRect={...x.rect};x.maximized=true;}else{x.maximized=false;x.rect=x.savedRect||x.rect;}layout();return true;}
- function move(id,dx,dy){const x=registry.get(id);if(!x||x.state!=='open'||mobile||x.maximized)return false;genie?.cancel(x.win);place(x,fit({...x.rect,x:x.rect.x+dx,y:x.rect.y+dy},view()));return true;}
- function resizeBy(id,dw,dh){const x=registry.get(id);if(!x||x.state!=='open'||mobile||x.maximized)return false;genie?.cancel(x.win);place(x,fit({...x.rect,w:x.rect.w+dw,h:x.rect.h+dh},view()));return true;}
- function center(id){const x=registry.get(id);if(!x||x.state!=='open'||mobile||x.maximized)return false;genie?.cancel(x.win);const b=view();place(x,fit({...x.rect,x:b.x+(b.w-x.rect.w)/2,y:b.y+(b.h-x.rect.h)/2},b));return true;}
+ function move(id,dx,dy){clearIssue();const x=registry.get(id);if(!x||x.state!=='open'||mobile||x.maximized)return false;genie?.cancel(x.win);place(x,fit({...x.rect,x:x.rect.x+dx,y:x.rect.y+dy},view()));return true;}
+ function resizeBy(id,dw,dh){clearIssue();const x=registry.get(id);if(!x||x.state!=='open'||mobile||x.maximized)return false;genie?.cancel(x.win);place(x,fit({...x.rect,w:x.rect.w+dw,h:x.rect.h+dh},view()));return true;}
+ function center(id){clearIssue();const x=registry.get(id);if(!x||x.state!=='open'||mobile||x.maximized)return false;genie?.cancel(x.win);const b=view();place(x,fit({...x.rect,x:b.x+(b.w-x.rect.w)/2,y:b.y+(b.h-x.rect.h)/2},b));return true;}
  function all(action){clearIssue();let count=0;const affected=[];const before=stats();
    for(const x of registry.values()){
      if(action==='close'&&closeWindow(x.id,false,true))count++;

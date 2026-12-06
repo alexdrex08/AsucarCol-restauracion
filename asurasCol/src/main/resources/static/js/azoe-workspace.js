@@ -33,6 +33,7 @@
    if(explicit&&questionForm&&/\b(?:maxim[oa]s?|limite|capacidad|simultaneas?|simultaneamente|a la vez|al mismo tiempo|pued[oa]s? tener|pueden (?:tener|abrir|minimizar)|puedo (?:abrir|minimizar|guardar)|caben|soporta|permit[eia]|espacio)\b/.test(n))return {action:'capacity',target:'',all:false,scope:true};
    if(explicit&&questionForm&&/\b(?:rendimiento|fluidez|fps|lento|lag|recursos|diagnostico|animaciones)\b/.test(n))return {action:'diagnostics',target:'',all:false,scope:true};
    if(explicit&&/^(?:cuant[oa]s?|cual(?:es)?|que|dime cuantas|dime que)\b/.test(n)&&/\b(?:abiertas?|minimizadas?|dock|hay|tengo|disponibles?)\b/.test(n))return {action:'list',target:'',all:false,scope:true};
+   if(explicit&&/^(?:ventanas?|workspace|dock|doc|cuantas ventanas|dime cuantas ventanas)$/.test(n))return {action:'list',target:'',all:false,scope:true};
    if(explicit&&questionForm)return {action:'info',target:n,all:false,scope:true};
    if(/^(?:que ventanas (?:hay|tengo)(?: (?:abiertas|minimizadas))?|que ventanas estan (?:abiertas|minimizadas)|cuantas ventanas(?: tengo| hay)?(?: (?:abiertas|minimizadas))?|lista de ventanas|listar ventanas|ver ventanas|muestrame (?:las |mis )?ventanas|estado (?:del |de )?workspace|que hay en (?:el )?(?:dock|doc)|que apartados (?:puedo|hay)|ventanas disponibles|ayuda (?:de |con )?workspace)$/.test(n))return {action:'list',target:'',all:false};
    if(/\b(?:sesion|cuenta|aplicacion|navegador|pestana del navegador|azoe|modal|registro de cliente)\b/.test(n.replace(/^azoe /,''))&&!scope)return null;
@@ -66,6 +67,7 @@
    const ws=window.AuroraWorkspace,n=normalize(question),catalog=ws?.state()||[];
    // Only a bare, ambiguous typo is clarified; actual financial queries always reach their service.
    if(context==='workspace'&&/^(?:y )?cuantas ventas(?: tengo| hay| puedo tener)?$/.test(n))return reply('¿Te refieres a ventanas de Workspace o a ventas de marcaciones?',[],'Aclaremos la consulta',['¿Cuántas ventanas tengo?','¿Cuánto vendí este mes?']);
+   if(context==='workspace'&&/^(?:y )?(?:cuantas (?:tengo|hay)(?: abiertas|minimizadas|en el dock)?|cuales (?:tengo|hay)(?: abiertas|minimizadas|en el dock)?)$/.test(n)){const c=capacity(ws),r=reply('Tienes '+c.open+' ventana(s) abierta(s) y '+c.minimized+' en el dock.',[],'Tus ventanas');r.datos=catalog.filter(x=>x.state!=='static').map(x=>({etiqueta:x.title,valor:x.state==='open'?'Abierta':'En el dock'}));return r;}
    if(context==='workspace'&&/^(?:y )?(?:cuantas(?: mas)?(?: puedo (?:tener|abrir|minimizar))?|cuantas me (?:quedan|faltan)|cuantas caben|y en el dock|y en movil|y en el celular|y en escritorio)$/.test(n))return capacityReply(ws);
    if(context==='workspace'&&/^(?:y )?(?:hoy|ayer|este mes|esta semana|cuanto|cuantas hice)$/.test(n))return reply('¿Quieres seguir con las ventanas o consultar datos de Asuras? Indica el tema y el periodo.',[],'Aclaremos la consulta',['¿Qué ventanas tengo?','¿Cuánto vendí hoy?','¿Cuántas restauraciones he subido hoy?']);
    if(context&&/^(?:de que estabamos hablando|que estabamos consultando|cual es el contexto|que tema estamos viendo)$/.test(n))return reply('Estamos organizando Aurora Workspace. '+(last?'El último apartado referenciado fue '+(catalog.find(x=>x.id===last)?.title||'una ventana')+'.':'Puedes abrir, minimizar o devolver apartados a su lugar.'));
@@ -84,6 +86,9 @@
    }
    const intent=parse(question);
    if(!intent){pending=null;context=null;last=null;return null;}
+   // A data request is not a request to restore the similarly named window.
+   if(!intent.scope&&intent.action==='restore'&&/^(?:mostrar|muestra)\b/.test(n)&&/\b(?:ventas?|marcaciones?|restauraciones?|clientes?|presupuesto|facturas?|asesores?)\b/.test(n)){pending=null;context=null;last=null;return null;}
+   if(!intent.scope&&/\b(?:hoy|ayer|este mes|esta semana|mes pasado|semana pasada|cuanto|cuantas|cantidad|total|pesos|porcentaje)\b/.test(n)&&/\b(?:ventas?|marcaciones?|restauraciones?|clientes?|presupuesto|facturas?|asesores?)\b/.test(n)){pending=null;context=null;last=null;return null;}
    const ranked=matches(intent.target,catalog);
    if(!['list','capacity','diagnostics','info'].includes(intent.action)&&!intent.scope&&!ranked.length&&!(context&&!intent.target)) {pending=null;context=null;last=null;return null;}
    pending=null;context='workspace';

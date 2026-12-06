@@ -24,6 +24,10 @@ load('azoe-workspace.js',local);const z=local.AzoeWorkspace;
 for(const q of ['cuantas ventanas puedo tener abiertas al mismo tiempo?','¿Cuántas ventanas puedo abrir?','¿Cuál es el límite de ventanas?','¿Cuántas ventanas caben en el dock?','¿Y cuántas puedo tener?']){const r=z.handle(q);check(r?.titulo==='Capacidad de Workspace'&&r.mensaje.includes('3')&&r.mensaje.includes('5'),q);}
 check(z.handle('cuantas ventas')?.titulo==='Aclaremos la consulta','typo clarification');
 check(z.handle('¿Cuánto vendí hoy?')===null,'sales route');
+check(z.handle('Muestra ventas de este mes')===null,'data request, not window');
+check(z.handle('cuantas ventanas')?.titulo==='Tus ventanas','short explicit count');
+check(z.handle('¿Y cuántas tengo abiertas?')?.titulo==='Tus ventanas','contextual count');
+check(z.handle('¿Cuánto vendí hoy?')===null,'sales route after count');
 check(z.domain()===null,'context cleared');
 check(z.handle('Abre ventas')?.mensaje.includes('He mostrado'),'window alias');
 check(z.handle('¿Cuántas restauraciones he subido hoy?')===null,'rest route');
