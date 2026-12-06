@@ -17,6 +17,8 @@
     <p th:if="${error}" th:text="${error}" class="alert alert-danger" role="alert"></p>
     <p th:if="${mensaje}" th:text="${mensaje}" class="alert alert-success" role="status"></p>
     <div th:if="${resumen != null}">
+        <div th:replace="~{marcaciones/exportaciones :: panel}"></div>
+        <p id="marcacion-confirmacion-error" class="alert alert-danger d-none" role="alert"></p>
         <div class="row g-3 mb-4">
             <div class="col-12 col-md-4"><div class="card p-3"><span>Presupuesto registrado (COP)</span>
                 <strong class="fs-4" th:text="${@marcacionFormato.cop(resumen.presupuesto)}"></strong>
@@ -32,7 +34,7 @@
         <section class="card p-3 mb-4">
             <h2 class="h5">Registro diario</h2>
             <p class="small text-muted">Registra el total del día. Guardar de nuevo la misma fecha reemplaza sus cantidades; no las suma.</p>
-            <form method="post" th:action="@{/marcaciones/dia}" class="row g-3 align-items-end">
+            <form method="post" th:action="@{/marcaciones/dia}" data-confirmacion="dia" class="row g-3 align-items-end">
                 <div class="col-md-4"><label for="fecha" class="form-label">Fecha</label>
                     <input id="fecha" name="fecha" type="date" th:value="${hoy}" th:max="${hoy}" required class="form-control"></div>
                 <div class="col-md-3"><label for="cantidadA" class="form-label">Tipo A · $15.000</label>
@@ -52,7 +54,7 @@
                     <tbody><tr th:each="s : ${resumen.semanas}">
                         <th scope="row" th:text="${s.inicio} + ' a ' + ${s.fin}"></th>
                         <td>
-                            <form th:if="${esAdmin}" method="post" th:action="@{/marcaciones/presupuesto}" class="d-flex gap-2">
+                            <form th:if="${esAdmin}" method="post" th:action="@{/marcaciones/presupuesto}" data-confirmacion="presupuesto" class="d-flex gap-2">
                                 <input type="hidden" name="inicio" th:value="${s.inicio}">
                                 <input type="text" name="valor" inputmode="numeric" maxlength="21" required th:value="${s.presupuesto == null ? '' : @marcacionFormato.cop(s.presupuesto)}" th:aria-label="'Presupuesto de semana ' + ${s.inicio}" class="form-control" style="min-width:125px">
                                 <button class="btn btn-outline-primary btn-sm" type="submit">Guardar</button>
@@ -86,7 +88,7 @@
         <section class="card p-3 mb-4">
             <h2 class="h5">Asesores</h2>
             <p class="small text-muted">Registro independiente de marcaciones y facturas por código interno. No se suma otra vez a la venta diaria.</p>
-            <form method="post" th:action="@{/marcaciones/asesor}" class="row g-3 align-items-end mb-3">
+            <form method="post" th:action="@{/marcaciones/asesor}" data-confirmacion="asesor" class="row g-3 align-items-end mb-3">
                 <div class="col-md"><label for="fechaAsesor" class="form-label">Fecha</label><input id="fechaAsesor" name="fecha" type="date" th:value="${hoy}" th:max="${hoy}" required class="form-control"></div>
                 <div class="col-md"><label for="codigo" class="form-label">Código de asesor</label><input id="codigo" name="codigo" maxlength="30" pattern="[A-Za-z0-9_\-]+" required class="form-control"></div>
                 <div class="col-md"><label for="marcaciones" class="form-label">Marcaciones</label><input id="marcaciones" name="marcaciones" type="number" min="0" max="1000000" required class="form-control"></div>
@@ -104,5 +106,9 @@
 </div></div>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 <div th:replace="~{fragments/scripts :: scripts}"></div>
+<div th:replace="~{fragments/modal-confirmacion :: modalConfirmacion}"></div>
+<div th:replace="~{fragments/modal-confirmacion :: modalScripts}"></div>
 <script th:src="@{/js/marcaciones/formato.js}"></script>
+<script th:src="@{/js/marcaciones/confirmacion.js}"></script>
+<script th:src="@{/js/marcaciones/exportaciones.js}"></script>
 </body></html>

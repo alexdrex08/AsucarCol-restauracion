@@ -47,19 +47,31 @@ public class MarcacionViewController {
         flash.addAttribute("periodo",MarcacionCalculos.periodo(fecha).toString());
         return "redirect:/marcaciones";
     }
+    @GetMapping("/confirmacion")
+    @ResponseBody
+    public MarcacionService.Confirmacion confirmacion(@RequestParam String tipo,@RequestParam LocalDate fecha,
+        @RequestParam(defaultValue="") String codigo,Authentication auth) {
+        if("presupuesto".equals(tipo) && !"ADMIN".equals(usuario(auth).getRol()))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        try { return servicio.confirmacion(tipo,fecha,codigo); }
+        catch(IllegalArgumentException ex) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST,ex.getMessage()); }
+    }
     @PostMapping("/dia")
     public String dia(@RequestParam LocalDate fecha,@RequestParam int cantidadA,@RequestParam int cantidadB,
+                      @RequestParam(required=false) Long idConfirmado,@RequestParam(required=false) Long versionConfirmada,
                       Authentication auth,RedirectAttributes flash) {
-        return guardar(fecha,flash,()->servicio.guardarDia(fecha,cantidadA,cantidadB,usuario(auth).getId()));
+        return guardar(fecha,flash,()->servicio.guardarDia(fecha,cantidadA,cantidadB,usuario(auth).getId(),idConfirmado,versionConfirmada));
     }
     @PostMapping("/presupuesto")
-    public String presupuesto(@RequestParam LocalDate inicio,@RequestParam String valor,Authentication auth,RedirectAttributes flash) {
+    public String presupuesto(@RequestParam LocalDate inicio,@RequestParam String valor,@RequestParam(required=false) Long idConfirmado,
+        @RequestParam(required=false) Long versionConfirmada,@RequestParam(defaultValue="false") boolean confirmado,Authentication auth,RedirectAttributes flash) {
         if(!"ADMIN".equals(usuario(auth).getRol())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        return guardar(inicio,flash,()->servicio.guardarPresupuesto(inicio,MarcacionFormato.leerCop(valor),usuario(auth).getId()));
+        return guardar(inicio,flash,()->servicio.guardarPresupuesto(inicio,MarcacionFormato.leerCop(valor),usuario(auth).getId(),idConfirmado,versionConfirmada,confirmado));
     }
     @PostMapping("/asesor")
     public String asesor(@RequestParam LocalDate fecha,@RequestParam String codigo,@RequestParam int marcaciones,
-                         @RequestParam int facturas,Authentication auth,RedirectAttributes flash) {
-        return guardar(fecha,flash,()->servicio.guardarAsesor(fecha,codigo,marcaciones,facturas,usuario(auth).getId()));
+                         @RequestParam int facturas,@RequestParam(required=false) Long idConfirmado,
+                         @RequestParam(required=false) Long versionConfirmada,Authentication auth,RedirectAttributes flash) {
+        return guardar(fecha,flash,()->servicio.guardarAsesor(fecha,codigo,marcaciones,facturas,usuario(auth).getId(),idConfirmado,versionConfirmada));
     }
 }

@@ -31,10 +31,12 @@ public class MarcacionService {
             throw new IllegalArgumentException("La fecha de registro debe ser válida y no futura.");
     }
     @Transactional
-    public void guardarDia(LocalDate fecha,int a,int b,Long usuario) {
+    public void guardarDia(LocalDate fecha,int a,int b,Long usuario,Long idConfirmado,Long versionConfirmada) {
         validarFecha(fecha); validarCantidad(a); validarCantidad(b);
         String tienda=tienda();
-        MarcacionDiaria d=dias.findByTiendaAndFecha(tienda,fecha).orElseGet(()->{
+        var existente=dias.findByTiendaAndFecha(tienda,fecha);
+        verificarConfirmacion(existente.map(MarcacionDiaria::getId).orElse(null),existente.map(MarcacionDiaria::getVersion).orElse(null),idConfirmado,versionConfirmada);
+        MarcacionDiaria d=existente.orElseGet(()->{
             MarcacionDiaria nuevo=new MarcacionDiaria();
             nuevo.setTienda(tienda); nuevo.setFecha(fecha);
             nuevo.setTarifaA(MarcacionCalculos.TARIFA_A); nuevo.setTarifaB(MarcacionCalculos.TARIFA_B);
@@ -43,29 +45,58 @@ public class MarcacionService {
         d.setCantidadA(a); d.setCantidadB(b); d.setRegistradoPor(usuario); dias.save(d);
     }
     @Transactional
-    public void guardarPresupuesto(LocalDate inicio,long valor,Long usuario) {
+    public void guardarPresupuesto(LocalDate inicio,long valor,Long usuario,Long idConfirmado,Long versionConfirmada,boolean confirmado) {
         if(inicio.getDayOfWeek()!=DayOfWeek.SUNDAY || inicio.getYear()<2000 || inicio.getYear()>2100)
             throw new IllegalArgumentException("La semana debe empezar en domingo.");
         if(valor<0 || valor>1000000000000L) throw new IllegalArgumentException("Presupuesto fuera de rango.");
         String tienda=tienda();
-        PresupuestoMarcacion p=presupuestos.findByTiendaAndInicioSemana(tienda,inicio).orElseGet(()->{
+        if(!confirmado) throw new IllegalArgumentException("Confirma el presupuesto antes de guardarlo.");
+        var existente=presupuestos.findByTiendaAndInicioSemana(tienda,inicio);
+        verificarConfirmacion(existente.map(PresupuestoMarcacion::getId).orElse(null),existente.map(PresupuestoMarcacion::getVersion).orElse(null),idConfirmado,versionConfirmada);
+        PresupuestoMarcacion p=existente.orElseGet(()->{
             PresupuestoMarcacion nuevo=new PresupuestoMarcacion();
             nuevo.setTienda(tienda); nuevo.setInicioSemana(inicio); return nuevo;
         });
         p.setValor(valor); p.setActualizadoPor(usuario); presupuestos.save(p);
     }
     @Transactional
-    public void guardarAsesor(LocalDate fecha,String codigo,int marcaciones,int facturas,Long usuario) {
+    public void guardarAsesor(LocalDate fecha,String codigo,int marcaciones,int facturas,Long usuario,Long idConfirmado,Long versionConfirmada) {
         validarFecha(fecha); validarCantidad(marcaciones); validarCantidad(facturas);
         codigo=codigo.trim().toUpperCase(Locale.ROOT);
         if(!codigo.matches("[A-Z0-9_-]{1,30}")) throw new IllegalArgumentException("Código de asesor no válido.");
         String tienda=tienda();
         final String clave=codigo;
-        MarcacionAsesor a=asesores.findByTiendaAndFechaAndCodigoAsesor(tienda,fecha,clave).orElseGet(()->{
+        var existente=asesores.findByTiendaAndFechaAndCodigoAsesor(tienda,fecha,clave);
+        verificarConfirmacion(existente.map(MarcacionAsesor::getId).orElse(null),existente.map(MarcacionAsesor::getVersion).orElse(null),idConfirmado,versionConfirmada);
+        MarcacionAsesor a=existente.orElseGet(()->{
             MarcacionAsesor nuevo=new MarcacionAsesor(); nuevo.setTienda(tienda); nuevo.setFecha(fecha);
             nuevo.setCodigoAsesor(clave); return nuevo;
         });
         a.setMarcaciones(marcaciones); a.setFacturas(facturas); a.setRegistradoPor(usuario); asesores.save(a);
+    }
+    public static void verificarConfirmacion(Long id,Long version,Long idConfirmado,Long versionConfirmada) {
+        if(!Objects.equals(id,idConfirmado) || !Objects.equals(version,versionConfirmada))
+            throw new IllegalArgumentException("El registro existe o cambió. Revisa los datos y confirma de nuevo.");
+    }
+    public record Confirmacion(Long id,Long version,String detalle) {}
+    @Transactional(readOnly=true)
+    public Confirmacion confirmacion(String tipo,LocalDate fecha,String codigo) {
+        String tienda=tienda();
+        return switch(tipo) {
+            case "dia" -> dias.findByTiendaAndFecha(tienda,fecha)
+                .map(d->new Confirmacion(d.getId(),d.getVersion(),"Registro actual: "+d.getCantidadA()+" tipo A y "+d.getCantidadB()+" tipo B.")).orElse(new Confirmacion(null,null,""));
+            case "presupuesto" -> presupuestos.findByTiendaAndInicioSemana(tienda,fecha)
+                .map(p->new Confirmacion(p.getId(),p.getVersion(),"Presupuesto actual: "+new MarcacionFormato().cop(p.getValor())+".")).orElse(new Confirmacion(null,null,""));
+            case "asesor" -> asesores.findByTiendaAndFechaAndCodigoAsesor(tienda,fecha,codigo.trim().toUpperCase(Locale.ROOT))
+                .map(a->new Confirmacion(a.getId(),a.getVersion(),"Registro actual: "+a.getMarcaciones()+" marcaciones y "+a.getFacturas()+" facturas.")).orElse(new Confirmacion(null,null,""));
+            default -> throw new IllegalArgumentException("Acción no válida.");
+        };
+    }
+    public record AsesorDia(LocalDate fecha,String codigo,int marcaciones,int facturas) {}
+    @Transactional(readOnly=true)
+    public List<AsesorDia> asesoresRango(LocalDate desde,LocalDate hasta) {
+        return asesores.findByTiendaAndFechaBetweenOrderByFechaAscCodigoAsesorAsc(tienda(),desde,hasta).stream()
+            .map(a->new AsesorDia(a.getFecha(),a.getCodigoAsesor(),a.getMarcaciones(),a.getFacturas())).toList();
     }
     public record Dia(LocalDate fecha, Integer a,Integer b,Long venta,BigDecimal meta,BigDecimal cumplimiento) {}
     public record Semana(LocalDate inicio,LocalDate fin,Long presupuesto,long venta,long unidades,
