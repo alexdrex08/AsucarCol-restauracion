@@ -206,4 +206,9 @@ class AzoeServiceTest {
         assertTrue(b.datos().stream().anyMatch(x->x.etiqueta().equals("Solo B")));
         assertFalse(b.datos().stream().anyMatch(x->x.etiqueta().equals("Solo A")));
     }
+
+    @Test void workspaceNoSeEnviaAMarcaciones(){
+        assertEquals("Aurora Workspace",preguntar("Cuantas ventanas puedo tener abiertas al mismo tiempo").titulo());
+        verifyNoInteractions(marcaciones,datos,restauraciones,clientes);
+    }
 }

@@ -19,7 +19,7 @@
     <p th:if="${mensaje}" th:text="${mensaje}" class="alert alert-success" role="status"></p>
     <div th:if="${resumen != null}">
     <p id="marcacion-confirmacion-error" class="alert alert-danger d-none" role="alert"></p>
-    <div class="marcacion-hero" data-ag-window="cumplimiento" data-ag-title="Cumplimiento y faltantes" data-ag-alias="metas|ritmo|resumen comercial|cumplimiento semanal|cumplimiento mensual|faltantes|presupuesto cumplido">
+    <div class="marcacion-hero" data-ag-window="cumplimiento" data-ag-title="Cumplimiento y faltantes" data-ag-alias="ventas|resumen de ventas|metas|ritmo|resumen comercial|cumplimiento semanal|cumplimiento mensual|faltantes|presupuesto cumplido">
       <section class="card glass-kpi" th:with="s=${semanaVisible}" aria-label="Cumplimiento semanal">
         <div class="ag-kpi-head"><h2 class="h6 glass-eyebrow mb-0">Semana <span th:text="${semanaNumero}"></span></h2><small th:text="${s.inicio} + ' — ' + ${s.fin}"></small></div>
         <div class="ag-kpi-main">

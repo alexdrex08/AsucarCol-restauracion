@@ -97,6 +97,9 @@ public class AzoeService {
         pregunta=pregunta.replaceFirst("(?iu)^\\s*[¡¿]?(?:(?:muchas |mil )?gracias(?: azoe)?|perfecto|genial|listo)[!,.\\s]+","").trim();
         n=normalizar(pregunta);
         pregunta=AzoeComprension.reformular(pregunta,c.dominio);n=normalizar(pregunta);
+        // Workspace is local to the current browser. Never infer its live state from business context.
+        if(tiene(n,"ventana|ventanas|workspace|dock")&&!tiene(n,"ventana de tiempo"))
+            return texto("Aurora Workspace","Las ventanas pertenecen a tu espacio de trabajo local. Consulta su capacidad y estado desde el chat de la página; no puedo deducirlos de los registros de negocio.",List.of("¿Cuántas ventanas puedo tener abiertas?","¿Qué ventanas tengo?"));
         if(tiene(n,"elimina|eliminar|borra|borrar|modifica|modificar|registra|registrar|guarda|guardar|actualiza|actualizar|cambia el estado"))
             return texto("Solo consultas","No puedo cambiar registros. Utiliza los formularios y sus confirmaciones.",INICIO);
         if(n.equals("ayuda")||n.equals("que puedes hacer")||AzoeComprension.esCapacidad(n))return texto("Así puedo ayudarte","Consulto datos de Asuras y relaciono preguntas sucesivas mediante reglas. Puedo conservar una fecha, un objetivo o una restauración mientras seguimos hablando. También administro ventanas si Workspace está activo. No soy IA ni modifico registros.",INICIO);
