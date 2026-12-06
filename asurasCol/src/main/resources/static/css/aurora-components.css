@@ -185,3 +185,26 @@ html body .analytics-tabs .nav-link.active{background:var(--ag-primary)!importan
 .ag-chart-sale{stroke:var(--ag-positive);stroke-width:2.5;fill:none;stroke-linejoin:round;}
 .ag-chart-dot-meta{fill:var(--ag-primary);}
 .ag-chart-dot-sale{fill:var(--ag-positive);}
+
+/* Weekly comparisons: separate units, shared scale, no nested heavy glass. */
+.ag-week-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem;}
+.ag-week-compare{border:1px solid var(--ag-line);background:var(--ag-inset);border-radius:var(--ag-radius);padding:1rem;min-width:0;}
+.ag-week-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem;padding-bottom:.8rem;}
+.ag-week-status{text-align:right;flex-shrink:0;}
+.ag-week-status strong{display:block;font-size:1.22rem;line-height:1.1;color:var(--mc-text-heading)!important;font-variant-numeric:tabular-nums;}
+.ag-week-status small{font-size:.72rem;color:var(--mc-text-muted)!important;}
+.ag-week-bars{display:grid;gap:.75rem;}
+.ag-week-bar>div{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;font-size:.81rem;}
+.ag-week-bar>div span{color:var(--mc-text-muted)!important;}
+.ag-week-bar strong{font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right;}
+.ag-week-bar progress,.ag-empty-bar{display:block;width:100%;height:.55rem;border:0;border-radius:1rem;overflow:hidden;margin-top:.32rem;background:var(--mc-surface-alt);}
+.ag-week-bar progress::-webkit-progress-bar{background:var(--mc-surface-alt);border-radius:1rem;}
+.ag-week-bar progress::-webkit-progress-value{border-radius:1rem;background:var(--ag-primary);}
+.ag-week-bar progress::-moz-progress-bar{border-radius:1rem;background:var(--ag-primary);}
+.ag-week-bar .ag-sale-bar::-webkit-progress-value{background:var(--ag-positive);}
+.ag-week-bar .ag-sale-bar::-moz-progress-bar{background:var(--ag-positive);}
+.ag-empty-bar{background:transparent;border:1px dashed var(--mc-border);}
+.ag-week-foot{border-top:1px solid var(--ag-line);margin-top:.85rem;padding-top:.7rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.35rem;align-items:baseline;font-size:.8rem;}
+.ag-week-foot span{color:var(--mc-text-muted)!important;}
+.ag-week-foot strong{font-variant-numeric:tabular-nums;}
+@media(max-width:850px){.ag-week-comparison{grid-template-columns:1fr;}}

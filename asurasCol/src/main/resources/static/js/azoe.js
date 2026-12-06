@@ -3,11 +3,11 @@
  const $=id=>document.getElementById(id),panel=$('azoe-panel'),launch=$('azoe-launch'),log=$('azoe-log'),form=$('azoe-form'),input=$('azoe-question'),date=$('azoe-date'),dateRow=$('azoe-date-row'),status=$('azoe-status'),suggestions=$('azoe-suggestions');
  let csrf=null,header='X-CSRF-TOKEN',loaded=false,busy=false,fechaPendiente=false;
  const element=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el;};
- const scroll=()=>{log.scrollTop=log.scrollHeight;};
+ const scroll=()=>{log.scrollTop=log.scrollHeight;window.AuroraScrollEdges?.refresh(log.parentElement);};
  const clear=$('azoe-clear'),submit=form.querySelector('[type="submit"]');
  const lock=x=>{busy=x;submit.disabled=x;clear.disabled=x;};
  function mostrarFecha(open){dateRow.hidden=!open;$('azoe-date-toggle').setAttribute('aria-expanded',String(open));if(open)date.focus({preventScroll:true});}
- function sugerir(list){suggestions.replaceChildren();for(const q of list||[]){const b=element('button','azoe-chip',q);b.type='button';b.onclick=()=>enviar(q);suggestions.append(b);}}
+ function sugerir(list){suggestions.replaceChildren();suggestions.scrollLeft=0;for(const q of list||[]){const b=element('button','azoe-chip',q);b.type='button';b.onclick=()=>enviar(q);suggestions.append(b);}window.AuroraScrollEdges?.refresh(suggestions.parentElement);}
  function mostrar(r,activo=true){
   const box=element('article','azoe-reply');box.append(element('strong','azoe-reply-title',r.titulo),element('p','',r.mensaje));
   if(r.datos?.length){
@@ -39,7 +39,7 @@
   catch(e){status.textContent='No se pudo iniciar Azoe. Comprueba tu sesión.';}
   finally{lock(false);}
  }
- async function abrir(){panel.hidden=false;launch.setAttribute('aria-expanded','true');launch.classList.remove('glass-drop');void launch.offsetWidth;launch.classList.add('glass-drop');if(!busy){loaded=false;await iniciar();}input.focus({preventScroll:true});}
+ async function abrir(){panel.hidden=false;window.AuroraScrollEdges?.refresh(log.parentElement);window.AuroraScrollEdges?.refresh(suggestions.parentElement);launch.setAttribute('aria-expanded','true');launch.classList.remove('glass-drop');void launch.offsetWidth;launch.classList.add('glass-drop');if(!busy){loaded=false;await iniciar();}input.focus({preventScroll:true});}
  function cerrar(){panel.hidden=true;launch.setAttribute('aria-expanded','false');launch.focus({preventScroll:true});}
  launch.addEventListener('click',()=>panel.hidden?abrir():cerrar());$('azoe-close').addEventListener('click',cerrar);
  document.querySelectorAll('[data-azoe-open]').forEach(x=>x.addEventListener('click',abrir));

@@ -1,0 +1,44 @@
+
+/* Aurora Progressive Blur — opt-in, scroll-native, no content duplication.
+   A frame has one direct scroll viewport; overlays are siblings and never intercept input. */
+[data-ag-scroll-edge]{position:relative;min-width:0;min-height:0;--ag-edge-size:36px;--ag-edge-bg:var(--mc-surface);}
+[data-ag-scroll-edge][data-ag-axis="x"]{--ag-edge-size:23px;}
+[data-ag-scroll-edge] > [data-ag-scroll]{scroll-padding-block:var(--ag-edge-size);scroll-padding-inline:var(--ag-edge-size);}
+.ag-edge-overlay{position:absolute;z-index:2;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 160ms ease;visibility:hidden;}
+.ag-edge-overlay[data-edge="top"]{inset:0 0 auto;height:var(--ag-edge-size);--ag-edge-direction:to bottom;}
+.ag-edge-overlay[data-edge="bottom"]{inset:auto 0 0;height:var(--ag-edge-size);--ag-edge-direction:to top;}
+.ag-edge-overlay[data-edge="left"]{inset:0 auto 0 0;width:var(--ag-edge-size);--ag-edge-direction:to right;}
+.ag-edge-overlay[data-edge="right"]{inset:0 0 0 auto;width:var(--ag-edge-size);--ag-edge-direction:to left;}
+[data-ag-scroll-edge].ag-edge-ready > .ag-edge-overlay[data-active="true"]{opacity:1;visibility:visible;}
+.ag-edge-overlay::after{content:"";position:absolute;inset:0;background:linear-gradient(var(--ag-edge-direction),var(--ag-edge-bg),transparent);}
+.ag-edge-overlay > span{display:none;position:absolute;inset:0;}
+@supports ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))) and ((mask-image:linear-gradient(#000,transparent)) or (-webkit-mask-image:linear-gradient(#000,transparent))) {
+ .ag-edge-overlay > span{display:block;}
+ .ag-edge-overlay::after{opacity:.3;}
+ .ag-edge-overlay > span:nth-child(1){backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);mask-image:linear-gradient(var(--ag-edge-direction),#000 0%,#000 48%,transparent 100%);-webkit-mask-image:linear-gradient(var(--ag-edge-direction),#000 0%,#000 48%,transparent 100%);}
+ .ag-edge-overlay > span:nth-child(2){backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);mask-image:linear-gradient(var(--ag-edge-direction),#000 0%,#000 20%,transparent 72%);-webkit-mask-image:linear-gradient(var(--ag-edge-direction),#000 0%,#000 20%,transparent 72%);}
+ .ag-edge-overlay > span:nth-child(3){backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);mask-image:linear-gradient(var(--ag-edge-direction),#000 0%,transparent 43%);-webkit-mask-image:linear-gradient(var(--ag-edge-direction),#000 0%,transparent 43%);}
+}
+/* No blur over focused controls; keyboard users retain the native scroll affordance. */
+[data-ag-scroll-edge].ag-edge-ready:has(:focus-visible) > .ag-edge-overlay{visibility:hidden;opacity:0;}
+[data-ag-scroll-edge].ag-edge-ready[data-ag-hide-scrollbar] > [data-ag-scroll]{scrollbar-width:none;-ms-overflow-style:none;}
+[data-ag-scroll-edge].ag-edge-ready[data-ag-hide-scrollbar] > [data-ag-scroll]::-webkit-scrollbar{display:none;}
+[data-ag-scroll-edge].ag-edge-ready[data-ag-hide-scrollbar]:has(:focus-visible) > [data-ag-scroll]{scrollbar-width:auto;}
+[data-ag-scroll-edge].ag-edge-ready[data-ag-hide-scrollbar]:has(:focus-visible) > [data-ag-scroll]::-webkit-scrollbar{display:initial;}
+/* Chat body and horizontal suggestions are independent scroll regions. */
+.azoe-scroll-frame{flex:1;min-height:0;min-width:0;display:flex;--ag-edge-size:40px;--ag-edge-bg:var(--mc-surface);}
+.azoe-scroll-frame>.azoe-log{width:100%;min-height:0;padding-block:1.15rem;scroll-padding-block:2.6rem;}
+.azoe-log>*{flex-shrink:0;}
+.azoe-suggestion-frame{flex:none;min-width:0;}
+.azoe-suggestion-frame>.azoe-suggestions{min-width:0;scroll-padding-inline:1.6rem;}
+.azoe-scroll-frame:focus-within{outline:0;}
+.azoe-log:focus-visible,.azoe-suggestions:focus-visible{outline:2px solid var(--glass-focus);outline-offset:-3px;}
+.ag-daily-view [data-ag-scroll-edge]{--ag-edge-bg:var(--mc-surface);}
+.ag-daily-view [data-ag-scroll-edge]>.ag-chart-scroll{margin-bottom:0;}
+.ag-daily-view .ag-chart-frame{margin-bottom:.9rem;border-radius:1rem;overflow:hidden;}
+@media(prefers-reduced-motion:reduce){.ag-edge-overlay{transition:none;}}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more){
+ [data-ag-scroll-edge].ag-edge-ready > .ag-edge-overlay{display:none!important;}
+ [data-ag-scroll-edge].ag-edge-ready[data-ag-hide-scrollbar] > [data-ag-scroll]{scrollbar-width:auto!important;-ms-overflow-style:auto!important;}
+ [data-ag-scroll-edge].ag-edge-ready[data-ag-hide-scrollbar] > [data-ag-scroll]::-webkit-scrollbar{display:initial!important;}
+}

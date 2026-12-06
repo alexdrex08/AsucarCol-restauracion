@@ -66,15 +66,32 @@
 <section class="analytics-section">
         <h2 class="h5">Venta frente al presupuesto semanal</h2>
         <p class="small text-muted">Barras con escala común. El presupuesto pendiente no se representa como cero.</p>
-        <div th:each="s,iter : ${analitica.semanas}" class="mb-3">
-            <h3 class="h6" th:text="'Semana ' + ${iter.count} + ' · ' + ${s.inicio} + ' a ' + ${s.fin}"></h3>
-            <div class="marcacion-bar"><span>Presupuesto</span>
-                <progress th:if="${s.presupuesto != null}" th:value="${s.presupuesto}" th:max="${analitica.escalaGrafico}" th:aria-label="'Presupuesto semana ' + ${iter.count}"></progress>
-                <span th:text="${@marcacionFormato.cop(s.presupuesto)}"></span></div>
-            <div class="marcacion-bar marcacion-bar-real"><span>Venta</span><progress th:value="${s.venta}" th:max="${analitica.escalaGrafico}" th:aria-label="'Venta semana ' + ${iter.count}"></progress><span th:text="${@marcacionFormato.cop(s.venta)}"></span></div>
+        <div class="ag-week-comparison">
+          <article class="ag-week-compare" th:each="s,iter : ${analitica.semanas}">
+            <header class="ag-week-head">
+              <div><h3 class="h6 mb-0" th:text="'Semana ' + ${iter.count}"></h3><p class="ag-caption mb-0" th:text="${s.inicio} + ' — ' + ${s.fin}"></p></div>
+              <div class="ag-week-status">
+                <strong th:text="${@marcacionFormato.porcentaje(s.cumplimiento)}"></strong>
+                <small th:text="${s.presupuesto == null ? 'Presupuesto pendiente' : (s.diferencia >= 0 ? 'Meta cubierta' : 'Por alcanzar')}"></small>
+              </div>
+            </header>
+            <div class="ag-week-bars">
+              <div class="ag-week-bar">
+                <div><span>Presupuesto</span><strong th:text="${@marcacionFormato.cop(s.presupuesto)}"></strong></div>
+                <progress class="ag-budget-bar" th:if="${s.presupuesto != null}" th:value="${s.presupuesto}" th:max="${analitica.escalaGrafico}" th:aria-label="'Presupuesto semana ' + ${iter.count}"></progress>
+                <span class="ag-empty-bar" th:if="${s.presupuesto == null}" aria-hidden="true"></span>
+              </div>
+              <div class="ag-week-bar">
+                <div><span>Venta registrada</span><strong th:text="${@marcacionFormato.cop(s.venta)}"></strong></div>
+                <progress class="ag-sale-bar" th:value="${s.venta}" th:max="${analitica.escalaGrafico}" th:aria-label="'Venta semana ' + ${iter.count}"></progress>
+              </div>
+            </div>
+            <footer class="ag-week-foot">
+              <span th:text="${s.diferencia == null ? 'Diferencia pendiente' : (s.diferencia >= 0 ? 'Excedente respecto a la meta' : 'Diferencia respecto a la meta')}"></span>
+              <strong th:text="${@marcacionFormato.cop(s.diferencia)}"></strong>
+            </footer>
+          </article>
         </div>
-        
-        
     </section><details class="analytics-detail"><summary>Ver acumulados y diferencias por semana</summary><div class="table-responsive ag-motion-body"><table class="table table-sm align-middle">
             <caption class="marcacion-caption">Comparativas acumuladas y diferencias por semana</caption>
             <thead><tr><th scope="col">Semana</th><th scope="col">Variación</th><th scope="col">Diferencia equivalente A</th><th scope="col">Cumpl. unidades</th><th scope="col">Presupuesto acumulado</th><th scope="col">Venta acumulada</th><th scope="col">Diferencia acumulada</th><th scope="col">Cumpl. acumulado</th></tr></thead>
@@ -98,7 +115,7 @@
             <div class="ag-daily-chart" data-ag-daily-chart hidden>
                 <div class="ag-chart-legend"><span><i class="ag-legend-line ag-meta-line" aria-hidden="true"></i> Meta diaria</span><span><i class="ag-legend-line ag-sale-line" aria-hidden="true"></i> Venta registrada</span></div>
                 <p class="ag-caption mb-2">Las interrupciones de la línea indican ausencia de datos; no equivalen a cero.</p>
-                <div class="ag-chart-scroll" tabindex="0" role="region" aria-label="Gráfico de evolución diaria, desplazable horizontalmente"><svg class="ag-daily-svg" viewBox="0 0 720 250" role="img" aria-label="Comparación gráfica de meta y venta diaria. Los valores exactos están en la tabla de detalle."></svg></div>
+                <div class="ag-chart-frame" data-ag-scroll-edge data-ag-axis="x"><div class="ag-chart-scroll" data-ag-scroll tabindex="0" role="region" aria-label="Gráfico de evolución diaria, desplazable horizontalmente"><svg class="ag-daily-svg" viewBox="0 0 720 250" role="img" aria-label="Comparación gráfica de meta y venta diaria. Los valores exactos están en la tabla de detalle."></svg></div></div>
             </div>
             <details class="analytics-detail" open data-ag-chart-details><summary>Detalle diario · valores exactos</summary><div class="ag-motion-body"><div class="table-responsive"><table class="table table-sm align-middle">
             <caption class="visually-hidden">Serie diaria de ventas y metas</caption><thead><tr><th scope="col">Fecha</th><th scope="col">Meta</th><th scope="col">Venta</th></tr></thead>
