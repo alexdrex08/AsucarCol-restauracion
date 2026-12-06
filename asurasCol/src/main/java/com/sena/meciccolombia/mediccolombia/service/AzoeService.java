@@ -114,7 +114,7 @@ public class AzoeService {
         if((restauracion(n)||c.dominio.equals("buscar-restauracion"))&&!restNombre.isEmpty()){
             if(tiene(n,"cuantas|cuantos|cantidad|total")&&!tiene(n,"dias|tiempo|horas")){
                 if(porNombre.size()==1){c.actual=seleccionCliente(porNombre.get(0));c.dominio="cliente";}
-                return texto("Restauraciones encontradas","Hay "+restNombre.size()+" restauración(es) que coinciden con el nombre consultado.",List.of("Muéstrame las restauraciones"));
+                return texto("Restauraciones encontradas","Hay "+restNombre.size()+(restNombre.size()==1?" restauración que coincide con el nombre consultado.":" restauraciones que coinciden con el nombre consultado."),List.of("Muéstrame las restauraciones"));
             }
             return seleccionar(c,restNombre.stream().map(AzoeService::seleccionRest).toList(),n);
         }
@@ -161,7 +161,7 @@ public class AzoeService {
             d.add(dato("Teléfono registrado",detalle.getTelefonos()!=null&&!detalle.getTelefonos().isEmpty()?"Sí":"No"));
             d.add(dato("Correo registrado",detalle.getCorreos()!=null&&!detalle.getCorreos().isEmpty()?"Sí":"No"));
             if(preguntaRest&&!lista.isEmpty()){
-                if(tiene(n,"cuantas|cuantos|cantidad|total"))return respuesta("Restauraciones de "+detalle.getNombreCliente(),"Tiene "+lista.size()+" restauraciones vinculadas.",d,List.of("Muéstrame las restauraciones"),List.of(new Enlace("Abrir ficha del cliente","/clientes/"+s.id())),false);
+                if(tiene(n,"cuantas|cuantos|cantidad|total"))return respuesta("Restauraciones de "+detalle.getNombreCliente(),"Tiene "+lista.size()+(lista.size()==1?" restauración vinculada.":" restauraciones vinculadas."),d,List.of("Muéstrame las restauraciones"),List.of(new Enlace("Abrir ficha del cliente","/clientes/"+s.id())),false);
                 return seleccionar(c,lista.stream().map(AzoeService::seleccionRest).toList(),"");
             }
             return respuesta("Cliente: "+detalle.getNombreCliente(),"Encontré al cliente. ¿Qué deseas saber? Los datos de contacto completos se consultan desde su ficha.",d,List.of("¿Cuántas restauraciones tiene?","Muéstrame las restauraciones","¿Tiene teléfono registrado?"),List.of(new Enlace("Abrir ficha del cliente","/clientes/"+s.id())),false);

@@ -19,3 +19,5 @@
 - Pruebas nuevas AzoeServiceTest: fechas, selección ordinal, SPV, llegada, exclusión de comentarios en último cambio, consulta de cliente, meta diaria y conversiones. Ejecutar mvn "-Dtest=MarcacionCalculosTest,MarcacionAnaliticaTest,MarcacionReporteTest,MarcacionAsistenteTest,AzoeServiceTest" test.
 - La referencia de fecha concreta usa meta del día prorrateada y, por separado, ritmo semanal; no presupone turnos. Búsquedas de nombre todavía utilizan los servicios de listado existentes; se recomienda paginar/indexar si crece el volumen.
 - La versión global de Azoe sustituye el panel antiguo de Marcaciones en la UI; la ruta v0.1 y su motor se conservan por compatibilidad.
+
+- El toggle sol/luna y cerrar sesión permanecen visibles en el navbar aun cuando el menú de navegación móvil esté plegado. Los seguimientos de marcaciones conservan el tipo A/B si no se indica otro.

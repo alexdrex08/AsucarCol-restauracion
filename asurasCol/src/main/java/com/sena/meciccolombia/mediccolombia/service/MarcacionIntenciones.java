@@ -9,9 +9,11 @@ public final class MarcacionIntenciones {
     private MarcacionIntenciones(){}
     public enum Intencion { FALTANTE, CUMPLIMIENTO, VENTA, PRESUPUESTO, RITMO, PROYECCION, MEJOR_DIA, TIPOS, ASESORES, CONVERSION, AYUDA, DESCONOCIDA }
     public enum Alcance { MES, SEMANA, DIA }
-    public record Contexto(Intencion intencion,Alcance alcance,LocalDate referencia,int objetivo,Long monto){}
+    public record Contexto(Intencion intencion,Alcance alcance,LocalDate referencia,int objetivo,Long monto,String tipo){
+        public Contexto(Intencion intencion,Alcance alcance,LocalDate referencia,int objetivo,Long monto){this(intencion,alcance,referencia,objetivo,monto,null);}
+    }
     public record Consulta(Intencion intencion,Alcance alcance,LocalDate referencia,int objetivo,Long monto,String tipo, String aviso) {
-        public Contexto contexto(){return new Contexto(intencion,alcance,referencia,objetivo,monto);}
+        public Contexto contexto(){return new Contexto(intencion,alcance,referencia,objetivo,monto,tipo);}
     }
     private static final Map<String,String> ERRORES=Map.ofEntries(
         Map.entry("respuesto","presupuesto"),Map.entry("presupesto","presupuesto"),
@@ -51,6 +53,7 @@ public final class MarcacionIntenciones {
         if(i==Intencion.FALTANTE&&ritmo)i=Intencion.RITMO;
         if(previo!=null&&seguimiento&&tipo!=null&&i==Intencion.TIPOS&&Set.of(Intencion.FALTANTE,Intencion.RITMO,Intencion.CONVERSION).contains(previo.intencion()))i=previo.intencion();
         if(previo!=null&&seguimiento&&n.matches(".*\\b(110|100)\\b.*")&&i==Intencion.PRESUPUESTO&&Set.of(Intencion.FALTANTE,Intencion.RITMO,Intencion.CUMPLIMIENTO).contains(previo.intencion()))i=previo.intencion();
+        if(tipo==null&&seguimiento&&previo!=null&&("A".equals(previo.tipo())||"B".equals(previo.tipo()))&&!tiene(n,"ambos|ambas|todos|todas|tipos"))tipo=previo.tipo();
         int objetivo=tiene(n,"110")?110:tiene(n,"100")?100:seguimiento&&previo!=null?previo.objetivo():100;
         LocalDate ref=MarcacionCalculos.semanas(seleccionado).get(0);
         Alcance alcance=Alcance.MES;

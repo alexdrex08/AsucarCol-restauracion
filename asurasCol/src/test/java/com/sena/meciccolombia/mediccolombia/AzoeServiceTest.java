@@ -60,7 +60,7 @@ class AzoeServiceTest {
         when(clientes.obtenerDetalles(1L)).thenReturn(ClienteDetalleResponseDTO.builder().id(1L).nombreCliente("Juancho Pérez").telefonos(List.of()).correos(List.of()).build());
         when(restauraciones.listarPorCliente(1L)).thenReturn(List.of(resumen(2,"539400000002")));
         var r=preguntar("Juancho Perez");assertTrue(r.titulo().contains("Cliente"));
-        assertTrue(preguntar("¿Cuántas restauraciones tiene?").mensaje().contains("1 restauraciones"));
+        assertTrue(preguntar("¿Cuántas restauraciones tiene?").mensaje().contains("1 restauración"));
     }
     @Test void metaDeHoyYFechaSeleccionada(){
         LocalDate inicio=LocalDate.of(2026,11,29);
