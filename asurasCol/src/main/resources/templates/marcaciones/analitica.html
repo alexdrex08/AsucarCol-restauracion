@@ -1,0 +1,75 @@
+<div th:fragment="panel" th:if="${analitica != null}" xmlns:th="http://www.thymeleaf.org">
+    <section class="card p-3 mb-4">
+        <h2 class="h5">Seguimiento y proyección</h2>
+        <p class="text-muted small">Periodo <span th:text="${analitica.inicio}"></span> a <span th:text="${analitica.fin}"></span>. Los días restantes son calendario comercial posteriores a hoy, no turnos laborales.</p>
+        <div class="row g-3">
+            <div class="col-6 col-lg-3"><div class="marcacion-stat"><span>Días registrados</span><strong th:text="${analitica.diasRegistrados} + ' / ' + ${analitica.diasTotales}"></strong></div></div>
+            <div class="col-6 col-lg-3"><div class="marcacion-stat"><span>Días restantes</span><strong th:text="${analitica.diasRestantes}"></strong></div></div>
+            <div class="col-6 col-lg-3"><div class="marcacion-stat"><span>Promedio por día registrado</span><strong th:text="${@marcacionFormato.cop(analitica.promedioDiario)}"></strong></div></div>
+            <div class="col-6 col-lg-3"><div class="marcacion-stat"><span>Proyección de cierre</span><strong th:text="${@marcacionFormato.cop(analitica.proyeccion)}"></strong></div></div>
+            <div class="col-6 col-lg-3"><div class="marcacion-stat"><span>Mejor día registrado</span><strong th:text="${analitica.mejorDia == null ? '—' : analitica.mejorDia}"></strong><small th:text="${@marcacionFormato.cop(analitica.mejorVenta)}"></small></div></div>
+            <div class="col-6 col-lg-3"><div class="marcacion-stat"><span>Variación mensual en pesos</span><strong th:text="${@marcacionFormato.porcentaje(analitica.variacionMensual)}"></strong></div></div>
+            <div class="col-6 col-lg-3"><div class="marcacion-stat"><span>Meta diaria equivalente A</span><strong th:text="${@marcacionFormato.decimal(analitica.metaDiariaUnidades)}"></strong></div></div>
+            <div class="col-6 col-lg-3"><div class="marcacion-stat"><span>Cumplimiento en unidades</span><strong th:text="${@marcacionFormato.porcentaje(analitica.cumplimientoUnidades)}"></strong></div></div>
+        </div>
+        <p th:if="${analitica.diasSinRegistro > 0}" class="small text-muted mt-3 mb-0" th:text="${analitica.diasSinRegistro} + ' días transcurridos sin registro (incluye hoy si está pendiente). La proyección no inventa sus ventas.'"></p>
+        <p class="small text-muted mb-0 mt-2">Proyección = venta registrada + promedio por día registrado × días futuros. Es una estimación, no una venta confirmada.</p>
+        <p class="small text-muted mb-0 mt-2">El cumplimiento en unidades compara cantidades A+B con la meta equivalente A; no es igual al cumplimiento monetario.</p>
+    </section>
+    <section class="card p-3 mb-4">
+        <h2 class="h5">Objetivos del 100% y 110%</h2>
+        <p th:if="${analitica.meta100 == null}" class="text-muted">Completa los presupuestos semanales para conocer los objetivos mensuales.</p>
+        <div th:if="${analitica.meta100 != null}" class="row g-3">
+            <div class="col-md-6" th:each="o,iter : ${{analitica.meta100,analitica.meta110}}">
+                <div class="marcacion-stat">
+                    <h3 class="h6" th:text="${iter.first ? 'Meta 100%' : 'Meta 110%'}"></h3>
+                    <strong th:text="${@marcacionFormato.cop(o.presupuesto)}"></strong>
+                    <span th:text="'Faltante: ' + ${@marcacionFormato.cop(o.faltante)}"></span>
+                    <span th:if="${o.faltante > 0}" th:text="${o.equivalentesA} + ' servicios A o ' + ${o.equivalentesB} + ' servicios B (alternativas)'"></span>
+                    <span th:if="${o.faltante == 0}">Objetivo monetario alcanzado</span>
+                    <span th:if="${o.requeridoDiario != null}" th:text="'Necesario por día futuro: ' + ${@marcacionFormato.cop(o.requeridoDiario)}"></span>
+                    <span th:if="${o.requeridoDiario == null}">No quedan días futuros en el periodo.</span>
+                </div>
+            </div>
+        </div>
+        <p class="small text-muted mt-2 mb-0">Las alternativas A/B usan las tarifas actuales. El 110% se redondea hacia arriba al peso entero.</p>
+    </section>
+    <section class="card p-3 mb-4">
+        <h2 class="h5">Venta frente al presupuesto semanal</h2>
+        <p class="small text-muted">Barras con escala común. El presupuesto pendiente no se representa como cero.</p>
+        <div th:each="s,iter : ${analitica.semanas}" class="mb-3">
+            <h3 class="h6" th:text="'Semana ' + ${iter.count} + ' · ' + ${s.inicio} + ' a ' + ${s.fin}"></h3>
+            <div class="marcacion-bar"><span>Presupuesto</span>
+                <progress th:if="${s.presupuesto != null}" th:value="${s.presupuesto}" th:max="${analitica.escalaGrafico}" th:aria-label="'Presupuesto semana ' + ${iter.count}"></progress>
+                <span th:text="${@marcacionFormato.cop(s.presupuesto)}"></span></div>
+            <div class="marcacion-bar marcacion-bar-real"><span>Venta</span><progress th:value="${s.venta}" th:max="${analitica.escalaGrafico}" th:aria-label="'Venta semana ' + ${iter.count}"></progress><span th:text="${@marcacionFormato.cop(s.venta)}"></span></div>
+        </div>
+        <div class="table-responsive"><table class="table table-sm align-middle">
+            <caption class="marcacion-caption">Comparativas acumuladas y diferencias por semana</caption>
+            <thead><tr><th scope="col">Semana</th><th scope="col">Variación</th><th scope="col">Diferencia equivalente A</th><th scope="col">Cumpl. unidades</th><th scope="col">Presupuesto acumulado</th><th scope="col">Venta acumulada</th><th scope="col">Diferencia acumulada</th><th scope="col">Cumpl. acumulado</th></tr></thead>
+            <tbody><tr th:each="s,iter : ${analitica.semanas}">
+                <th scope="row" th:text="${iter.count}"></th>
+                <td th:text="${@marcacionFormato.porcentaje(s.variacion)}"></td>
+                <td th:text="${@marcacionFormato.decimal(s.diferenciaEquivalenteA)}"></td>
+                <td th:text="${@marcacionFormato.porcentaje(s.cumplimientoUnidades)}"></td>
+                <td th:text="${@marcacionFormato.cop(s.presupuestoAcumulado)}"></td>
+                <td th:text="${@marcacionFormato.cop(s.ventaAcumulada)}"></td>
+                <td th:text="${@marcacionFormato.cop(s.diferenciaAcumulada)}"></td>
+                <td th:text="${@marcacionFormato.porcentaje(s.cumplimientoAcumulado)}"></td>
+            </tr></tbody></table></div>
+    </section>
+    <section class="card p-3 mb-4">
+        <h2 class="h5">Distribución de servicios</h2>
+        <div class="marcacion-bar"><span>Tipo A</span><progress th:value="${analitica.totalA}" th:max="${analitica.totalA + analitica.totalB > 0 ? analitica.totalA + analitica.totalB : 1}" aria-label="Proporción tipo A"></progress><span th:text="${@marcacionFormato.entero(analitica.totalA)} + ' · ' + ${@marcacionFormato.porcentaje(analitica.porcentajeA)}"></span></div>
+        <div class="marcacion-bar marcacion-bar-real"><span>Tipo B</span><progress th:value="${analitica.totalB}" th:max="${analitica.totalA + analitica.totalB > 0 ? analitica.totalA + analitica.totalB : 1}" aria-label="Proporción tipo B"></progress><span th:text="${@marcacionFormato.entero(analitica.totalB)} + ' · ' + ${@marcacionFormato.porcentaje(analitica.porcentajeB)}"></span></div>
+    </section>
+    <section class="card p-3 mb-4">
+        <h2 class="h5">Participación de asesores</h2>
+        <p class="small text-muted">Relación = marcaciones / facturas. Participación del equipo = marcaciones del asesor / marcaciones registradas por todos los asesores. No se duplica la venta diaria.</p>
+        <div class="table-responsive"><table class="table table-sm"><caption class="visually-hidden">Participación y relación por asesor</caption>
+            <thead><tr><th scope="col">Asesor</th><th scope="col">Marcaciones</th><th scope="col">Facturas</th><th scope="col">Relación</th><th scope="col">Participación del equipo</th></tr></thead>
+            <tbody><tr th:each="a : ${analitica.asesores}"><th scope="row" th:text="${a.codigo}"></th><td th:text="${@marcacionFormato.entero(a.marcaciones)}"></td><td th:text="${@marcacionFormato.entero(a.facturas)}"></td><td th:text="${@marcacionFormato.porcentaje(a.relacion)}"></td><td th:text="${@marcacionFormato.porcentaje(a.participacion)}"></td></tr>
+            <tr th:if="${analitica.asesores.isEmpty()}"><td colspan="5">Sin registros de asesores.</td></tr></tbody>
+        </table></div>
+    </section>
+</div>

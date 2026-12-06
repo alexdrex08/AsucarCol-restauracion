@@ -679,3 +679,30 @@ body.tema-cargado {
 [data-theme="dark"] .card-header[data-bs-toggle="collapse"]:hover {
     background-color: var(--mc-surface-hover) !important;
 }
+
+
+/* Marcaciones Beta 3: legibilidad, sin rediseño global. */
+.marcaciones-page .marcacion-stat {
+    border: 1px solid var(--mc-border, #8794a3);
+    border-radius: .75rem;
+    padding: .9rem;
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    height: 100%;
+    color: var(--mc-text);
+}
+.marcaciones-page .marcacion-stat strong { font-size: 1.15rem; color: var(--mc-text-heading) !important; overflow-wrap: anywhere; }
+.marcaciones-page .marcacion-stat span,
+.marcaciones-page .marcacion-stat small,
+.marcaciones-page .marcacion-caption,
+.marcaciones-page .form-label,
+.marcaciones-page summary { color: var(--mc-text) !important; }
+.marcaciones-page .table th, .marcaciones-page .table td { color: var(--mc-text) !important; }
+.marcaciones-page .marcacion-bar { display:grid; grid-template-columns: minmax(5rem, 7rem) minmax(3rem,1fr) minmax(6rem,auto); gap:.6rem; align-items:center; margin:.35rem 0; color:var(--mc-text); }
+.marcaciones-page .marcacion-bar progress { width:100%; height:.85rem; accent-color:#416dba; }
+.marcaciones-page .marcacion-bar-real progress { accent-color:#087b73; }
+[data-theme="dark"] .marcaciones-page .marcacion-bar progress { accent-color:#9dbbfa; }
+[data-theme="dark"] .marcaciones-page .marcacion-bar-real progress { accent-color:#89d5ca; }
+.marcaciones-page :focus-visible { outline: 2px solid var(--mc-text-heading); outline-offset: 3px; }
+@media(max-width:575px){ .marcaciones-page .marcacion-bar {grid-template-columns:5rem minmax(0,1fr);} .marcaciones-page .marcacion-bar span:last-child {grid-column:2;} }

@@ -6,8 +6,8 @@
 <div class="d-flex" id="wrapper">
 <div th:replace="~{fragments/sidebar :: menu}"></div>
 <div id="page-content-wrapper">
-<main class="container-fluid p-4 my-5">
-    <h1 class="h2 fw-bold">Marcaciones</h1>
+<main class="container-fluid p-4 my-5 marcaciones-page">
+    <h1 class="h2 fw-bold"><i class="fa-solid fa-tag me-2" aria-hidden="true"></i>Marcaciones</h1>
     <p class="text-muted">Periodo comercial · domingo a sábado <span th:if="${tienda}" th:text="' · Tienda ' + ${tienda}"></span></p>
     <form method="get" th:action="@{/marcaciones}" class="d-flex gap-2 flex-wrap align-items-end mb-4">
         <div><label for="periodo" class="form-label">Mes comercial</label>
@@ -19,15 +19,16 @@
     <div th:if="${resumen != null}">
         <div class="row g-3 mb-4">
             <div class="col-12 col-md-4"><div class="card p-3"><span>Presupuesto registrado (COP)</span>
-                <strong class="fs-4" th:text="${#numbers.formatInteger(resumen.presupuesto,1,'POINT')}"></strong>
-                <small th:unless="${resumen.completo}">Faltan presupuestos semanales</small></div></div>
+                <strong class="fs-4" th:text="${@marcacionFormato.cop(resumen.presupuesto)}"></strong>
+                <small class="text-muted" th:unless="${resumen.completo}">Faltan presupuestos semanales</small></div></div>
             <div class="col-12 col-md-4"><div class="card p-3"><span>Venta (COP)</span>
-                <strong class="fs-4" th:text="${#numbers.formatInteger(resumen.venta,1,'POINT')}"></strong>
-                <small th:text="${resumen.unidades} + ' marcaciones A y B'"></small></div></div>
+                <strong class="fs-4" th:text="${@marcacionFormato.cop(resumen.venta)}"></strong>
+                <small class="text-muted" th:text="${resumen.unidades} + ' marcaciones A y B'"></small></div></div>
             <div class="col-12 col-md-4"><div class="card p-3"><span>Cumplimiento mensual</span>
-                <strong class="fs-4" th:text="${resumen.cumplimiento == null ? '—' : resumen.cumplimiento + '%'}"></strong>
-                <small th:if="${resumen.faltanteA != null}" th:text="${resumen.faltanteA} + ' faltantes equivalentes A'"></small></div></div>
+                <strong class="fs-4" th:text="${@marcacionFormato.porcentaje(resumen.cumplimiento)}"></strong>
+                <small class="text-muted" th:if="${resumen.faltanteA != null}" th:text="${resumen.faltanteA} + ' faltantes equivalentes A'"></small></div></div>
         </div>
+        <div th:replace="~{marcaciones/analitica :: panel}"></div>
         <section class="card p-3 mb-4">
             <h2 class="h5">Registro diario</h2>
             <p class="small text-muted">Registra el total del día. Guardar de nuevo la misma fecha reemplaza sus cantidades; no las suma.</p>
@@ -53,15 +54,15 @@
                         <td>
                             <form th:if="${esAdmin}" method="post" th:action="@{/marcaciones/presupuesto}" class="d-flex gap-2">
                                 <input type="hidden" name="inicio" th:value="${s.inicio}">
-                                <input type="number" name="valor" min="0" max="1000000000000" step="1" required th:value="${s.presupuesto}" th:aria-label="'Presupuesto de semana ' + ${s.inicio}" class="form-control" style="min-width:125px">
+                                <input type="text" name="valor" inputmode="numeric" maxlength="21" required th:value="${s.presupuesto == null ? '' : @marcacionFormato.cop(s.presupuesto)}" th:aria-label="'Presupuesto de semana ' + ${s.inicio}" class="form-control" style="min-width:125px">
                                 <button class="btn btn-outline-primary btn-sm" type="submit">Guardar</button>
                             </form>
-                            <span th:unless="${esAdmin}" th:text="${s.presupuesto == null ? 'Pendiente' : s.presupuesto}"></span>
+                            <span th:unless="${esAdmin}" th:text="${s.presupuesto == null ? 'Pendiente' : @marcacionFormato.cop(s.presupuesto)}"></span>
                         </td>
-                        <td th:text="${s.metaDiaria == null ? '—' : s.metaDiaria}"></td>
-                        <td th:text="${s.metaUnidades == null ? '—' : s.metaUnidades}"></td>
-                        <td th:text="${s.venta}"></td><td th:text="${s.diferencia == null ? '—' : s.diferencia}"></td>
-                        <td th:text="${s.cumplimiento == null ? '—' : s.cumplimiento + '%'}"></td>
+                        <td th:text="${@marcacionFormato.cop(s.metaDiaria)}"></td>
+                        <td th:text="${@marcacionFormato.decimal(s.metaUnidades)}"></td>
+                        <td th:text="${@marcacionFormato.cop(s.venta)}"></td><td th:text="${@marcacionFormato.cop(s.diferencia)}"></td>
+                        <td th:text="${@marcacionFormato.porcentaje(s.cumplimiento)}"></td>
                     </tr></tbody>
                 </table>
             </div>
@@ -77,8 +78,8 @@
                 <tbody><tr th:each="d : ${s.dias}">
                     <th scope="row" th:text="${d.fecha}"></th>
                     <td th:text="${d.a == null ? '—' : d.a}"></td><td th:text="${d.b == null ? '—' : d.b}"></td>
-                    <td th:text="${d.venta == null ? '—' : d.venta}"></td><td th:text="${d.meta == null ? '—' : d.meta}"></td>
-                    <td th:text="${d.cumplimiento == null ? '—' : d.cumplimiento + '%'}"></td>
+                    <td th:text="${@marcacionFormato.cop(d.venta)}"></td><td th:text="${@marcacionFormato.cop(d.meta)}"></td>
+                    <td th:text="${@marcacionFormato.porcentaje(d.cumplimiento)}"></td>
                 </tr></tbody></table></div>
             </details>
         </section>
@@ -94,7 +95,7 @@
             </form>
             <div class="table-responsive"><table class="table"><caption>Acumulado del periodo por asesor</caption>
                 <thead><tr><th scope="col">Código</th><th scope="col">Marcaciones</th><th scope="col">Facturas</th><th scope="col">Marcaciones / facturas</th></tr></thead>
-                <tbody><tr th:each="a : ${resumen.asesores}"><th scope="row" th:text="${a.codigo}"></th><td th:text="${a.marcaciones}"></td><td th:text="${a.facturas}"></td><td th:text="${a.relacion == null ? '—' : a.relacion + '%'}"></td></tr>
+                <tbody><tr th:each="a : ${resumen.asesores}"><th scope="row" th:text="${a.codigo}"></th><td th:text="${a.marcaciones}"></td><td th:text="${a.facturas}"></td><td th:text="${@marcacionFormato.porcentaje(a.relacion)}"></td></tr>
                 <tr th:if="${resumen.asesores.isEmpty()}"><td colspan="4">Aún no hay registros de asesores.</td></tr></tbody>
             </table></div>
         </section>
@@ -103,4 +104,5 @@
 </div></div>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 <div th:replace="~{fragments/scripts :: scripts}"></div>
+<script th:src="@{/js/marcaciones/formato.js}"></script>
 </body></html>

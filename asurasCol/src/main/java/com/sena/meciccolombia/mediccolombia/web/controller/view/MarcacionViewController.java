@@ -2,6 +2,8 @@ package com.sena.meciccolombia.mediccolombia.web.controller.view;
 
 import com.sena.meciccolombia.mediccolombia.security.MyUserDetails;
 import com.sena.meciccolombia.mediccolombia.service.MarcacionCalculos;
+import com.sena.meciccolombia.mediccolombia.service.MarcacionAnalitica;
+import com.sena.meciccolombia.mediccolombia.service.MarcacionFormato;
 import com.sena.meciccolombia.mediccolombia.service.MarcacionService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -32,7 +34,7 @@ public class MarcacionViewController {
         model.addAttribute("esAdmin","ADMIN".equals(usuario(auth).getRol()));
         model.addAttribute("periodo",mes.toString());
         model.addAttribute("hoy",hoy);
-        try { model.addAttribute("tienda",servicio.tienda());model.addAttribute("resumen",servicio.resumen(mes)); }
+        try { model.addAttribute("tienda",servicio.tienda()); var resumen=servicio.resumen(mes); model.addAttribute("resumen",resumen); model.addAttribute("analitica",MarcacionAnalitica.calcular(resumen,hoy)); }
         catch(IllegalArgumentException ex) {model.addAttribute("error",ex.getMessage());}
         return "marcaciones/index";
     }
@@ -51,9 +53,9 @@ public class MarcacionViewController {
         return guardar(fecha,flash,()->servicio.guardarDia(fecha,cantidadA,cantidadB,usuario(auth).getId()));
     }
     @PostMapping("/presupuesto")
-    public String presupuesto(@RequestParam LocalDate inicio,@RequestParam long valor,Authentication auth,RedirectAttributes flash) {
+    public String presupuesto(@RequestParam LocalDate inicio,@RequestParam String valor,Authentication auth,RedirectAttributes flash) {
         if(!"ADMIN".equals(usuario(auth).getRol())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        return guardar(inicio,flash,()->servicio.guardarPresupuesto(inicio,valor,usuario(auth).getId()));
+        return guardar(inicio,flash,()->servicio.guardarPresupuesto(inicio,MarcacionFormato.leerCop(valor),usuario(auth).getId()));
     }
     @PostMapping("/asesor")
     public String asesor(@RequestParam LocalDate fecha,@RequestParam String codigo,@RequestParam int marcaciones,
