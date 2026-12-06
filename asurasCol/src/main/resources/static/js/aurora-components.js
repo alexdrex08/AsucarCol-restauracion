@@ -29,6 +29,7 @@
  for(const button of document.querySelectorAll('[data-ag-step]')){
    const input=document.getElementById(button.dataset.agTarget);
    if(!(input instanceof HTMLInputElement)||input.type!=='number')continue;
+   button.closest('.ag-stepper')?.classList.add('ag-ready');
    button.addEventListener('click',()=>{
      if(input.disabled||input.readOnly)return;
      const min=input.min===''?0:Number(input.min),max=input.max===''?Number.MAX_SAFE_INTEGER:Number(input.max);
@@ -44,6 +45,49 @@
    const fill=ring.querySelector('.ag-ring-fill');
    if(!fill||number==null||number.trim()==='')continue;
    const raw=Number(number);
-   if(Number.isFinite(raw))fill.setAttribute('stroke-dasharray',Math.max(0,Math.min(100,raw))+' 100');
+   if(Number.isFinite(raw)){fill.setAttribute('stroke-dasharray',Math.max(0,Math.min(100,raw))+' 100');ring.classList.add('ag-rendered');}
+ }
+
+ // Trend line is a progressive enhancement of the original exact-value table.
+ const ns='http://www.w3.org/2000/svg';
+ const svgEl=(tag,attrs={},value)=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(value!=null)el.textContent=String(value);return el;};
+ const num=v=>v==null||v.trim()===''?null:Number.isFinite(Number(v))?Number(v):null;
+ const fmt=new Intl.NumberFormat('es-CO',{maximumFractionDigits:0});
+ for(const chart of document.querySelectorAll('[data-ag-daily-chart]')){
+   const area=chart.closest('.ag-daily-view'),svg=chart.querySelector('svg');
+   const rows=[...area.querySelectorAll('tr[data-ag-date]')].map(row=>({date:row.dataset.agDate,meta:num(row.dataset.agMeta),sale:num(row.dataset.agSale)}));
+   const values=rows.flatMap(r=>[r.meta,r.sale]).filter(v=>v!==null);
+   if(!svg||!rows.length||!values.length)continue;
+   const max=Math.max(1,...values), left=85,right=700,top=15,bottom=210;
+   const x=i=>rows.length===1?(left+right)/2:left+(right-left)*i/(rows.length-1);
+   const y=v=>bottom-(bottom-top)*Math.max(0,v)/max;
+   const fragment=document.createDocumentFragment();
+   for(let i=0;i<=4;i++){
+     const v=max*i/4, yy=y(v);
+     fragment.append(svgEl('line',{x1:left,y1:yy,x2:right,y2:yy,class:'ag-chart-grid'}));
+     fragment.append(svgEl('text',{x:left-8,y:yy+3,'text-anchor':'end'},'$ '+fmt.format(v)));
+   }
+   const every=Math.max(1,Math.ceil(rows.length/7));
+   rows.forEach((r,i)=>{
+     if(i%every===0||i===rows.length-1&&i%every>=every/2){
+       const date=r.date.split('-');
+       fragment.append(svgEl('text',{x:x(i),y:bottom+19,'text-anchor':'middle'},date.length===3?date[2]+'/'+date[1]:r.date));
+     }
+   });
+   for(const key of ['meta','sale']){
+     let path='',active=false;
+     rows.forEach((r,i)=>{
+       const v=r[key];
+       if(v==null){active=false;return;}
+       path+=(active?'L':'M')+x(i)+' '+y(v)+' ';
+       active=true;
+     });
+     fragment.append(svgEl('path',{d:path,class:'ag-chart-'+key}));
+     rows.forEach((r,i)=>{
+       if(r[key]!==null)fragment.append(svgEl('circle',{cx:x(i),cy:y(r[key]),r:key==='sale'?2.7:1.8,class:'ag-chart-dot-'+key}));
+     });
+   }
+   svg.append(fragment);chart.hidden=false;
+   const details=area.querySelector('[data-ag-chart-details]');if(details)details.open=false;
  }
 })();

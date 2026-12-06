@@ -13,3 +13,6 @@ La persistencia requerirá conservar un shell global y gestionar el ciclo de vid
 ## Validación
 Pruebas manuales: temas claro/oscuro, hover/activo/deshabilitado, foco y teclado; móviles/tabletas; comprobar que crear restauración, filtros y guardado conservan sus eventos; registrar cantidades A/B con +/- y teclado; confirmar presupuesto semanal; verificar cumplimiento nulo, cero y >100%; alternar pestañas y paneles rápidamente; probar movimiento reducido.
 No se cambian esquema, backend, dependencias, políticas legales ni integraciones externas existentes. No se declara conformidad WCAG sin auditoría. Sprint pendiente de ejecutar y revisar en navegador. No se fusiona main.
+
+- Evolución diaria: gráfico SVG a partir de la tabla original, separa valores ausentes de ceros y no conecta huecos. Detalle numérico disponible en panel; sin JS la tabla permanece abierta. Los anillos conservan el porcentaje textual cuando no hay JS.
+- Revisión estática: nombres de campos y acciones de formularios de Marcaciones coinciden con Beta 3.1; los IDs existentes en lista/creación de restauraciones no se pierden ni duplican. Contraste nominal primario: 5,79:1 en claro y 8,31:1 en oscuro. Verificación visual y pruebas integradas pendientes.

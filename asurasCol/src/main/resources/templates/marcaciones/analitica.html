@@ -94,12 +94,19 @@
         <h2 class="h5">Evolución diaria</h2>
         <p class="small text-muted">Venta y meta de cada día transcurrido, con escala común. Los días sin registro no se representan como cero.</p>
         <p th:if="${analitica.tendencia.isEmpty()}" class="text-muted">El periodo todavía no comienza.</p>
-        <div class="table-responsive" th:unless="${analitica.tendencia.isEmpty()}"><table class="table table-sm align-middle">
+        <div th:unless="${analitica.tendencia.isEmpty()}" class="ag-daily-view">
+            <div class="ag-daily-chart" data-ag-daily-chart hidden>
+                <div class="ag-chart-legend"><span><i class="ag-legend-line ag-meta-line" aria-hidden="true"></i> Meta diaria</span><span><i class="ag-legend-line ag-sale-line" aria-hidden="true"></i> Venta registrada</span></div>
+                <p class="ag-caption mb-2">Las interrupciones de la línea indican ausencia de datos; no equivalen a cero.</p>
+                <div class="ag-chart-scroll" tabindex="0" role="region" aria-label="Gráfico de evolución diaria, desplazable horizontalmente"><svg class="ag-daily-svg" viewBox="0 0 720 250" role="img" aria-label="Comparación gráfica de meta y venta diaria. Los valores exactos están en la tabla de detalle."></svg></div>
+            </div>
+            <details class="analytics-detail" open data-ag-chart-details><summary>Detalle diario · valores exactos</summary><div class="ag-motion-body"><div class="table-responsive"><table class="table table-sm align-middle">
             <caption class="visually-hidden">Serie diaria de ventas y metas</caption><thead><tr><th scope="col">Fecha</th><th scope="col">Meta</th><th scope="col">Venta</th></tr></thead>
-            <tbody><tr th:each="d : ${analitica.tendencia}"><th scope="row" th:text="${d.fecha}"></th>
+            <tbody><tr th:each="d : ${analitica.tendencia}" th:data-ag-date="${d.fecha}" th:data-ag-meta="${d.meta}" th:data-ag-sale="${d.venta}"><th scope="row" th:text="${d.fecha}"></th>
                 <td><progress class="w-100" th:if="${d.meta != null}" th:value="${d.meta}" th:max="${analitica.escalaDiaria}" th:aria-label="'Meta del ' + ${d.fecha}"></progress><span th:text="${@marcacionFormato.cop(d.meta)}"></span></td>
                 <td><progress class="w-100" th:if="${d.venta != null}" th:value="${d.venta}" th:max="${analitica.escalaDiaria}" th:aria-label="'Venta del ' + ${d.fecha}"></progress><span th:text="${@marcacionFormato.cop(d.venta)}"></span></td>
-            </tr></tbody></table></div>
+            </tr></tbody></table></div></div></details>
+        </div>
     </section>
         </div>
         <div class="tab-pane fade" id="analytics-equipo" role="tabpanel" aria-labelledby="analytics-tab-equipo" tabindex="0">
