@@ -14,7 +14,12 @@
         }
     }
 
+    if (window.AG_ACCOUNT_THEME === 'claro' || window.AG_ACCOUNT_THEME === 'oscuro') {
+        aplicarTema(window.AG_ACCOUNT_THEME);
+        return;
+    }
     var key = getKey();
+    try {
     var temaSession = sessionStorage.getItem(key);
     if (temaSession) {
         aplicarTema(temaSession);
@@ -28,4 +33,5 @@
         return;
     }
 
+    } catch (e) { /* Storage may be disabled; the account theme still works. */ }
 })();

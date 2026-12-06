@@ -141,7 +141,7 @@ public class ConfiguracionViewController {
 
     @PostMapping("/perfil")
     public String guardarConfiguracionPerfil(
-            @RequestParam(required = false, defaultValue = "oscuro") String tema,
+            @RequestParam(required = false) String tema,
             @RequestParam(required = false, defaultValue = "es") String idioma,
             @RequestParam(required = false, defaultValue = "10") String filas_por_pagina,
             @RequestParam(required = false, defaultValue = "false") String notificaciones,
@@ -151,11 +151,11 @@ public class ConfiguracionViewController {
         MyUserDetails user = (MyUserDetails) auth.getPrincipal();
 
         try {
-            Map<String, String> preferencias = Map.of(
-                    "tema", tema,
+            Map<String, String> preferencias = new java.util.HashMap<>(Map.of(
                     "idioma", idioma,
                     "filas_por_pagina", filas_por_pagina,
-                    "notificaciones", notificaciones);
+                    "notificaciones", notificaciones));
+            if("claro".equals(tema)||"oscuro".equals(tema)) preferencias.put("tema",tema);
             configuracionUsuarioService.guardarTodasLasPreferencias(user.getId(), preferencias);
             redirectAttributes.addFlashAttribute("mensaje", "Preferencias guardadas correctamente.");
         } catch (Exception e) {

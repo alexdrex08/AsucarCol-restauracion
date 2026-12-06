@@ -1,105 +1,26 @@
-
-(function () {
-    'use strict';
-
-    // ── Helpers ──────────────────────────────────────────────────
-    function getUserId() {
-        return window.MC_USER_ID || 'guest';
-    }
-
-    function getStorageKey() {
-        return 'mc-tema-' + getUserId();
-    }
-
-    function getTemaActual() {
-        return document.documentElement.getAttribute('data-theme') === 'dark'
-            ? 'oscuro' : 'claro';
-    }
-
-    function aplicarTema(tema, conTransicion) {
-        if (conTransicion) {
-            document.body.classList.add('tema-cargado');
-        }
-
-        if (tema === 'oscuro' || tema === 'dark') {
-            document.documentElement.setAttribute('data-theme', 'dark');
-        } else {
-            document.documentElement.removeAttribute('data-theme');
-        }
-
-        var key = getStorageKey();
-        sessionStorage.setItem(key, tema);
-        localStorage.setItem(key, tema);
-
-        actualizarSelectores(tema);
-    }
-
-    function actualizarSelectores(tema) {
-        var selectores = document.querySelectorAll('#selectTema, [data-tema-select]');
-        selectores.forEach(function (sel) {
-            sel.value = tema;
-        });
-    }
-
-    // ── Sincronización con el backend (en background) ─────────────
-
-    function guardarTemaEnBackend(tema) {
-        return fetch(document.querySelector('[data-theme-endpoint]')?.dataset.themeEndpoint || '/api/configuracion/preferencias/tema', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ valor: tema })
-        }).catch(function () {
-            console.warn('No se pudo sincronizar el tema con el servidor.');
-        });
-    }
-
-    // ── API pública ───────────────────────────────────────────────
-    window.MedicolombiaTheme = {
-
-        /**
-         * Aplicar un tema (sin guardarlo en BD).
-         * Usado para preview al cambiar el select.
-         */
-        preview: function (tema) {
-            aplicarTema(tema, true);
-        },
-
-        /**
-         * Guardar el tema seleccionado en storages Y en el backend.
-         * Llamar desde el botón "Guardar cambios" de configuracion-perfil.
-         */
-        guardar: function (tema) {
-            aplicarTema(tema, true);
-            return guardarTemaEnBackend(tema);
-        },
-
-        /**
-         * Obtener el tema actualmente aplicado ('claro' | 'oscuro').
-         */
-        actual: function () {
-            return getTemaActual();
-        },
-
-        /**
-         * Inicializar: activar transiciones y sincronizar selectores.
-         * Llamar en DOMContentLoaded desde el fragment scripts.html.
-         */
-        init: function () {
-            requestAnimationFrame(function () {
-                requestAnimationFrame(function () {
-                    document.body.classList.add('tema-cargado');
-                });
-            });
-
-            actualizarSelectores(getTemaActual());
-        }
-    };
-
-    // ── Inicializar automáticamente al cargar el DOM ──────────────
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', window.MedicolombiaTheme.init);
-    } else {
-        window.MedicolombiaTheme.init();
-    }
-
+/* Account theme: preview only changes DOM; save uses CSRF-protected authenticated endpoint. */
+(() => {
+ 'use strict';
+ const actual=()=>document.documentElement.dataset.theme==='dark'?'oscuro':'claro';
+ const valid=t=>t==='claro'||t==='oscuro';
+ function preview(t){if(!valid(t))return;document.body.classList.add('tema-cargado');if(t==='oscuro')document.documentElement.dataset.theme='dark';else delete document.documentElement.dataset.theme;document.querySelectorAll('[data-tema-select]').forEach(s=>s.value=t);}
+ let saving=false;
+ async function guardar(t){
+   if(!valid(t)||saving)return false;
+   const endpoint=document.querySelector('[data-theme-endpoint]')?.dataset.themeEndpoint;
+   if(!endpoint)return false;
+   saving=true;
+   const old=actual();preview(t);
+   try{
+     const tokenResponse=await fetch(endpoint,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+     if(!tokenResponse.ok||!tokenResponse.headers.get('content-type')?.includes('application/json'))throw Error('token');
+     const csrf=await tokenResponse.json();if(!csrf.header||!csrf.token)throw Error('token');
+     const response=await fetch(endpoint,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',[csrf.header]:csrf.token},body:JSON.stringify({valor:t})});
+     if(response.status!==204)throw Error('save');
+     window.AG_ACCOUNT_THEME=t;return true;
+   }catch(e){preview(old);return false;}finally{saving=false;}
+ }
+ function init(){requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add('tema-cargado')));document.querySelectorAll('[data-tema-select]').forEach(s=>s.value=actual());}
+ window.MedicolombiaTheme={preview,guardar,actual,init};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

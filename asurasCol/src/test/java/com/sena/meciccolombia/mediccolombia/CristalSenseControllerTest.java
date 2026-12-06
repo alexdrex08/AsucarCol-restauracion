@@ -36,4 +36,21 @@ class CristalSenseControllerTest {
         assertEquals("configuracion/cristal-sense",controller.interfaz(model,auth));
         assertEquals(83,model.getAttribute("cristalSense"));
     }
+
+    @Test void personalizacionAgrupadaValidaYGuardaSoloCuentaActual(){
+        var service=mock(ConfiguracionUsuarioService.class);
+        var auth=mock(Authentication.class);
+        var principal=mock(MyUserDetails.class);
+        when(auth.getPrincipal()).thenReturn(principal);
+        when(principal.getId()).thenReturn(17L);
+        var controller=new CristalSenseController(service);
+        controller.personalizar(101,true,"claro",auth,new RedirectAttributesModelMap());
+        controller.personalizar(50,false,"otro",auth,new RedirectAttributesModelMap());
+        verifyNoInteractions(service);
+        assertEquals("redirect:/configuracion/cristal-sense",controller.personalizar(83,true,"claro",auth,new RedirectAttributesModelMap()));
+        verify(service).guardarTodasLasPreferencias(17L,java.util.Map.of(CristalSenseController.CLAVE,"83",CristalSenseController.WORKSPACE,"true","tema","claro"));
+        assertEquals(204,controller.guardarTema(java.util.Map.of("valor","oscuro"),auth).getStatusCode().value());
+        verify(service).guardarPreferenciaUsuario(17L,"tema","oscuro");
+        assertEquals(400,controller.guardarTema(java.util.Map.of("valor","otro"),auth).getStatusCode().value());
+    }
 }

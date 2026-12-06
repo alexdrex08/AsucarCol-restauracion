@@ -133,6 +133,19 @@
                     <!-- COLUMNA DERECHA -->
                     <div class="col-12 col-lg-5">
 
+                        <section class="card mb-4" aria-labelledby="ag-sense-link">
+                            <div class="card-body">
+                                <span class="ag-customize-kicker">APARIENCIA Y EXPERIENCIA</span>
+                                <h2 id="ag-sense-link" class="h5 mt-2">Aurora Glass</h2>
+                                <p class="ag-caption">Material, tema y espacio de trabajo. Personaliza Asuras desde un único lugar.</p>
+                                <div class="d-flex gap-2 flex-wrap mb-3">
+                                    <span class="ag-widget-tag" th:text="'Cristal '+${auroraCristalSense}+'%'">Cristal 50%</span>
+                                    <span class="ag-widget-tag" th:text="${auroraWorkspace} ? 'Workspace activo' : 'Workspace desactivado'">Workspace desactivado</span>
+                                </div>
+                                <a class="btn btn-primary w-100" th:href="@{/configuracion/cristal-sense}">Personaliza Aurora Glass</a>
+                            </div>
+                        </section>
+
                         <!-- PREFERENCIAS DEL USUARIO (formulario) -->
                         <div class="card shadow-sm border-0 mb-4">
                             <div class="card-header bg-white border-bottom py-3">
@@ -150,17 +163,6 @@
                                 </div>
 
                                 <form th:action="@{/configuracion/perfil}" method="post" id="formPreferencias">
-
-                                    <div class="mb-3">
-                                        <label class="form-label fw-semibold">Tema</label>
-                                        <select id="selectTema" data-tema-select
-                                            onchange="MedicolombiaTheme.preview(this.value)" class="form-select">
-                                            <option value="claro" th:selected="${preferencias['tema'] == 'claro'}">Claro
-                                            </option>
-                                            <option value="oscuro" th:selected="${preferencias['tema'] == 'oscuro'}">
-                                                Oscuro</option>
-                                        </select>
-                                    </div>
 
                                     <div class="mb-3">
                                         <label class="form-label fw-semibold">Idioma</label>
@@ -182,7 +184,7 @@
                                         </label>
                                     </div>
 
-                                    <button type="button" class="btn btn-info text-white w-100" onclick="guardarPreferencias()">
+                                    <button type="submit" class="btn btn-primary w-100">
                                         Guardar cambios
                                     </button>
                                 </form>
@@ -197,17 +199,6 @@
                                 </div>
                             </div>
                         </div>
-
-                        <section class="card mb-4" aria-labelledby="ag-sense-link">
-                            <div class="card-body">
-                                <h2 id="ag-sense-link" class="h5">Aurora Cristal Sense</h2>
-                                <p class="ag-caption">Personaliza el cristal y activa Aurora Workspace experimental.</p>
-                                <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-                                    <strong th:text="${auroraCristalSense} + '%'">50%</strong>
-                                    <a class="btn btn-outline-primary" th:href="@{/configuracion/cristal-sense}">Cristal y Workspace</a>
-                                </div>
-                            </div>
-                        </section>
 
                         <!-- INFO DEL SISTEMA -->
                         <div class="card shadow-sm border-0">
@@ -246,19 +237,7 @@
     <script th:replace="~{fragments/scripts :: scripts}"></script>
 
     <script th:src="@{/js/configuracion/validarContrasena.js}"></script>
-    <script th:src="@{/js/configuracion/mensajeTema.js}"></script>
 
-    <script>
-        async function guardarPreferencias() {
-            const tema = document.getElementById('selectTema').value;
-
-            // 1. Guardar en BD vía backend
-            await MedicolombiaTheme.guardar(tema);
-
-            // 2. Enviar el formulario completo con los demás campos
-            document.getElementById('formPreferencias').submit();
-        }
-    </script>
 
 </body>
 

@@ -8,6 +8,7 @@
             and #authentication.principal != 'anonymousUser'
             ? #authentication.principal.id : 'guest'}]]*/ 'guest';
     </script>
+    <script th:inline="javascript">window.AG_ACCOUNT_THEME = /*[[${temaAurora}]]*/ null;</script>
     <script th:src="@{/js/tema-init.js}"></script>
     <script th:inline="javascript">window.AG_CRISTAL_SENSE = /*[[${auroraCristalSense}]]*/ 50;</script>
     <script th:src="@{/js/aurora-cristal-sense.js}"></script>
@@ -39,6 +40,7 @@
     <link rel="stylesheet" th:href="@{/css/aurora-lenses.css}">
     <script th:src="@{/js/aurora-lenses.js}" defer></script>
     <link rel="stylesheet" th:href="@{/css/aurora-cristal-sense.css}">
+    <link rel="stylesheet" th:href="@{/css/aurora-customize.css}">
     <script th:src="@{/js/aurora-sense-hover.js}" defer></script>
 
 

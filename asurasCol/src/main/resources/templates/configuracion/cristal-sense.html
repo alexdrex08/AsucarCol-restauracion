@@ -1,67 +1,111 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head(titulo='Aurora Cristal Sense')}"></head>
+<head th:replace="~{fragments/head :: head(titulo='Personaliza Aurora Glass')}"></head>
 <body class="toggled">
 <header th:replace="~{fragments/header :: header}"></header>
 <div class="d-flex" id="wrapper">
     <div th:replace="~{fragments/sidebar :: menu}"></div>
     <div id="page-content-wrapper">
-        <main class="container-fluid p-4 my-5" id="inicio-container">
-            <div class="ag-page-title">
-                <div><a th:href="@{/configuracion/perfil}" class="btn btn-sm btn-outline-secondary mb-2">Volver a Configuración</a><h1>Aurora Cristal Sense</h1>
-                <p class="ag-caption">Personaliza el material de Aurora Glass. La preferencia pertenece a tu cuenta.</p></div>
+        <main class="container-fluid p-3 p-md-4 my-5 ag-customize" id="inicio-container">
+            <div class="ag-customize-heading">
+                <div>
+                    <a th:href="@{/configuracion/perfil}" class="ag-customize-back">← Mi configuración</a>
+                    <p class="ag-customize-kicker">ASURAS · APARIENCIA Y EXPERIENCIA</p>
+                    <h1>Personaliza Aurora Glass</h1>
+                    <p class="ag-caption">Tu espacio, a tu manera. Las preferencias se guardan en tu cuenta y se aplican en todo Asuras.</p>
+                </div>
+                <span class="ag-customize-account"><i class="fa-regular fa-user" aria-hidden="true"></i> Personal</span>
             </div>
             <div th:if="${mensaje}" class="alert alert-success" role="status" th:text="${mensaje}"></div>
             <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
-            <section class="card ag-sense-settings" aria-labelledby="ag-sense-heading">
-                <div class="card-body">
-                    <h2 class="h5" id="ag-sense-heading">Intensidad del cristal</h2>
-                    <div class="ag-sense-preview" aria-label="Vista previa de apariencia, datos de ejemplo">
-                        <div class="ag-sense-sample" data-ag-sense-surface>
-                            <span class="ag-caption">Vista previa</span>
-                            <strong class="ag-value">$ 1.350.000</strong><span>75% de cumplimiento</span>
-                            <div class="d-flex gap-2 flex-wrap mt-2"><span class="ag-sample-action">Acción primaria</span><span class="ag-sample-neutral">Secundaria</span></div>
-                        </div>
-                    </div>
-                    <form method="post" th:action="@{/configuracion/cristal-sense}" id="ag-sense-form">
-                        <div class="d-flex justify-content-between align-items-center gap-2">
-                            <label for="ag-sense-level" class="form-label mb-0">Nivel de translucidez</label>
+            <form id="ag-customize-form" method="post" th:action="@{/configuracion/cristal-sense/personalizar}">
+                <div class="ag-customize-grid">
+                    <section class="ag-widget ag-widget-sense" aria-labelledby="ag-sense-heading" data-ag-sense-surface>
+                        <div class="ag-widget-heading">
+                            <div><span class="ag-customize-kicker">MATERIAL</span><h2 id="ag-sense-heading">Cristal Sense</h2><p class="ag-caption">Ajusta la translucidez, el desenfoque y el brillo de las superficies.</p></div>
                             <output id="ag-sense-value" for="ag-sense-level" th:text="${cristalSense}+'%'">50%</output>
                         </div>
-                        <div class="ag-sense-range" data-ag-sense-range>
-                            <input id="ag-sense-level" type="range" name="nivel" min="0" max="100" step="1" th:value="${cristalSense}" aria-describedby="ag-sense-description">
+                        <div class="ag-sense-preview ag-customize-preview" aria-label="Vista previa ilustrativa del material">
+                            <div class="ag-preview-art" aria-hidden="true"><span></span><span></span><span></span></div>
+                            <div class="ag-sense-sample" data-ag-sense-surface>
+                                <span class="ag-caption">Vista previa · ejemplo</span>
+                                <strong class="ag-value">$ 1.350.000</strong><span>75% de cumplimiento</span>
+                                <div class="ag-preview-progress" aria-hidden="true"><span></span></div>
+                                <div class="d-flex gap-2 flex-wrap mt-2"><span class="ag-sample-action">Acción primaria</span><span class="ag-sample-neutral">Secundaria</span></div>
+                            </div>
                         </div>
-                        <div class="ag-sense-range-labels"><span>Cristal esmerilado</span><span>Cristal translúcido</span></div>
-                        <p id="ag-sense-description" class="ag-caption mt-3">Hacia la izquierda: cristal esmerilado, con más tinte y desenfoque. Hacia la derecha: cristal más transparente, con menos desenfoque y más detalle del fondo. La opacidad solicitada va del 91% al 44%; puede aumentar para proteger el contraste.</p>
-                        <div class="ag-sense-presets" aria-label="Niveles predefinidos">
+                        <label for="ag-sense-level" class="form-label">Nivel de translucidez</label>
+                        <div class="ag-sense-range" data-ag-sense-range><input id="ag-sense-level" type="range" name="nivel" min="0" max="100" step="1" th:value="${cristalSense}" aria-describedby="ag-sense-description"></div>
+                        <div class="ag-sense-range-labels"><span>Esmerilado</span><span>Cristalino</span></div>
+                        <div class="ag-sense-presets mt-3" aria-label="Niveles predefinidos">
                             <button class="btn btn-sm btn-outline-secondary" type="button" data-ag-sense-preset="0">Sólido</button>
                             <button class="btn btn-sm btn-outline-secondary" type="button" data-ag-sense-preset="50">Equilibrado</button>
-                            <button class="btn btn-sm btn-outline-secondary" type="button" data-ag-sense-preset="100">Translúcido</button>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-ag-sense-preset="100">Cristalino</button>
                         </div>
-                        <p class="ag-caption mt-3">El contraste y las preferencias de accesibilidad tienen prioridad. La refracción avanzada depende del navegador. Los cambios se previsualizan sin guardarse hasta confirmar.</p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <button type="submit" class="btn btn-primary">Guardar preferencia</button>
-                            <a th:href="@{/configuracion/perfil}" class="btn btn-outline-secondary">Cancelar</a>
+                        <p id="ag-sense-description" class="ag-caption mt-3 mb-0">Más a la derecha, menos tinte y desenfoque. La legibilidad y tus ajustes de accesibilidad tienen prioridad.</p>
+                    </section>
+                    <section class="ag-widget ag-widget-theme" aria-labelledby="ag-theme-heading" data-ag-sense-surface>
+                        <span class="ag-customize-kicker">ILUMINACIÓN</span>
+                        <h2 id="ag-theme-heading">Apariencia</h2>
+                        <p class="ag-caption">Elige cómo se ilumina Aurora Glass.</p>
+                        <fieldset class="ag-theme-options">
+                            <legend class="visually-hidden">Tema de la aplicación</legend>
+                            <label class="ag-theme-choice">
+                                <input type="radio" name="tema" value="claro" th:checked="${temaAurora == 'claro'}">
+                                <span class="ag-theme-tile ag-theme-light" aria-hidden="true"><span></span><span></span><span></span></span>
+                                <span><i class="fa-regular fa-sun" aria-hidden="true"></i> Claro</span>
+                            </label>
+                            <label class="ag-theme-choice">
+                                <input type="radio" name="tema" value="oscuro" th:checked="${temaAurora != 'claro'}">
+                                <span class="ag-theme-tile ag-theme-dark" aria-hidden="true"><span></span><span></span><span></span></span>
+                                <span><i class="fa-regular fa-moon" aria-hidden="true"></i> Oscuro</span>
+                            </label>
+                        </fieldset>
+                    </section>
+                    <section class="ag-widget ag-widget-workspace" aria-labelledby="ag-workspace-settings" data-ag-sense-surface>
+                        <div class="ag-widget-heading">
+                            <div><span class="ag-customize-kicker">ESPACIO DE TRABAJO</span><h2 id="ag-workspace-settings">Workspace</h2></div>
+                            <span class="ag-widget-tag">Experimental</span>
                         </div>
-                    </form>
-                </div>
-            </section>
-            <section class="card ag-sense-settings mt-3" aria-labelledby="ag-workspace-settings">
-                <div class="card-body">
-                    <h2 id="ag-workspace-settings" class="h5">Aurora Workspace · Experimental</h2>
-                    <p class="ag-caption">Desacopla apartados, muévelos y minimízalos en un dock. Cerrar una ventana devuelve su contenido al lugar original. La navegación entre módulos y las recargas reinician las ventanas.</p>
-                    <form method="post" th:action="@{/configuracion/cristal-sense/workspace}">
-                        <div class="form-check form-switch mb-3">
-                            <input class="form-check-input" type="checkbox" id="ag-workspace-enabled" name="activo" value="true" th:checked="${auroraWorkspace}">
+                        <div class="ag-workspace-mini" aria-hidden="true"><span class="ag-mini-window ag-mini-one"><i></i><b></b><b></b></span><span class="ag-mini-window ag-mini-two"><i></i><b></b></span><span class="ag-mini-dock"><i></i><i></i><i></i></span></div>
+                        <div class="form-check form-switch ag-workspace-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" id="ag-workspace-enabled" name="activo" value="true" th:checked="${auroraWorkspace}" aria-describedby="ag-workspace-description">
                             <label class="form-check-label" for="ag-workspace-enabled">Activar Aurora Workspace</label>
                         </div>
-                        <button class="btn btn-primary" type="submit">Guardar Workspace</button>
-                    </form>
+                        <p id="ag-workspace-description" class="ag-caption">Convierte apartados en ventanas flotantes. Se reinician al recargar o cambiar de módulo.</p>
+                        <div class="ag-workspace-facts"><div><strong>3 / 1</strong><small>Abiertas · escritorio / móvil</small></div><div><strong>5</strong><small>En Dock</small></div></div>
+                    </section>
+                    <section class="ag-widget ag-widget-guide" aria-labelledby="ag-guide-heading" data-ag-sense-surface>
+                        <div><span class="ag-customize-kicker">CONOCE AURORA</span><h2 id="ag-guide-heading">Más que una apariencia</h2><p class="ag-caption mb-0">Aurora Glass reúne materiales, movimientos y herramientas para adaptar Asuras a tu forma de trabajar.</p></div>
+                        <details class="ag-guide-details">
+                            <summary>Explorar los componentes</summary>
+                            <dl class="ag-guide-list">
+                                <div><dt>Components</dt><dd>Controles, formularios y tarjetas coherentes.</dd></div>
+                                <div><dt>Progressive Blur</dt><dd>Desenfoque en los bordes cuando hay contenido desplazable.</dd></div>
+                                <div><dt>Optics y Lenses</dt><dd>Iluminación, reflejos y refracción según compatibilidad.</dd></div>
+                                <div><dt>Floating</dt><dd>Organización de superficies flotantes.</dd></div>
+                                <div><dt>Cristal Sense</dt><dd>Material que puedes ajustar en esta pantalla.</dd></div>
+                                <div><dt>Workspace</dt><dd>Ventanas, Dock y comandos mediante Azoe.</dd></div>
+                                <div><dt>Genie</dt><dd>Transiciones de apertura, minimización y restauración.</dd></div>
+                                <div><dt>Bubble Pop</dt><dd>Disolución con partículas al cerrar una ventana visible.</dd></div>
+                            </dl>
+                            <p class="ag-caption mb-0">Los componentes sin controles propios se adaptan al tema, al material o a las preferencias de accesibilidad cuando corresponde.</p>
+                        </details>
+                    </section>
                 </div>
-            </section>
+                <div class="ag-customize-actions" data-ag-sense-surface>
+                    <div><strong id="ag-draft-status" role="status">Preferencias de tu cuenta</strong><p class="ag-caption mb-0">La vista previa no se guarda hasta que confirmes.</p></div>
+                    <div class="ag-customize-buttons">
+                        <button class="btn btn-outline-secondary" type="button" id="ag-customize-reset" hidden>Restablecer vista previa</button>
+                        <a th:href="@{/configuracion/perfil}" class="btn btn-outline-secondary">Volver</a>
+                        <button type="submit" class="btn btn-primary">Guardar personalización</button>
+                    </div>
+                </div>
+            </form>
         </main>
     </div>
 </div>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 <script th:replace="~{fragments/scripts :: scripts}"></script>
+<script th:src="@{/js/aurora-customize.js}" defer></script>
 </body></html>
