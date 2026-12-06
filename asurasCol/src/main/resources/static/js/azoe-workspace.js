@@ -25,7 +25,7 @@
    n=n.replace(/^(minimizala|minimizalas|minizala|minizalas|minimizalo|minimizalos|cierrala|cierralas|cierralo|cierralos|restaurala|restauralas|restauralo|restauralos|maximizala|maximizalas|centrala)(?=\s|$)/,v=>v.startsWith('min')?'minimiza '+(v.endsWith('s')?'todas las ventanas':'la ventana'):v.startsWith('cierr')?'cierra '+(v.endsWith('s')?'todas las ventanas':'la ventana'):v.startsWith('rest')?'restaura '+(v.endsWith('s')?'todas las ventanas':'la ventana'):v.startsWith('max')?'maximiza la ventana':'centra la ventana');
    n=n.replace(/^(?:(?:hola|gracias|perfecto|listo|por favor|azoe) )+/,'').replace(/^(?:(?:puedes|podrias|quiero que|necesito que|me puedes|me podrias|quiero|necesito) )/,'');
    const scope=/\b(?:ventanas?|workspace|dock|doc|apartados?|paneles?)\b/.test(n);
-   if(/^(?:que ventanas (?:hay|tengo)|cuantas ventanas|lista de ventanas|listar ventanas|ver ventanas|muestrame (?:las |mis )?ventanas|estado (?:del |de )?workspace|que hay en (?:el )?(?:dock|doc)|que apartados (?:puedo|hay)|ventanas disponibles|ayuda (?:de |con )?workspace)$/.test(n))return {action:'list',target:'',all:false};
+   if(/^(?:que ventanas (?:hay|tengo)(?: (?:abiertas|minimizadas))?|que ventanas estan (?:abiertas|minimizadas)|cuantas ventanas(?: tengo| hay)?(?: (?:abiertas|minimizadas))?|lista de ventanas|listar ventanas|ver ventanas|muestrame (?:las |mis )?ventanas|estado (?:del |de )?workspace|que hay en (?:el )?(?:dock|doc)|que apartados (?:puedo|hay)|ventanas disponibles|ayuda (?:de |con )?workspace)$/.test(n))return {action:'list',target:'',all:false};
    if(/\b(?:sesion|cuenta|aplicacion|navegador|pestana del navegador|azoe|modal|registro de cliente)\b/.test(n.replace(/^azoe /,''))&&!scope)return null;
    const m=n.match(/^(abrir|abre|abreme|desacopla|desacoplar|desacopla me|minimizar|minimiza|minimizame|minizalas|minizalas|minizarlas|oculta|ocultar|manda|envia|enviar|cerrar|cierra|cierrame|acopla|acoplar|devuelve|devolver|restaurar|restaura|recupera|recuperar|mostrar|muestra|maximizar|maximiza|amplia|ampliar|centra|centrar)\b\s*(.*)$/);
    if(!m)return null;
@@ -41,11 +41,12 @@
    const current=ws.state().find(x=>x.id===item.id);
    if(!current)return reply('Ese apartado ya no está disponible en esta página.');
    if(action==='open'||action==='restore'){
+     if(action==='restore'&&current.state==='open'&&current.maximized){if(ws.maximize(current.id)){last=current.id;return reply('He restaurado el tamaño anterior de '+current.title+'.');}}
      if(action==='restore'&&current.state==='static')return reply(current.title+' ya está en su posición original. Puedes pedirme que la abra como ventana.');
      if(ws.open(current.id,false)){last=current.id;return reply('He mostrado '+current.title+'. Puedes moverla, minimizarla o devolverla a su lugar.');}
    }else if(action==='close'){if(ws.close(current.id,false)){last=current.id;return reply(current.title+' volvió a su lugar original. No he eliminado datos.');}}
    else if(action==='minimize'){if(ws.minimize(current.id,false)){last=current.id;return reply(current.title+' está en el dock. Puedes pedirme que la restaure.');}}
-   else if(action==='maximize'){if(ws.maximize(current.id)){last=current.id;return reply('He cambiado el tamaño de '+current.title+'.');}}
+   else if(action==='maximize'){if(current.maximized)return reply(current.title+' ya está maximizada.');if(ws.maximize(current.id)){last=current.id;return reply('He cambiado el tamaño de '+current.title+'.');}}
    else if(action==='center'){if(ws.center(current.id)){last=current.id;return reply(current.title+' está centrada.');}}
    return reply('No pude realizar esa acción sobre '+current.title+'. Su estado actual es '+({static:'en su apartado',open:'abierta',minimized:'minimizada'}[current.state]||current.state)+'.');
  }
@@ -53,7 +54,7 @@
    const ws=window.AuroraWorkspace,n=normalize(question),catalog=ws?.state()||[];
    if(context&&/^(?:(?:muchas |mil )?gracias(?: azoe| por tu ayuda)?|perfecto|genial|listo|vale|ok|adios|chao|hasta luego|nos vemos|ya no|no gracias|cancela|cancelar|dejalo)$/.test(n)){
      const cancel=/^(ya no|no gracias|cancela|cancelar|dejalo|adios|chao|hasta luego|nos vemos)$/.test(n);
-     if(cancel){pending=null;context=false;return reply('De acuerdo. Las ventanas conservan su estado; aquí estaré si necesitas organizar tu espacio.');}
+     if(cancel){pending=null;context=false;last=null;return reply('De acuerdo. Las ventanas conservan su estado; aquí estaré si necesitas organizar tu espacio.');}
      return reply(variant++%2?'¡Con gusto! Podemos seguir organizando tu espacio de trabajo.':'Fue un gusto ayudarte con Workspace. Aquí estaré si necesitas otra ventana.',pending?.items||[]);
    }
    if(pending){
@@ -66,12 +67,13 @@
    const intent=parse(question);
    if(!intent){pending=null;context=false;last=null;return null;}
    const ranked=matches(intent.target,catalog);
-   if(intent.action!=='list'&&!intent.scope&&!ranked.length&&!(context&&!intent.target)) {pending=null;context=false;return null;}
+   if(intent.action!=='list'&&!intent.scope&&!ranked.length&&!(context&&!intent.target)) {pending=null;context=false;last=null;return null;}
    pending=null;context=true;
    if(!ws?.enabled)return reply('Aurora Workspace está desactivado. Actívalo en Configuración → Aurora Cristal Sense → Aurora Workspace.');
    if(!catalog.length)return reply('En esta página no hay apartados compatibles. Abre Marcaciones o una ficha de restauración o cliente.');
    if(intent.action==='list'){
-     const r=reply('Estos son los apartados disponibles en esta pantalla. Las ventanas no se conservan al recargar.',[], 'Tus ventanas');
+     const opened=catalog.filter(x=>x.state==='open').length,minimized=catalog.filter(x=>x.state==='minimized').length;
+     const r=reply('Tienes '+opened+' ventana(s) abierta(s) y '+minimized+' en el dock. Hay '+catalog.length+' apartados compatibles en esta pantalla. Las ventanas no se conservan al recargar.',[], 'Tus ventanas');
      r.datos=catalog.map(x=>({etiqueta:x.title,valor:{static:'En su apartado',open:'Abierta',minimized:'En el dock'}[x.state]}));
      r.sugerencias=catalog.filter(x=>x.state==='static').slice(0,4).map(x=>'Abrir ventana '+x.title).concat(suggestions.slice(2));return r;
    }
@@ -85,7 +87,7 @@
    let candidates=catalog;
    if(intent.action==='minimize'||intent.action==='maximize'||intent.action==='center')candidates=catalog.filter(x=>x.state==='open');
    if(intent.action==='close')candidates=catalog.filter(x=>x.state!=='static');
-   if(intent.action==='restore')candidates=catalog.filter(x=>x.state==='minimized');
+   if(intent.action==='restore')candidates=catalog.filter(x=>x.state==='minimized'||x.state==='open'&&x.maximized);
    if(!candidates.length)return reply('No hay ventanas disponibles para esa acción.');
    if(!intent.target){
      if(last&&context&&candidates.some(x=>x.id===last)&&!intent.all&&!/\b(?:una|un)\b/.test(n))return run(intent.action,candidates.find(x=>x.id===last),ws);

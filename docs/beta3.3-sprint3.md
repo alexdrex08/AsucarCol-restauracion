@@ -7,6 +7,8 @@ Compatibles: siete apartados de Marcaciones (cumplimiento, registro, presupuesto
 ## Azoe v0.5
 Capa local de comandos y contexto de Workspace: abrir, minimizar, cerrar, restaurar, maximizar, centrar, listar, acciones masivas y selección por nombre/número/ordinal. Alias y distancia de edición; solo coincidencia exacta única ejecuta directamente, aproximaciones piden elección. Los comandos solo invocan el gestor local, no ejecutan texto ni modifican registros. Las consultas de negocio siguen en backend. Las respuestas locales no forman parte de los 30 turnos del servidor; permanecen al cerrar/abrir Azoe en la misma página. Al recargar se pierde el contexto local, se recupera el historial de negocio. Las cortesías de Workspace tienen contexto local, sin tocar contexto de negocio anterior. Cerrar todas devuelve apartados; no cierra sesión ni borra datos.
 ## Pruebas
-Ejecutadas 77 comprobaciones de parser/gestor simulado y geometría pura. Sintaxis JS verificada. Pendientes Maven, integración navegador, contraste, arrastre, modales, formularios y foco. No se garantiza comportamiento completo antes de prueba manual.
+Ejecutadas 81 comprobaciones de parser/gestor simulado y geometría pura. Sintaxis JS verificada. Pendientes Maven, integración navegador, contraste, arrastre, modales, formularios y foco. No se garantiza comportamiento completo antes de prueba manual.
 ## Sprint 4
 Evaluar shell persistente con fragmentos Thymeleaf, rutas e historial, gestión de scripts, CSRF, cambios sin guardar y comparación frente a Angular. Esta versión reinicia ventanas al navegar o recargar. Sin fusión a main.
+
+Pruebas reproducibles: desde raíz del repositorio, `node tests/aurora-workspace.test.cjs` (Node opcional, sin paquetes; no es dependencia de Asuras). Restaurar tamaño maximizado y conteos explícitos añadidos. La versión visible de sistema sigue 3.1-beta hasta Sprint 4.
