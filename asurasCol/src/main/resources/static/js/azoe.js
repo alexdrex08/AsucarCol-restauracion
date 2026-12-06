@@ -10,7 +10,17 @@
  function sugerir(list){suggestions.replaceChildren();for(const q of list||[]){const b=element('button','azoe-chip',q);b.type='button';b.onclick=()=>enviar(q);suggestions.append(b);}}
  function mostrar(r,activo=true){
   const box=element('article','azoe-reply');box.append(element('strong','azoe-reply-title',r.titulo),element('p','',r.mensaje));
-  if(r.datos?.length){const dl=element('dl','azoe-data');for(const d of r.datos){dl.append(element('dt','',d.etiqueta),element('dd','',d.valor));}box.append(dl);}
+  if(r.datos?.length){
+   const dl=element('dl','azoe-data'),rows=element('div','azoe-result-list');
+   for(const d of r.datos){
+    if(r.titulo==='Lista de restauraciones'&&/^SPV [0-9]{4,50}$/.test(d.etiqueta)){
+      const row=element('div','azoe-result-row'),b=element('button','azoe-result-spv',d.etiqueta);
+      b.type='button';b.onclick=()=>enviar(d.etiqueta.slice(4));
+      row.append(b,element('small','',d.valor));rows.append(row);
+    }else dl.append(element('dt','',d.etiqueta),element('dd','',d.valor));
+   }
+   if(dl.childElementCount)box.append(dl);if(rows.childElementCount)box.append(rows);
+  }
   if(r.opciones?.length){const opts=element('div','azoe-choices');for(const o of r.opciones){const b=element('button','azoe-choice',o.numero+'. '+o.etiqueta);b.type='button';b.disabled=!activo;b.onclick=()=>enviar(o.valor);opts.append(b);}box.append(opts);}
   if(r.enlaces?.length){const links=element('div','azoe-links');for(const e of r.enlaces){if(!/^\/(?:restauraciones|clientes)\/\d+$|^\/marcaciones$/.test(e.ruta))continue;const a=element('a','',e.texto);a.href=root.dataset.base.replace(/\/$/,'')+e.ruta;links.append(a);}box.append(links);}
   log.append(box);

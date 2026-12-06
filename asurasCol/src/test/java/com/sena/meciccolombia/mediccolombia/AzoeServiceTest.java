@@ -26,7 +26,7 @@ class AzoeServiceTest {
     private RestauracionDetalleDTO detalle(long id,String spv){
         return RestauracionDetalleDTO.builder().id(id).numeroSpv(spv).estadoActual("Tienda")
             .cliente(RestauracionDetalleDTO.ClienteInfo.builder().id(1L).nombre("Juancho Pérez").build())
-            .fechaLlegadaTienda(hoy.atTime(9,30))
+            .fechaLlegadaTienda(hoy.atTime(9,30)).fechaCreacion(hoy.atTime(8,0)).usuarioRegistra("Ana Prueba")
             .historial(List.of(HistorialResponseDTO.builder().id(1L).estadoAnterior("Garantía").estadoNuevo("Tienda").fecha(hoy.atTime(9,30)).build(),
                 HistorialResponseDTO.builder().id(2L).estadoAnterior("Tienda").estadoNuevo("Tienda").fecha(hoy.atTime(11,0)).build())).build();
     }
@@ -76,6 +76,49 @@ class AzoeServiceTest {
     @Test void conversionYNoModifica(){
         assertTrue(preguntar("¿Cuántos pesos son 2 A y 1 B?").mensaje().contains("57.000"));
         assertEquals("Solo consultas",preguntar("Elimina la restauración").titulo());
+        verifyNoInteractions(restauraciones,clientes,datos);
+    }
+
+    @Test void identidadYRecuentoPersonalPaginado(){
+        chat.identificar(7L,"Ana Prueba");
+        assertEquals("0.3",chat.vista().version());
+        assertTrue(chat.vista().bienvenida().titulo().contains("Ana Prueba"));
+        when(restauraciones.estadosAzoe()).thenReturn(List.of(new AzoeRecuento.Estado(3L,"Tienda")));
+        var f=new AzoeRecuento.Filtro(7L,null,null,hoy,hoy,null);
+        var fila=new AzoeRecuento.Fila(5L,"539400002808","Cliente Prueba",hoy.atTime(8,0));
+        when(restauraciones.consultarAzoe(f,0)).thenReturn(new AzoeRecuento.Pagina(9,true,List.of(fila)));
+        when(restauraciones.consultarAzoe(f,1)).thenReturn(new AzoeRecuento.Pagina(9,false,List.of(fila)));
+        var cuenta=preguntar("¿Cuántas restauraciones he subido hoy?");
+        assertTrue(cuenta.mensaje().contains("9 restauraciones"));assertTrue(cuenta.sugerencias().contains("Ver lista"));
+        assertTrue(preguntar("Ver lista").datos().stream().anyMatch(d->d.etiqueta().equals("SPV 539400002808")));
+        assertTrue(preguntar("Página siguiente").mensaje().contains("Página 2"));
+        verify(restauraciones).consultarAzoe(f,1);
+        var mesActual=new AzoeRecuento.Filtro(7L,null,null,mes.atDay(1),mes.atEndOfMonth(),null);
+        when(restauraciones.consultarAzoe(mesActual,0)).thenReturn(new AzoeRecuento.Pagina(12,false,List.of()));
+        assertTrue(preguntar("¿Y este mes?").mensaje().contains("12 restauraciones"));
+    }
+    @Test void estadoActualYCalendario(){
+        var estados=List.of(new AzoeRecuento.Estado(3L,"Tienda"),new AzoeRecuento.Estado(5L,"Devuelto Taller"));
+        when(restauraciones.estadosAzoe()).thenReturn(estados);
+        var filtro=new AzoeRecuento.Filtro(null,3L,"Tienda",null,null,null);
+        when(restauraciones.consultarAzoe(filtro,0)).thenReturn(new AzoeRecuento.Pagina(4,false,List.of()));
+        assertTrue(preguntar("¿Cuántas están en tienda?").mensaje().contains("4 restauraciones"));
+        var semana=AzoeRecuento.interpretar("Cuantas restauraciones esta semana",hoy,null,7L,estados,null,null).filtro();
+        assertEquals(LocalDate.of(2026,11,29),semana.desde());assertEquals(LocalDate.of(2026,12,5),semana.hasta());
+        var anio=AzoeRecuento.interpretar("Cuantas restauraciones el año pasado",hoy,null,7L,estados,null,null).filtro();
+        assertEquals(LocalDate.of(2025,1,1),anio.desde());assertEquals(LocalDate.of(2025,12,31),anio.hasta());
+        assertNotNull(AzoeRecuento.interpretar("cuantas restauraciones en estado inexistente",hoy,null,7L,estados,null,null).error());
+    }
+    @Test void spvAbreviadoAmbiguoYAutor(){
+        when(restauraciones.buscarPorSufijoSpv("2808")).thenReturn(List.of(resumen(1,"539400002808"),resumen(2,"111100002808")));
+        when(restauraciones.obtenerDetalle(2L)).thenReturn(detalle(2,"111100002808"));
+        assertEquals(2,preguntar("¿Quién subió la restauración con SPV 2808?").opciones().size());
+        assertEquals(2,preguntar("2808").opciones().size());
+        assertTrue(preguntar("segunda").mensaje().contains("Ana Prueba"));
+        assertTrue(preguntar("¿Quién la registró?").mensaje().contains("Ana Prueba"));
+    }
+    @Test void personalidadSinConsultarDatos(){
+        assertTrue(preguntar("¿Eres una IA?").mensaje().contains("No, no lo soy"));
         verifyNoInteractions(restauraciones,clientes,datos);
     }
 }

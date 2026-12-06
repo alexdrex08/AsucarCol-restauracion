@@ -198,3 +198,8 @@ body>header[role="banner"]{position:relative;z-index:1040;isolation:isolate;over
 .analytics-workspace .table td,.analytics-workspace .table th{padding:.65rem .6rem;vertical-align:middle;}
 .analytics-workspace .table caption{color:var(--mc-text-muted);}
 @media(max-width:767.98px){.analytics-metrics{grid-template-columns:1fr;}.analytics-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;}.analytics-section{padding:.75rem .1rem 1rem;}}
+
+.azoe-result-list{display:flex;flex-direction:column;margin-top:.75rem;gap:.25rem;}
+.azoe-result-row{padding:.65rem 0;border-top:1px solid var(--mc-border-light);display:flex;flex-direction:column;gap:.2rem;}
+.azoe-result-spv{background:none;border:0;color:var(--glass-accent);font-weight:650;text-decoration:underline;text-align:left;padding:.2rem 0;overflow-wrap:anywhere;}
+.azoe-result-row small{font-size:.8rem;color:var(--mc-text-muted);overflow-wrap:anywhere;}

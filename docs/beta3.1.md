@@ -9,3 +9,5 @@
 - Respuestas informales a saludo, agradecimiento, identidad y preguntas sobre IA; no se presenta como un modelo de IA.
 - No hay cambios de esquema ni dependencias. Se conserva alcance de permisos heredado de restauraciones. Pendiente ejecutar Maven y verificar visualmente navegadores y contraste.
 - app.version=3.1-beta, novedades actualizadas; version_sistema persistida no se modifica automáticamente.
+
+- Pruebas nuevas en AzoeServiceTest: identidad, consulta personal y seguimiento, paginación, estado actual, calendario, sufijo ambiguo, autor y respuestas informales. Ejecutar mvn "-Dtest=AzoeServiceTest,MarcacionAsistenteTest,MarcacionCalculosTest,MarcacionAnaliticaTest,MarcacionReporteTest" test.

@@ -64,7 +64,7 @@ public class AzoeService {
         Matcher m=Pattern.compile("\\bspv\\s*([0-9]{4,50})\\b").matcher(n);
         if(m.find())return m.group(1);
         if(n.matches("[0-9]{4,50}"))return n;
-        if(tiene(n,"quien|restauracion|estado")&&!tiene(n,"ano|mes|dia|semana")){
+        if(tiene(n,"quien|restauracion|estado")&&!AzoeRecuento.cantidad(n)&&!tiene(n,"ano|mes|dia|semana")){
             m=Pattern.compile("\\b([0-9]{4,50})$").matcher(n);
             if(m.find())return m.group(1);
         }
@@ -91,7 +91,7 @@ public class AzoeService {
         if(tiene(n,"quien soy|como me llamo|quien esta en sesion|quien ha iniciado sesion"))
             return texto("Tu sesión",c.usuarioNombre==null?"No tengo disponible tu nombre de sesión.":"Estás en sesión como "+c.usuarioNombre+".",INICIO);
         if(tiene(n,"gracias|muchas gracias")&&n.length()<45)return texto("¡De nada!","Para eso estoy. Las restauraciones no se cuentan solas... bueno, ahora un poquito sí.",INICIO);
-        if(c.filtroRest!=null&&c.dominio.equals("recuento")&&tiene(n,"ver lista|ver la lista|mostrar lista|mostrar la lista|muestrame la lista|siguiente pagina|pagina siguiente|anterior pagina|pagina anterior")){
+        if(c.filtroRest!=null&&c.dominio.equals("recuento")&&n.matches("^(ver lista|ver la lista|mostrar lista|mostrar la lista|muestrame la lista|siguiente pagina|pagina siguiente|anterior pagina|pagina anterior)$")){
             int pagina=tiene(n,"siguiente pagina|pagina siguiente")?c.paginaRest+1:tiene(n,"anterior pagina|pagina anterior")?Math.max(0,c.paginaRest-1):0;
             return recuento(c,c.filtroRest,pagina,true);
         }
@@ -104,7 +104,7 @@ public class AzoeService {
             Integer numero=opcion(n);
             Seleccion elegidaOpcion=null;
             if(numero!=null&&numero>0&&numero<=c.opciones.size())elegidaOpcion=c.opciones.get(numero-1);
-            if(spv!=null){var coincidencias=c.opciones.stream().filter(s->s.spv()!=null&&(spv.length()==4?s.spv().endsWith(spv):spv.equals(s.spv()))).toList();if(coincidencias.size()==1)elegidaOpcion=coincidencias.get(0);else if(coincidencias.size()>1)return opciones(c,"Coincidencias del SPV","Esos cuatro dígitos coinciden con varias restauraciones. Selecciona una opción.",coincidencias,c.pendiente);}
+            if(spv!=null&&n.matches("(?:spv )?[0-9]{4,50}")){var coincidencias=c.opciones.stream().filter(s->s.spv()!=null&&(spv.length()==4?s.spv().endsWith(spv):spv.equals(s.spv()))).toList();if(coincidencias.size()==1)elegidaOpcion=coincidencias.get(0);else if(coincidencias.size()>1)return opciones(c,"Coincidencias del SPV","Esos cuatro dígitos coinciden con varias restauraciones. Selecciona una opción.",coincidencias,c.pendiente);}
             if(elegidaOpcion==null&&numero!=null)return opciones(c,"Selecciona una opción válida","Responde con el número de una de las opciones.",c.opciones,c.pendiente);
             if(elegidaOpcion!=null){
                 String pendiente=c.pendiente;
@@ -129,7 +129,7 @@ public class AzoeService {
             var t=tiempo(pregunta,hoy,elegida);
             if(t.fecha()!=null){pregunta=c.preguntaRecuento;n=normalizar(pregunta);elegida=t.fecha();}
         }
-        boolean seguimientoRest=c.filtroRest!=null&&c.dominio.equals("recuento")&&AzoeRecuento.seguimiento(n)&&!marcacion(n)&&tiene(n,"hoy|ayer|anteayer|semana|mes|ano|dia|tienda|garantia|borrador|entregado|entregadas|finalizado|finalizadas|abandono|abandonadas|taller|devueltas|mis|mias|todos|total");
+        boolean seguimientoRest=c.filtroRest!=null&&c.dominio.equals("recuento")&&(AzoeRecuento.seguimiento(n)||AzoeRecuento.cantidad(n)&&!AzoeRecuento.tema(n))&&!marcacion(n)&&tiene(n,"hoy|ayer|anteayer|semana|mes|ano|dia|tienda|garantia|borrador|entregado|entregadas|finalizado|finalizadas|abandono|abandonadas|taller|devueltas|mis|mias|todos|total");
         boolean recuentoNuevo=AzoeRecuento.cantidad(n)&&AzoeRecuento.tema(n)&&!marcacion(n)&&!tiene(n,"cuantos dias|cuantas horas|cuanto tiempo");
         boolean contextoCliente=c.actual!=null&&c.actual.clase().equals("cliente")&&c.dominio.equals("cliente")&&(tiene(n,"tiene|de este cliente|del cliente|sus")||n.equals("muestrame las restauraciones")||n.equals("lista de restauraciones"));
         if((seguimientoRest||recuentoNuevo)&&!contextoCliente){
@@ -138,11 +138,11 @@ public class AzoeService {
             var coincidencias=clientes.listar().stream().filter(x->nombreEn(consulta,x.getNombreCliente())).toList();
             if(coincidencias.size()>1)return seleccionar(c,coincidencias.stream().map(AzoeService::seleccionCliente).toList(),n);
             Long clienteId=coincidencias.size()==1?coincidencias.get(0).getId():null;
-            if(clienteId==null&&tiene(n,"del cliente|de la cliente|cliente llamado|cliente llamada"))
+            if(clienteId==null&&tiene(n,"del cliente|de la cliente|cliente llamado|cliente llamada|tiene"))
                 return texto("Identifica el cliente","Escribe el nombre completo del cliente para aplicar ese filtro.",INICIO);
             if(clienteId==null&&n.matches(".*\\bde [a-z]+ [a-z]+$")&&!tiene(n,"de restauraciones|de este mes|de esta semana|de este ano|de la semana|de la tienda|de este dia|de todos|de estado|de todo el historico"))
                 return texto("Identifica el alcance","No pude identificar ese nombre o filtro. Escribe el nombre completo del cliente o una fecha.",INICIO);
-            var consultaRest=AzoeRecuento.interpretar(pregunta,hoy,elegida,c.usuarioId,restauraciones.estadosAzoe(),seguimientoRest?c.filtroRest:null,clienteId);
+            var consultaRest=AzoeRecuento.interpretar(seguimientoRest&&!AzoeRecuento.seguimiento(n)?"y "+pregunta:pregunta,hoy,elegida,c.usuarioId,restauraciones.estadosAzoe(),seguimientoRest?c.filtroRest:null,clienteId);
             if(consultaRest.error()!=null){
                 c.preguntaRecuento=consultaRest.pedirFecha()?pregunta:null;
                 return respuesta("Aclaremos la consulta",consultaRest.error(),List.of(),List.of(),List.of(),consultaRest.pedirFecha());
