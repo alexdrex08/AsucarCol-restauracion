@@ -13,3 +13,5 @@
 - Asistente accesible cerca del header. Estadísticas secundarias, asesores, historial y exportaciones bajo demanda; conservar todos los datos.
 - Cálculos de solo lectura, campos editables solo para entradas necesarias. No mostrar todos los indicadores simultáneamente.
 - Liquid Glass, colores pastel derivados del logo, claridad en temas oscuro/claro, iconos selectivos, animaciones suaves, teclado y contraste.
+
+- Pruebas: mvn "-Dtest=MarcacionCalculosTest,MarcacionAnaliticaTest,MarcacionReporteTest,MarcacionAsistenteTest" test. La conversión conserva el importe en seguimientos cortos. La meta diaria usa el mismo prorrateo a centavos del reporte; los objetivos 110% se redondean al peso superior.

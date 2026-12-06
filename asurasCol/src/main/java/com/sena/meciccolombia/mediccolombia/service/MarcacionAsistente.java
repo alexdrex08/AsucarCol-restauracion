@@ -19,7 +19,7 @@ public class MarcacionAsistente {
     private static final DateTimeFormatter FECHA=DateTimeFormatter.ofPattern("d 'de' MMMM 'de' uuuu",Locale.forLanguageTag("es-CO"));
     public record Dato(String etiqueta,String valor){}
     public record Respuesta(String titulo,String mensaje,List<Dato> datos,List<String> sugerencias,Contexto contexto){}
-    private record Periodo(LocalDate inicio,LocalDate fin,Long presupuesto,long venta,long a,long b,int registrados,int sinRegistro,int disponibles,int futuros,LocalDate mejorDia,Long mejorVenta,List<Asesor> asesores){}
+    private record Periodo(LocalDate inicio,LocalDate fin,BigDecimal presupuesto,long venta,long a,long b,int registrados,int sinRegistro,int disponibles,int futuros,LocalDate mejorDia,Long mejorVenta,List<Asesor> asesores){}
     private static String fecha(LocalDate d){return d.format(FECHA);}
     private static Dato dato(String e,String v){return new Dato(e,v);}
     private static String pesos(Number v){return F.cop(v);}
@@ -30,7 +30,7 @@ public class MarcacionAsistente {
     @Transactional(readOnly=true)
     public Respuesta consultar(String texto,YearMonth seleccionado,LocalDate hoy,Contexto previo){
         Consulta q=MarcacionIntenciones.interpretar(texto,seleccionado,hoy,previo);
-        if(q.aviso()!=null)return respuesta(q,"Aclaremos la consulta",q.aviso(),List.of());
+        if(q.aviso()!=null)return new Respuesta("Aclaremos la consulta",q.aviso(),List.of(),SUGERENCIAS,previo);
         if(q.intencion()==Intencion.AYUDA||q.intencion()==Intencion.DESCONOCIDA)
             return new Respuesta("Consultas disponibles","Puedo consultar ventas, presupuestos, faltantes, ritmo, proyección, tipos A/B y participación de asesores. No ejecuto cambios ni interpreto cualquier pregunta. Prueba una de estas opciones.",List.of(),SUGERENCIAS,previo);
         if(q.intencion()==Intencion.CONVERSION)return conversion(q);
@@ -44,15 +44,15 @@ public class MarcacionAsistente {
         var seleccion=resumen.semanas().stream().filter(s->q.alcance()==Alcance.MES||s.inicio().equals(MarcacionCalculos.inicioSemana(q.referencia()))).toList();
         LocalDate inicio=q.alcance()==Alcance.DIA?q.referencia():seleccion.get(0).inicio();
         LocalDate fin=q.alcance()==Alcance.DIA?q.referencia():seleccion.get(seleccion.size()-1).fin();
-        long a=0,b=0,venta=0,presupuesto=0;boolean completo=true;
+        long a=0,b=0,venta=0;BigDecimal presupuesto=BigDecimal.ZERO;boolean completo=true;
         int registrados=0,sin=0,disponibles=0,futuros=0;
         LocalDate mejor=null;Long mejorVenta=null;
         for(Semana s:seleccion){
             if(s.presupuesto()==null)completo=false;
             else if(q.alcance()==Alcance.DIA){
                 int pos=(int)java.time.temporal.ChronoUnit.DAYS.between(s.inicio(),inicio);
-                presupuesto=MarcacionReporte.cuota(s.presupuesto(),pos,pos).setScale(0,RoundingMode.CEILING).longValueExact();
-            }else presupuesto+=s.presupuesto();
+                presupuesto=MarcacionReporte.cuota(s.presupuesto(),pos,pos);
+            }else presupuesto=presupuesto.add(BigDecimal.valueOf(s.presupuesto()));
             for(Dia d:s.dias()){
                 if(d.fecha().isBefore(inicio)||d.fecha().isAfter(fin))continue;
                 if(d.fecha().isAfter(hoy)){futuros++;disponibles++;continue;}
@@ -111,29 +111,29 @@ public class MarcacionAsistente {
             if(q.alcance()==Alcance.MES){promedio=informe.promedioDiario();estimado=informe.proyeccion();}
             datos.add(dato("Promedio por día registrado",pesos(promedio)));datos.add(dato("Proyección",pesos(estimado)));
             datos.add(dato("Días futuros",numero(p.futuros())));
-            if(estimado!=null&&p.presupuesto()!=null&&p.presupuesto()>0)datos.add(dato("Cumplimiento proyectado",pct(estimado.multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(p.presupuesto()),2,RoundingMode.HALF_UP))));
+            if(estimado!=null&&p.presupuesto()!=null&&p.presupuesto().signum()>0)datos.add(dato("Cumplimiento proyectado",pct(estimado.multiply(BigDecimal.valueOf(100)).divide(p.presupuesto(),2,RoundingMode.HALF_UP))));
             return respuesta(q,"Proyección de cierre",rango+". "+(estimado==null?"No hay datos suficientes para proyectar.":p.futuros()==0?"El periodo no tiene días futuros; se muestra la venta registrada.":"Estimación basada en el promedio de los días registrados y los días futuros, no una garantía.")+calidad,datos);
         }
         datos.add(dato("Venta registrada",p.registrados()==0?"Sin registros":pesos(p.venta())));
         if(p.presupuesto()==null)return respuesta(q,"Presupuesto pendiente",rango+". Falta configurar el presupuesto de una o más semanas; no puedo calcular un cumplimiento ni faltante fiable."+calidad,datos);
-        long meta=q.objetivo()==110?BigDecimal.valueOf(p.presupuesto()).multiply(new BigDecimal("1.10")).setScale(0,RoundingMode.CEILING).longValueExact():p.presupuesto();
+        BigDecimal meta=q.objetivo()==110?p.presupuesto().multiply(new BigDecimal("1.10")).setScale(0,RoundingMode.CEILING):p.presupuesto();
         datos.add(dato("Objetivo "+q.objetivo()+"%",pesos(meta)));
-        datos.add(dato("Cumplimiento del objetivo",pct(MarcacionCalculos.cumplimiento(p.venta(),meta))));
-        if(meta==0)return respuesta(q,"Presupuesto de cero",rango+". El presupuesto es cero; no existe porcentaje de cumplimiento calculable.",datos);
+        datos.add(dato("Cumplimiento del objetivo",pct(meta.signum()==0?null:BigDecimal.valueOf(p.venta()).multiply(BigDecimal.valueOf(100)).divide(meta,2,RoundingMode.HALF_UP))));
+        if(meta.signum()==0)return respuesta(q,"Presupuesto de cero",rango+". El presupuesto es cero; no existe porcentaje de cumplimiento calculable.",datos);
         if(q.intencion()==Intencion.PRESUPUESTO){
-            datos.add(dato("Meta equivalente A",F.decimal(MarcacionCalculos.dividir(meta,MarcacionCalculos.TARIFA_A))));
-            datos.add(dato("Meta equivalente B",F.decimal(MarcacionCalculos.dividir(meta,MarcacionCalculos.TARIFA_B))));
+            datos.add(dato("Meta equivalente A",F.decimal(meta.divide(BigDecimal.valueOf(MarcacionCalculos.TARIFA_A),2,RoundingMode.HALF_UP))));
+            datos.add(dato("Meta equivalente B",F.decimal(meta.divide(BigDecimal.valueOf(MarcacionCalculos.TARIFA_B),2,RoundingMode.HALF_UP))));
             return respuesta(q,"Presupuesto del periodo",rango+". Las equivalencias son referencias monetarias, no cantidades obligatorias de cada tipo.",datos);
         }
-        long faltante=MarcacionCalculos.faltante(p.venta(),meta);
-        long a=MarcacionCalculos.unidadesFaltantes(p.venta(),meta,MarcacionCalculos.TARIFA_A),b=MarcacionCalculos.unidadesFaltantes(p.venta(),meta,MarcacionCalculos.TARIFA_B);
+        BigDecimal faltante=meta.subtract(BigDecimal.valueOf(p.venta())).max(BigDecimal.ZERO);
+        long a=faltante.divide(BigDecimal.valueOf(MarcacionCalculos.TARIFA_A),0,RoundingMode.CEILING).longValueExact(),b=faltante.divide(BigDecimal.valueOf(MarcacionCalculos.TARIFA_B),0,RoundingMode.CEILING).longValueExact();
         datos.add(dato("Faltante",pesos(faltante)));
-        if(faltante==0)return respuesta(q,"Objetivo alcanzado",rango+". La venta registrada alcanzó el objetivo del "+q.objetivo()+"%. Superávit: "+pesos(p.venta()-meta)+"."+calidad,datos);
+        if(faltante.signum()==0)return respuesta(q,"Objetivo alcanzado",rango+". La venta registrada alcanzó el objetivo del "+q.objetivo()+"%. Superávit: "+pesos(BigDecimal.valueOf(p.venta()).subtract(meta))+"."+calidad,datos);
         datos.addAll(alternativas(q,a,b));
         if(p.disponibles()>0){
             long porDiaA=(a+p.disponibles()-1)/p.disponibles(),porDiaB=(b+p.disponibles()-1)/p.disponibles();
             datos.add(dato("Días comerciales disponibles",numero(p.disponibles())));
-            datos.add(dato("Venta necesaria por día",pesos(MarcacionCalculos.dividir(faltante,p.disponibles()))));
+            datos.add(dato("Venta necesaria por día",pesos(faltante.divide(BigDecimal.valueOf(p.disponibles()),2,RoundingMode.HALF_UP))));
             if(!"B".equals(q.tipo()))datos.add(dato("Ritmo solo A",numero(porDiaA)+" servicios diarios"));
             if(!"A".equals(q.tipo()))datos.add(dato("Ritmo solo B",numero(porDiaB)+" servicios diarios"));
         }

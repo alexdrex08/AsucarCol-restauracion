@@ -9,16 +9,16 @@ public final class MarcacionIntenciones {
     private MarcacionIntenciones(){}
     public enum Intencion { FALTANTE, CUMPLIMIENTO, VENTA, PRESUPUESTO, RITMO, PROYECCION, MEJOR_DIA, TIPOS, ASESORES, CONVERSION, AYUDA, DESCONOCIDA }
     public enum Alcance { MES, SEMANA, DIA }
-    public record Contexto(Intencion intencion,Alcance alcance,LocalDate referencia,int objetivo){}
+    public record Contexto(Intencion intencion,Alcance alcance,LocalDate referencia,int objetivo,Long monto){}
     public record Consulta(Intencion intencion,Alcance alcance,LocalDate referencia,int objetivo,Long monto,String tipo, String aviso) {
-        public Contexto contexto(){return new Contexto(intencion,alcance,referencia,objetivo);}
+        public Contexto contexto(){return new Contexto(intencion,alcance,referencia,objetivo,monto);}
     }
     private static final Map<String,String> ERRORES=Map.ofEntries(
         Map.entry("respuesto","presupuesto"),Map.entry("presupesto","presupuesto"),
         Map.entry("presupueso","presupuesto"),Map.entry("presupusto","presupuesto"),
         Map.entry("cumplimienot","cumplimiento"),Map.entry("cumplimieto","cumplimiento"),
         Map.entry("marcacioness","marcaciones"),Map.entry("marcacioens","marcaciones"),
-        Map.entry("marcacioes","marcaciones"),Map.entry("cuanot","cuanto"),Map.entry("cuantas","cuantas"));
+        Map.entry("marcacioes","marcaciones"),Map.entry("cuanot","cuanto"),Map.entry("cuantass","cuantas"));
     public static String normalizar(String texto){
         String n=Normalizer.normalize(texto.toLowerCase(Locale.ROOT),Normalizer.Form.NFD)
             .replaceAll("\\p{M}+","").replaceAll("[^a-z0-9$%., -]"," ").replaceAll("\\s+"," ").trim();
@@ -46,8 +46,9 @@ public final class MarcacionIntenciones {
         else if(tiene(n,"tipo a|tipo b|tipos|distribucion")&&!meta)i=Intencion.TIPOS;
         else if(tiene(n,"venta\\w*|vend\\w*|hice|llevo|realice|marcac\\w*|produje|produccion|ingreso\\w*"))i=Intencion.VENTA;
         else if(meta)i=Intencion.PRESUPUESTO;
-        boolean seguimiento=tiene(n,"y|entonces|ahora|tambien|solo|en cambio")||n.matches("(tipo [ab]|110 ?%?|100 ?%?|esta semana|este mes|hoy|ayer|por dia|diarias)");
-        if(i==Intencion.DESCONOCIDA&&previo!=null&&seguimiento)i=previo.intencion();
+        boolean seguimiento=n.matches("^(y|entonces|ahora|tambien|solo|en cambio)\\b.*")||n.matches("(tipo [ab]|110 ?%?|100 ?%?|esta semana|este mes|hoy|ayer|por dia|diarias)");
+        if(i==Intencion.DESCONOCIDA&&previo!=null&&seguimiento&&tiene(n,"semana|mes|hoy|ayer|por dia|diarias|tipo a|tipo b|solo a|solo b|110|100"))i=previo.intencion();
+        if(i==Intencion.FALTANTE&&ritmo)i=Intencion.RITMO;
         if(previo!=null&&seguimiento&&tipo!=null&&i==Intencion.TIPOS&&Set.of(Intencion.FALTANTE,Intencion.RITMO,Intencion.CONVERSION).contains(previo.intencion()))i=previo.intencion();
         if(previo!=null&&seguimiento&&n.matches(".*\\b(110|100)\\b.*")&&i==Intencion.PRESUPUESTO&&Set.of(Intencion.FALTANTE,Intencion.RITMO,Intencion.CUMPLIMIENTO).contains(previo.intencion()))i=previo.intencion();
         int objetivo=tiene(n,"110")?110:tiene(n,"100")?100:seguimiento&&previo!=null?previo.objetivo():100;
@@ -82,10 +83,11 @@ public final class MarcacionIntenciones {
             if(num<1||num>semanas.size())aviso="Esa semana no existe en el mes comercial seleccionado.";
             else{ref=semanas.get(num-1);alcance=Alcance.SEMANA;}
         }
-        if(tiene(n,"semana")&&!numeroSemana.find(0)&&!tiene(n,"esta semana|semana actual|semana pasada|semana anterior")&&!seleccionado.equals(MarcacionCalculos.periodo(hoy))&&mesNombrado==0&&!iso.find(0)&&!seguimiento)
+        if(tiene(n,"semana")&&!numeroSemana.find(0)&&!tiene(n,"esta semana|semana actual|semana pasada|semana anterior")&&(!seleccionado.equals(MarcacionCalculos.periodo(hoy))||mesNombrado>0)&&!iso.find(0)&&!seguimiento)
             aviso="Para un mes histórico, indica el número de semana, por ejemplo «semana 2».";
         Long monto=null;
         if(i==Intencion.CONVERSION){
+            if(previo!=null&&seguimiento&&previo.intencion()==Intencion.CONVERSION) monto=previo.monto();
             Matcher amount=Pattern.compile("(?:\\$\\s*)?(\\d{1,3}(?:\\.\\d{3})+|\\d+)(?:\\s*(millones|millon|mil))?").matcher(n);
             if(amount.find()){
                 try{
@@ -95,9 +97,11 @@ public final class MarcacionIntenciones {
                     if(n.matches(".*\\d+[,.]\\d{1,2}(?:\\D.*|$)")&&!amount.group(1).contains("."))aviso="Usa cantidades enteras, por ejemplo $ 150.000.";
                 }catch(RuntimeException e){aviso="El valor está fuera de rango.";}
             }
+            if(monto!=null&&(monto<0||monto>1000000000000L))aviso="El valor está fuera de rango.";
             if(monto==null&&aviso==null)aviso="Indica un importe en pesos, por ejemplo «¿A cuántas marcaciones equivalen $ 450.000?».";
             if(tiene(n,"cuantos pesos")&&!tiene(n,"cop|pesos a|pesos en")&&tiene(n,"marcaciones|tipo"))aviso="Por ahora convierto importes en pesos a servicios A o B. Escribe el importe en COP.";
         }
+        if(tiene(n,"elimina\\w*|borra\\w*|modifica\\w*|registra\\w*|guarda\\w*|actualiza\\w*")&&!tiene(n,"registrado|registrados|registrada|registradas"))aviso="El asistente solo consulta información. Usa los formularios para registrar o modificar datos.";
         if(ref.getYear()<1999||ref.getYear()>2101||MarcacionCalculos.periodo(ref).getYear()<2000||MarcacionCalculos.periodo(ref).getYear()>2100)aviso="El periodo permitido es de 2000 a 2100.";
         return new Consulta(i,alcance,ref,objetivo,monto,tipo,aviso);
     }
