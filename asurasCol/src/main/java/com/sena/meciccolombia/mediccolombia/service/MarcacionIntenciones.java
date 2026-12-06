@@ -63,9 +63,10 @@ public final class MarcacionIntenciones {
         if(tiene(n,"semana pasada|semana anterior"))ref=hoy.minusWeeks(1);
         if(tiene(n,"ayer"))ref=hoy.minusDays(1);
         if(tiene(n,"mes|mensual|global"))alcance=Alcance.MES;
+        if(tiene(n,"semana|semanal")&&tiene(n,"mes|mensual|global")&&tiene(n,"y|o")&&!tiene(n,"semana [0-9]+"))aviso="¿Quieres consultar la semana o el mes? Haz una pregunta por periodo.";
         if(tiene(n,"semana|semanal"))alcance=Alcance.SEMANA;
         if(tiene(n,"hoy|ayer|dia de hoy")&&!tiene(n,"semana|mes|mensual|semanal"))alcance=Alcance.DIA;
-        if(tiene(n,"semana")&&!tiene(n,"esta semana|semana actual|semana pasada|semana anterior")&&seleccionado.equals(MarcacionCalculos.periodo(hoy)))ref=hoy;
+        if(tiene(n,"semana|semanal")&&!tiene(n,"esta semana|semana actual|semana pasada|semana anterior")&&seleccionado.equals(MarcacionCalculos.periodo(hoy)))ref=hoy;
         Matcher iso=Pattern.compile("\\b(\\d{4}-\\d{2}-\\d{2})\\b").matcher(n);
         if(iso.find()){try{ref=LocalDate.parse(iso.group(1));if(!tiene(n,"semana|mes"))alcance=Alcance.DIA;}catch(DateTimeException e){aviso="La fecha indicada no es válida.";}}
         Matcher numeroSemana=Pattern.compile("\\bsemana\\s+([0-9]{1,2})\\b").matcher(n);
@@ -83,7 +84,7 @@ public final class MarcacionIntenciones {
             if(num<1||num>semanas.size())aviso="Esa semana no existe en el mes comercial seleccionado.";
             else{ref=semanas.get(num-1);alcance=Alcance.SEMANA;}
         }
-        if(tiene(n,"semana")&&!numeroSemana.find(0)&&!tiene(n,"esta semana|semana actual|semana pasada|semana anterior")&&(!seleccionado.equals(MarcacionCalculos.periodo(hoy))||mesNombrado>0)&&!iso.find(0)&&!seguimiento)
+        if(tiene(n,"semana|semanal")&&!numeroSemana.find(0)&&!tiene(n,"esta semana|semana actual|semana pasada|semana anterior")&&(!seleccionado.equals(MarcacionCalculos.periodo(hoy))||mesNombrado>0)&&!iso.find(0)&&!seguimiento)
             aviso="Para un mes histórico, indica el número de semana, por ejemplo «semana 2».";
         Long monto=null;
         if(i==Intencion.CONVERSION){
@@ -91,6 +92,8 @@ public final class MarcacionIntenciones {
             Matcher amount=Pattern.compile("(?:\\$\\s*)?(\\d{1,3}(?:\\.\\d{3})+|\\d+)(?:\\s*(millones|millon|mil))?").matcher(n);
             if(amount.find()){
                 try{
+                    if(n.matches(".*-\\s*\\$?\\s*\\d+.*")){aviso="Introduce un importe positivo o cero.";}
+                    if(n.matches(".*\\d,\\d.*"))aviso="Usa puntos de miles y pesos enteros, por ejemplo $ 450.000.";
                     monto=Long.parseLong(amount.group(1).replace(".",""));
                     if(amount.group(2)!=null)monto=Math.multiplyExact(monto,amount.group(2).equals("mil")?1000L:1000000L);
                     if(monto>1000000000000L)throw new ArithmeticException();
@@ -101,7 +104,7 @@ public final class MarcacionIntenciones {
             if(monto==null&&aviso==null)aviso="Indica un importe en pesos, por ejemplo «¿A cuántas marcaciones equivalen $ 450.000?».";
             if(tiene(n,"cuantos pesos")&&!tiene(n,"cop|pesos a|pesos en")&&tiene(n,"marcaciones|tipo"))aviso="Por ahora convierto importes en pesos a servicios A o B. Escribe el importe en COP.";
         }
-        if(tiene(n,"elimina\\w*|borra\\w*|modifica\\w*|registra\\w*|guarda\\w*|actualiza\\w*")&&!tiene(n,"registrado|registrados|registrada|registradas"))aviso="El asistente solo consulta información. Usa los formularios para registrar o modificar datos.";
+        if(tiene(n,"elimina|eliminar|borra|borrar|modifica|modificar|registra|registrar|guarda|guardar|actualiza|actualizar")&&!tiene(n,"registrado|registrados|registrada|registradas"))aviso="El asistente solo consulta información. Usa los formularios para registrar o modificar datos.";
         if(ref.getYear()<1999||ref.getYear()>2101||MarcacionCalculos.periodo(ref).getYear()<2000||MarcacionCalculos.periodo(ref).getYear()>2100)aviso="El periodo permitido es de 2000 a 2100.";
         return new Consulta(i,alcance,ref,objetivo,monto,tipo,aviso);
     }

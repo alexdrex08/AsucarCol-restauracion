@@ -15,3 +15,5 @@
 - Liquid Glass, colores pastel derivados del logo, claridad en temas oscuro/claro, iconos selectivos, animaciones suaves, teclado y contraste.
 
 - Pruebas: mvn "-Dtest=MarcacionCalculosTest,MarcacionAnaliticaTest,MarcacionReporteTest,MarcacionAsistenteTest" test. La conversión conserva el importe en seguimientos cortos. La meta diaria usa el mismo prorrateo a centavos del reporte; los objetivos 110% se redondean al peso superior.
+
+- Se añade un ejemplo de combinación A/B (no optimización) y referencia al primer bloque semanal con días disponibles y presupuesto conocido para la meta mensual del 100%. El usuario debe interpretar el bloque semanal independientemente del faltante mensual.

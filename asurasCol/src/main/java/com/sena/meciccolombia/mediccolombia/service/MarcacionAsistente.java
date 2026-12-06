@@ -77,13 +77,22 @@ public class MarcacionAsistente {
     }
     private Respuesta conversion(Consulta q){
         long monto=q.monto(),a=MarcacionCalculos.unidadesFaltantes(0,monto,MarcacionCalculos.TARIFA_A),b=MarcacionCalculos.unidadesFaltantes(0,monto,MarcacionCalculos.TARIFA_B);
-        return respuesta(q,"Equivalencia de "+pesos(monto),"Para alcanzar al menos ese importe, puedes elegir una de las alternativas. Se redondea hacia arriba a servicios completos.",alternativas(q,a,b));
+        var datos=alternativas(q,a,b);agregarMixta(datos,q,BigDecimal.valueOf(monto),b);
+        return respuesta(q,"Equivalencia de "+pesos(monto),"Para alcanzar al menos ese importe, puedes elegir una de las alternativas. Se redondea hacia arriba a servicios completos.",datos);
     }
     private static List<Dato> alternativas(Consulta q,long a,long b){
         var datos=new ArrayList<Dato>();
         if(!"B".equals(q.tipo()))datos.add(dato("Solo tipo A",numero(a)+" servicios · "+pesos(a*MarcacionCalculos.TARIFA_A)));
         if(!"A".equals(q.tipo()))datos.add(dato("Solo tipo B",numero(b)+" servicios · "+pesos(b*MarcacionCalculos.TARIFA_B)));
         return datos;
+    }
+    private static void agregarMixta(List<Dato> datos,Consulta q,BigDecimal faltante,long soloB){
+        if(q.tipo()!=null||soloB<2)return;
+        long b=soloB/2;
+        BigDecimal restante=faltante.subtract(BigDecimal.valueOf(b*MarcacionCalculos.TARIFA_B));
+        if(restante.signum()<=0)return;
+        long a=restante.divide(BigDecimal.valueOf(MarcacionCalculos.TARIFA_A),0,RoundingMode.CEILING).longValueExact();
+        datos.add(dato("Ejemplo mixto",numero(a)+" A + "+numero(b)+" B · "+pesos(a*MarcacionCalculos.TARIFA_A+b*MarcacionCalculos.TARIFA_B)));
     }
     private Respuesta responder(Consulta q,Periodo p,Informe informe){
         var datos=new ArrayList<Dato>();
@@ -130,6 +139,7 @@ public class MarcacionAsistente {
         datos.add(dato("Faltante",pesos(faltante)));
         if(faltante.signum()==0)return respuesta(q,"Objetivo alcanzado",rango+". La venta registrada alcanzó el objetivo del "+q.objetivo()+"%. Superávit: "+pesos(BigDecimal.valueOf(p.venta()).subtract(meta))+"."+calidad,datos);
         datos.addAll(alternativas(q,a,b));
+        agregarMixta(datos,q,faltante,b);
         if(p.disponibles()>0){
             long porDiaA=(a+p.disponibles()-1)/p.disponibles(),porDiaB=(b+p.disponibles()-1)/p.disponibles();
             datos.add(dato("Días comerciales disponibles",numero(p.disponibles())));
@@ -137,8 +147,15 @@ public class MarcacionAsistente {
             if(!"B".equals(q.tipo()))datos.add(dato("Ritmo solo A",numero(porDiaA)+" servicios diarios"));
             if(!"A".equals(q.tipo()))datos.add(dato("Ritmo solo B",numero(porDiaB)+" servicios diarios"));
         }
+        if(q.alcance()==Alcance.MES&&q.objetivo()==100){
+            informe.semanas().stream().filter(s->!s.inicio().isAfter(p.fin())&&s.diasDisponibles()>0&&s.objetivo()!=null).findFirst().ifPresent(s->{
+                datos.add(dato("Próxima semana con días disponibles",fecha(s.inicio())+" al "+fecha(s.fin())));
+                datos.add(dato("Faltante de esa semana",pesos(s.objetivo().faltante())));
+                datos.add(dato("Ritmo semanal por día",pesos(s.objetivo().requeridoDiario())));
+            });
+        }
         String mensaje="Te faltan "+pesos(faltante)+" para alcanzar el "+q.objetivo()+"% del periodo ("+rango+"). ";
-        mensaje+=p.disponibles()==0?"No quedan días comerciales disponibles.":"Debes cubrir el faltante antes del "+fecha(p.fin())+". Las alternativas A y B no se suman; son escenarios distintos. El ritmo se redondea hacia arriba y no conoce tus turnos laborales.";
+        mensaje+=p.disponibles()==0?"No quedan días comerciales disponibles.":"Debes cubrir el faltante antes del "+fecha(p.fin())+". Las alternativas A, B y mixta son escenarios distintos; no se suman. El ritmo se redondea hacia arriba y no conoce tus turnos laborales.";
         return respuesta(q,q.intencion()==Intencion.CUMPLIMIENTO?"Estado del cumplimiento":"Faltante y ritmo necesario",mensaje+calidad,datos);
     }
 }
