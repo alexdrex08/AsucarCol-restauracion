@@ -1,5 +1,5 @@
 <header th:fragment="header" role="banner">
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm fixed-top-mobile">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm fixed-top-mobile asuras-glass-nav">
         <div class="container-fluid">
 
             <!-- LOGO + NOMBRE -->
@@ -10,19 +10,19 @@
 
             <!-- BOTONES TOGGLE -->
             <div class="d-flex align-items-center collapso">
-                <button class="btn me-2 buttonSidebar" id="sidebarToggle" title="Mostrar menú lateral">
+                <button class="btn me-2 buttonSidebar" id="sidebarToggle" type="button" aria-controls="sidebar-wrapper" aria-expanded="false" aria-label="Mostrar menú lateral" title="Mostrar menú lateral">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                     data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent"
-                    aria-expanded="false" aria-label="Toggle navigation">
+                    aria-expanded="false" aria-label="Mostrar navegación">
                     <span class="navbar-toggler-icon"></span>
                 </button>
             </div>
 
             <!-- CONTENIDO NAV -->
             <div class="collapse navbar-collapse" id="navbarSupportedContent">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <ul class="navbar-nav w-100 mb-2 mb-lg-0">
                     <li class="nav-item">
                         <a class="nav-link" th:href="@{/principal}">
                             <i class="fa-solid fa-house me-1"
@@ -75,6 +75,8 @@
                                 class="nav-text">Configuración</span>
                         </a>
                     </li>
+                    <!-- TEMA -->
+                    <li class="nav-item glass-theme-item ms-lg-auto"><button type="button" id="asuras-theme-toggle" class="glass-theme-toggle" aria-label="Cambiar a tema oscuro" title="Cambiar tema"><i class="fa-solid fa-sun" aria-hidden="true"></i></button></li>
                     <!-- CERRAR SESIÓN -->
                     <li class="nav-item">
                         <a class="nav-link text-danger" th:href="@{/logout}">
@@ -89,4 +91,5 @@
 
         </div>
     </nav>
+    <script th:src="@{/js/glass-shell.js}" defer></script>
 </header>

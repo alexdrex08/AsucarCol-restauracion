@@ -24,7 +24,7 @@ public class MarcacionViewController {
     private final MarcacionService servicio;
     private MyUserDetails usuario(Authentication auth) { return (MyUserDetails)auth.getPrincipal(); }
     @GetMapping
-    public String ver(@RequestParam(required=false) String periodo,Model model,Authentication auth) {
+    public String ver(@RequestParam(required=false) String periodo,@RequestParam(required=false) Integer semana,Model model,Authentication auth) {
         LocalDate hoy=LocalDate.now(ZoneId.of("America/Bogota"));
         YearMonth mes;
         try { mes=periodo==null||periodo.isBlank()?MarcacionCalculos.periodo(hoy):YearMonth.parse(periodo);
@@ -34,7 +34,7 @@ public class MarcacionViewController {
         model.addAttribute("esAdmin","ADMIN".equals(usuario(auth).getRol()));
         model.addAttribute("periodo",mes.toString());
         model.addAttribute("hoy",hoy);
-        try { model.addAttribute("tienda",servicio.tienda()); var resumen=servicio.resumen(mes); model.addAttribute("resumen",resumen); model.addAttribute("analitica",MarcacionAnalitica.calcular(resumen,hoy)); }
+        try { model.addAttribute("tienda",servicio.tienda()); var resumen=servicio.resumen(mes); model.addAttribute("resumen",resumen); var informe=MarcacionAnalitica.calcular(resumen,hoy); model.addAttribute("analitica",informe); int numero=1; for(int i=0;i<informe.semanas().size();i++){if(!hoy.isBefore(informe.semanas().get(i).inicio())&&!hoy.isAfter(informe.semanas().get(i).fin()))numero=i+1;} if(semana!=null&&semana>=1&&semana<=informe.semanas().size())numero=semana; model.addAttribute("semanaVisible",informe.semanas().get(numero-1));model.addAttribute("semanaNumero",numero); }
         catch(IllegalArgumentException ex) {model.addAttribute("error",ex.getMessage());}
         return "marcaciones/index";
     }

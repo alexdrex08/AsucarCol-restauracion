@@ -12,27 +12,48 @@
     <form method="get" th:action="@{/marcaciones}" class="d-flex gap-2 flex-wrap align-items-end mb-4">
         <div><label for="periodo" class="form-label">Mes comercial</label>
         <input id="periodo" name="periodo" type="month" min="2000-01" max="2100-12" th:value="${periodo}" required class="form-control"></div>
+        <div th:if="${analitica != null}"><label for="semana" class="form-label">Semana del periodo</label><select id="semana" name="semana" class="form-select"><option value="">Automática</option><option th:each="s,it : ${analitica.semanas}" th:value="${it.count}" th:selected="${semanaNumero == it.count}" th:text="'Semana ' + ${it.count}"></option></select></div>
         <button class="btn btn-primary" type="submit">Consultar</button>
     </form>
     <p th:if="${error}" th:text="${error}" class="alert alert-danger" role="alert"></p>
     <p th:if="${mensaje}" th:text="${mensaje}" class="alert alert-success" role="status"></p>
     <div th:if="${resumen != null}">
-        <div th:replace="~{marcaciones/asistente :: panel}"></div>
-        <div th:replace="~{marcaciones/exportaciones :: panel}"></div>
-        <p id="marcacion-confirmacion-error" class="alert alert-danger d-none" role="alert"></p>
-        <div class="row g-3 mb-4">
-            <div class="col-12 col-md-4"><div class="card p-3"><span>Presupuesto registrado (COP)</span>
-                <strong class="fs-4" th:text="${@marcacionFormato.cop(resumen.presupuesto)}"></strong>
-                <small class="text-muted" th:unless="${resumen.completo}">Faltan presupuestos semanales</small></div></div>
-            <div class="col-12 col-md-4"><div class="card p-3"><span>Venta (COP)</span>
-                <strong class="fs-4" th:text="${@marcacionFormato.cop(resumen.venta)}"></strong>
-                <small class="text-muted" th:text="${resumen.unidades} + ' marcaciones A y B'"></small></div></div>
-            <div class="col-12 col-md-4"><div class="card p-3"><span>Cumplimiento mensual</span>
-                <strong class="fs-4" th:text="${@marcacionFormato.porcentaje(resumen.cumplimiento)}"></strong>
-                <small class="text-muted" th:if="${resumen.faltanteA != null}" th:text="${resumen.faltanteA} + ' faltantes equivalentes A'"></small></div></div>
-        </div>
-        <div th:replace="~{marcaciones/analitica :: panel}"></div>
-        <section class="card p-3 mb-4">
+    <p id="marcacion-confirmacion-error" class="alert alert-danger d-none" role="alert"></p>
+    <div class="marcacion-hero">
+      <section class="card glass-kpi" th:with="s=${semanaVisible}">
+        <p class="glass-eyebrow">Semana <span th:text="${semanaNumero}"></span></p>
+        <small th:text="${s.inicio} + ' — ' + ${s.fin}"></small>
+        <strong class="glass-number" th:text="${@marcacionFormato.porcentaje(s.cumplimiento)}"></strong>
+        <progress th:if="${s.presupuesto != null and s.presupuesto > 0}" th:value="${s.venta}" th:max="${s.presupuesto}" aria-label="Cumplimiento semanal"></progress>
+        <p th:text="${@marcacionFormato.cop(s.venta)} + ' / ' + ${@marcacionFormato.cop(s.presupuesto)}"></p>
+        <p th:if="${s.objetivo != null}" th:text="'Faltante: ' + ${@marcacionFormato.cop(s.objetivo.faltante)}"></p>
+        <small th:if="${s.objetivo != null}" th:text="${s.objetivo.equivalentesA} + ' A o ' + ${s.objetivo.equivalentesB} + ' B'"></small>
+        <small th:if="${s.presupuesto == null}">Presupuesto pendiente</small>
+      </section>
+      <section class="card glass-kpi">
+        <p class="glass-eyebrow">Mes comercial</p>
+        <small th:text="${analitica.inicio} + ' — ' + ${analitica.fin}"></small>
+        <strong class="glass-number" th:text="${@marcacionFormato.porcentaje(resumen.cumplimiento)}"></strong>
+        <progress th:if="${resumen.completo and resumen.presupuesto > 0}" th:value="${resumen.venta}" th:max="${resumen.presupuesto}" aria-label="Cumplimiento mensual"></progress>
+        <p th:text="${@marcacionFormato.cop(resumen.venta)} + ' / ' + ${@marcacionFormato.cop(resumen.presupuesto)}"></p>
+        <p th:if="${analitica.meta100 != null}" th:text="'Faltante: ' + ${@marcacionFormato.cop(analitica.meta100.faltante)}"></p>
+        <small th:if="${analitica.meta100 != null}" th:text="${analitica.meta100.equivalentesA} + ' A o ' + ${analitica.meta100.equivalentesB} + ' B'"></small>
+        <small th:unless="${resumen.completo}">Presupuesto mensual incompleto</small>
+      </section>
+      <section class="card glass-kpi">
+        <p class="glass-eyebrow">Ritmo de la semana</p>
+        <strong class="glass-number glass-money" th:text="${semanaVisible.objetivo == null ? '—' : @marcacionFormato.cop(semanaVisible.objetivo.requeridoDiario)}"></strong>
+        <p>Venta necesaria por día disponible</p>
+        <small th:text="${semanaVisible.diasDisponibles} + ' días comerciales disponibles'"></small>
+        <small>Las alternativas A y B no se suman.</small>
+      </section>
+    </div>
+    <div class="glass-quicklinks">
+      <a href="#presupuesto-semanal" data-glass-open="presupuesto-semanal" class="btn btn-outline-primary">Presupuesto semanal</a>
+      <button type="button" data-azoe-open class="btn btn-outline-primary">Consultar a Azoe</button>
+      <a href="#estadisticas-marcacion" data-glass-open="estadisticas-marcacion" class="btn btn-outline-secondary">Ver estadísticas</a>
+    </div>
+    <section class="card glass-register p-3 mb-3">
             <h2 class="h5">Registro diario</h2>
             <p class="small text-muted">Registra el total del día. Guardar de nuevo la misma fecha reemplaza sus cantidades; no las suma.</p>
             <form method="post" th:action="@{/marcaciones/dia}" data-confirmacion="dia" class="row g-3 align-items-end">
@@ -43,9 +64,9 @@
                 <div class="col-md-3"><label for="cantidadB" class="form-label">Tipo B · $27.000</label>
                     <input id="cantidadB" name="cantidadB" type="number" min="0" max="1000000" required class="form-control"></div>
                 <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Guardar día</button></div>
-            </form>
+            </form><p class="mt-3 mb-0" aria-live="polite">Venta estimada del registro: <strong id="marcacion-total-preview">—</strong></p>
         </section>
-        <section class="card p-3 mb-4">
+    <details class="glass-disclosure" id="presupuesto-semanal"><summary><span><strong>Presupuestos semanales</strong><small>Configura únicamente los importes de cada semana.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="glass-disclosure-body"><section class="card p-3 mb-4">
             <h2 class="h5">Presupuestos semanales</h2>
             <p class="small text-muted">Introduce solamente el presupuesto de cada semana. El resto se calcula automáticamente. Un presupuesto sin registrar no equivale a cero.</p>
             <div class="table-responsive">
@@ -69,8 +90,9 @@
                     </tr></tbody>
                 </table>
             </div>
-        </section>
-        <section class="card p-3 mb-4">
+        </section></div></details>
+    <details class="glass-disclosure" id="estadisticas-marcacion"><summary><span><strong>Estadísticas y proyecciones</strong><small>Comparativas, objetivos 100/110%, distribución y tendencias.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="glass-disclosure-body"><div th:replace="~{marcaciones/analitica :: panel}"></div></div></details>
+    <details class="glass-disclosure" id="historial-marcacion"><summary><span><strong>Historial diario</strong><small>Consulta los registros por semana.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="glass-disclosure-body"><section class="card p-3 mb-4">
             <h2 class="h5">Historial del periodo</h2>
             <p class="small text-muted">Selecciona una semana para ver los registros. «—» indica que no se ha registrado el dato.</p>
             <details th:each="s : ${resumen.semanas}" class="mb-3">
@@ -85,8 +107,8 @@
                     <td th:text="${@marcacionFormato.porcentaje(d.cumplimiento)}"></td>
                 </tr></tbody></table></div>
             </details>
-        </section>
-        <section class="card p-3 mb-4">
+        </section></div></details>
+    <details class="glass-disclosure" id="asesores-marcacion"><summary><span><strong>Asesores</strong><small>Registra y consulta las marcaciones y facturas.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="glass-disclosure-body"><section class="card p-3 mb-4">
             <h2 class="h5">Asesores</h2>
             <p class="small text-muted">Registro independiente de marcaciones y facturas por código interno. No se suma otra vez a la venta diaria.</p>
             <form method="post" th:action="@{/marcaciones/asesor}" data-confirmacion="asesor" class="row g-3 align-items-end mb-3">
@@ -101,7 +123,8 @@
                 <tbody><tr th:each="a : ${resumen.asesores}"><th scope="row" th:text="${a.codigo}"></th><td th:text="${a.marcaciones}"></td><td th:text="${a.facturas}"></td><td th:text="${@marcacionFormato.porcentaje(a.relacion)}"></td></tr>
                 <tr th:if="${resumen.asesores.isEmpty()}"><td colspan="4">Aún no hay registros de asesores.</td></tr></tbody>
             </table></div>
-        </section>
+        </section></div></details>
+    <details class="glass-disclosure" id="exportaciones-marcacion"><summary><span><strong>Exportaciones</strong><small>Descarga PDF, XLSX o CSV por periodo.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="glass-disclosure-body"><div th:replace="~{marcaciones/exportaciones :: panel}"></div></div></details>
     </div>
 </main>
 </div></div>
@@ -112,5 +135,5 @@
 <script th:src="@{/js/marcaciones/formato.js}"></script>
 <script th:src="@{/js/marcaciones/confirmacion.js}"></script>
 <script th:src="@{/js/marcaciones/exportaciones.js}"></script>
-<script th:src="@{/js/marcaciones/asistente.js}"></script>
+<script th:src="@{/js/marcaciones/organizacion.js}"></script>
 </body></html>
