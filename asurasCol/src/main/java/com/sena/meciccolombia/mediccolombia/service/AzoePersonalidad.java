@@ -11,12 +11,12 @@ public final class AzoePersonalidad {
     public static Social detectar(String pregunta){
         String n=normalizar(pregunta).replaceAll("[.,]+"," ").replaceAll("\\s+"," ").trim();
         // Anclado a toda la frase: «gracias, ¿cuánto vendí?» sigue siendo consulta.
-        if(n.matches("(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|holi)( azoe)?"))return Social.SALUDO;
-        if(n.matches("(muchas |mil )?gracias( (azoe|por (tu |la )?ayuda|por todo|por ayudarme|por la informacion|de verdad|en serio|amiga))*|te agradezco( mucho)?|excelente gracias|perfecto gracias|genial gracias|listo gracias"))return Social.AGRADECIMIENTO;
+        if(n.matches("(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|holi|que tal|buen dia|buenas azoe)( azoe)?"))return Social.SALUDO;
+        if(n.matches("(muchas |mil )?gracias( (azoe|por (tu |la )?ayuda|por todo|por ayudarme|por la informacion|por responder|por la ayuda|de verdad|en serio|amiga))*|te agradezco( mucho)?|excelente gracias|perfecto gracias|genial gracias|listo gracias"))return Social.AGRADECIMIENTO;
         if(n.matches("(adios|chao|chau|hasta luego|hasta pronto|hasta manana|nos vemos|me despido|bye)( azoe)?|gracias( azoe)? (adios|chao|hasta luego)|que descanses"))return Social.DESPEDIDA;
-        if(n.matches("(ya no|no gracias|no por ahora|no quiero|no quiero seguir|dejalo|deja eso|olvidalo|cancela|cancelar|cancela la consulta|no hace falta|no necesito mas|mejor no|nada mas|eso es todo)( azoe| gracias)?"))return Social.CANCELACION;
+        if(n.matches("(ya no|no gracias|no por ahora|no quiero|no quiero seguir|dejalo|deja eso|olvidalo|cancela|cancelar|cancela la consulta|no hace falta|no necesito mas|no necesito nada mas|dejemoslo ahi|mejor no|nada mas|eso es todo)( azoe| gracias)?"))return Social.CANCELACION;
         if(n.matches("(perfecto|genial|excelente|entendido|vale|ok|okay|listo|bien|de acuerdo)( azoe)?"))return Social.AFIRMACION;
-        if(n.matches("(eres|tu eres|acaso eres) (una |un )?(ia|inteligencia artificial|robot|chatgpt)( azoe)?|tienes inteligencia artificial"))return Social.IA;
+        if(n.matches("(eres|tu eres|acaso eres) (una |un )?(ia|inteligencia artificial|robot|chatgpt)( azoe)?|tienes inteligencia artificial|usas ia|funcionas con ia"))return Social.IA;
         if(n.matches("(quien soy|como me llamo|quien esta en sesion|quien ha iniciado sesion)( azoe)?"))return Social.IDENTIDAD;
         return null;
     }

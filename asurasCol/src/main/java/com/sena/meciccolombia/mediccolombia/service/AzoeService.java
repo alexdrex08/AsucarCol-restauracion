@@ -59,7 +59,7 @@ public class AzoeService {
             while(historial.size()>30)historial.removeFirst();
         }
     }
-    private static Respuesta bienvenida(String nombre){return respuesta("Hola"+(nombre==null||nombre.isBlank()?"":", "+nombre)+". Soy Azoe","Soy tu asistente de Asuras Col, versión 0.5. Puedo ayudarte con marcaciones, clientes, restauraciones y Aurora Workspace. No modifico registros de negocio.",List.of(),INICIO,List.of(),false);}
+    private static Respuesta bienvenida(String nombre){return respuesta("Hola"+(nombre==null||nombre.isBlank()?"":", "+nombre)+". Soy Azoe","Soy tu asistente de Asuras Col, versión 0.5, revisión 2. Puedo ayudarte con marcaciones, clientes, restauraciones y Aurora Workspace. No modifico registros de negocio.",List.of(),INICIO,List.of(),false);}
     private static Respuesta respuesta(String t,String m,List<Dato> d,List<String> s,List<Enlace> e,boolean f){return new Respuesta(t,m,List.copyOf(d),List.of(),List.copyOf(s),List.copyOf(e),f);}
     private static Respuesta texto(String t,String m,List<String> sugerencias){return respuesta(t,m,List.of(),sugerencias,List.of(),false);}
     private static Dato dato(String k,String v){return new Dato(k,v==null||v.isBlank()?"No registrado":v);}
@@ -94,9 +94,13 @@ public class AzoeService {
         // Una cortesía seguida de una consulta no debe consumir la pregunta.
         pregunta=pregunta.replaceFirst("(?iu)^\\s*[¡¿]?(?:(?:muchas |mil )?gracias(?: azoe)?|perfecto|genial|listo)[!,.\\s]+","").trim();
         n=normalizar(pregunta);
+        pregunta=AzoeComprension.reformular(pregunta,c.dominio);n=normalizar(pregunta);
         if(tiene(n,"elimina|eliminar|borra|borrar|modifica|modificar|registra|registrar|guarda|guardar|actualiza|actualizar|cambia el estado"))
             return texto("Solo consultas","No puedo cambiar registros. Utiliza los formularios y sus confirmaciones.",INICIO);
-        if(n.equals("ayuda")||n.equals("que puedes hacer"))return c.saludo();
+        if(n.equals("ayuda")||n.equals("que puedes hacer")||AzoeComprension.esCapacidad(n))return texto("Así puedo ayudarte","Consulto datos de Asuras y relaciono preguntas sucesivas mediante reglas. Puedo conservar una fecha, un objetivo o una restauración mientras seguimos hablando. También administro ventanas si Workspace está activo. No soy IA ni modifico registros.",INICIO);
+        if(AzoeComprension.esContexto(n))return texto("Nuestro contexto", "Estamos en el tema de "+c.tema.name().toLowerCase(Locale.ROOT)+". "+(c.actual!=null?"Hay un registro seleccionado.":c.filtroRest!=null&&c.dominio.equals("recuento")?"Conservo los filtros del recuento.":c.marcacion!=null&&c.dominio.equals("marcacion")?"Conservo el alcance de la consulta de marcaciones.":"Puedes iniciar otra consulta."),INICIO);
+        if(n.matches("^(?:que significa|que es|explica(?:me)?) (?:el )?(?:110 ?%|110|meta adicional)$"))return texto("Meta del 110%","El 110% corresponde al presupuesto base más un 10% adicional. El faltante se calcula contra ese objetivo, no sumando dos metas independientes.",List.of("¿Y para el 110%?","¿Cuánto me falta esta semana?"));
+        if(n.matches("^(?:cuanto cuesta|cuanto vale|cual es (?:el )?precio de|precio de|tarifas? de) (?:la |las )?(?:marcaciones?|servicios?)(?: tipo [ab])?$"))return respuesta("Tarifas vigentes","Estas son las tarifas de los dos tipos de marcación.",List.of(dato("Tipo A",F.cop(MarcacionCalculos.TARIFA_A)),dato("Tipo B",F.cop(MarcacionCalculos.TARIFA_B))),List.of("¿A cuántas marcaciones equivalen $ 450.000?"),List.of(),false);
         if(c.filtroRest!=null&&c.dominio.equals("recuento")&&n.matches("^(ver lista|ver la lista|mostrar lista|mostrar la lista|muestrame la lista|siguiente pagina|pagina siguiente|anterior pagina|pagina anterior)$")){
             int pagina=tiene(n,"siguiente pagina|pagina siguiente")?c.paginaRest+1:tiene(n,"anterior pagina|pagina anterior")?Math.max(0,c.paginaRest-1):0;
             return recuento(c,c.filtroRest,pagina,true);
@@ -136,7 +140,7 @@ public class AzoeService {
             var t=tiempo(pregunta,hoy,elegida);
             if(t.fecha()!=null){pregunta=c.preguntaRecuento;n=normalizar(pregunta);elegida=t.fecha();}
         }
-        boolean seguimientoRest=c.filtroRest!=null&&c.dominio.equals("recuento")&&(AzoeRecuento.seguimiento(n)||AzoeRecuento.cantidad(n)&&!AzoeRecuento.tema(n))&&!marcacion(n)&&tiene(n,"hoy|ayer|anteayer|semana|mes|ano|dia|tienda|garantia|borrador|entregado|entregadas|finalizado|finalizadas|abandono|abandonadas|taller|devueltas|mis|mias|todos|total");
+        boolean seguimientoRest=c.filtroRest!=null&&c.dominio.equals("recuento")&&(AzoeRecuento.seguimiento(n)||AzoeRecuento.cantidad(n)&&!AzoeRecuento.tema(n))&&!marcacion(n)&&tiene(n,"hoy|ayer|anteayer|semana|mes|ano|dia|tienda|garantia|borrador|entregado|entregadas|finalizado|finalizadas|abandono|abandonadas|taller|devueltas|mis|mias|mios|todos|total|global");
         boolean recuentoNuevo=AzoeRecuento.cantidad(n)&&AzoeRecuento.tema(n)&&!marcacion(n)&&!tiene(n,"cuantos dias|cuantas horas|cuanto tiempo");
         boolean contextoCliente=c.actual!=null&&c.actual.clase().equals("cliente")&&c.dominio.equals("cliente")&&(tiene(n,"tiene|de este cliente|del cliente|sus")||n.equals("muestrame las restauraciones")||n.equals("lista de restauraciones"));
         if((seguimientoRest||recuentoNuevo)&&!contextoCliente){
@@ -185,7 +189,7 @@ public class AzoeService {
                 {c.actual=null;c.opciones=List.of();c.pendiente=null;return texto("Identifica el registro","No pude asociar ese nombre con un registro. Escribe el nombre completo o el SPV.",INICIO);}
             return responderSeleccion(c,c.actual,n);
         }
-        if(c.dominio.equals("marcacion")&&(tiene(n,"y|entonces|ahora|solo|hoy|ayer|semana|mes|dia|diarias")||elegida!=null))return responderMarcacion(c,pregunta,periodo,elegida,hoy);
+        if(c.dominio.equals("marcacion")&&(n.matches("^(?:y|entonces|ahora|solo|tambien)\\b.*")||tiene(n,"hoy|ayer|semana|mes|dia|diarias")||elegida!=null))return responderMarcacion(c,pregunta,periodo,elegida,hoy);
         if(restauracion(n)||cliente(n)){c.tema=restauracion(n)?Tema.RESTAURACIONES:Tema.CLIENTES;return texto("Identifica el registro","Dime el SPV completo o el nombre y apellido del cliente para consultar información.",List.of("Consultar restauración por SPV","Buscar cliente por nombre"));}
         if(marcacion(n))return responderMarcacion(c,pregunta,periodo,elegida,hoy);
         return texto("No pude identificar la consulta","Escribe una pregunta sobre marcaciones, un SPV completo o el nombre de un cliente. No inventaré datos.",INICIO);
@@ -243,7 +247,8 @@ public class AzoeService {
                 if(tiene(n,"cuantas|cuantos|cantidad|total"))return respuesta("Restauraciones de "+detalle.getNombreCliente(),"Tiene "+lista.size()+(lista.size()==1?" restauración vinculada.":" restauraciones vinculadas."),d,List.of("Muéstrame las restauraciones"),List.of(new Enlace("Abrir ficha del cliente","/clientes/"+s.id())),false);
                 return seleccionar(c,lista.stream().map(AzoeService::seleccionRest).toList(),"");
             }
-            return respuesta("Cliente: "+detalle.getNombreCliente(),"Encontré al cliente. ¿Qué deseas saber? Los datos de contacto completos se consultan desde su ficha.",d,List.of("¿Cuántas restauraciones tiene?","Muéstrame las restauraciones","¿Tiene teléfono registrado?"),List.of(new Enlace("Abrir ficha del cliente","/clientes/"+s.id())),false);
+            String mensajeCliente=tiene(n,"telefono|celular")?(detalle.getTelefonos()!=null&&!detalle.getTelefonos().isEmpty()?"Tiene teléfono registrado.":"No tiene teléfono registrado."):tiene(n,"correo|email")?(detalle.getCorreos()!=null&&!detalle.getCorreos().isEmpty()?"Tiene correo registrado.":"No tiene correo registrado."):"Encontré al cliente. ¿Qué deseas saber?";
+            return respuesta("Cliente: "+detalle.getNombreCliente(),mensajeCliente+" Los datos de contacto completos se consultan desde su ficha.",d,List.of("¿Cuántas restauraciones tiene?","Muéstrame las restauraciones","¿Tiene teléfono registrado?"),List.of(new Enlace("Abrir ficha del cliente","/clientes/"+s.id())),false);
         }
         var r=restauraciones.obtenerDetalle(s.id());
         String nombre=r.getCliente()==null?"el cliente":seguro(r.getCliente().getNombre());
@@ -271,7 +276,7 @@ public class AzoeService {
             mensaje="Estos son los últimos cambios de estado registrados de "+seguro(r.getNumeroSpv())+".";
             historial(r).stream().filter(x->!Objects.equals(x.getEstadoAnterior(),x.getEstadoNuevo())).sorted(Comparator.comparing(HistorialResponseDTO::getFecha).reversed()).limit(8).forEach(x->datos.add(dato(fecha(x.getFecha()),seguro(x.getEstadoAnterior())+" → "+seguro(x.getEstadoNuevo()))));
             if(datos.isEmpty())mensaje="No hay cambios de estado registrados.";
-        }else if(tiene(n,"estado|donde esta|como va|situacion|esta en tienda|esta en garantia|esta en taller")){
+        }else if(tiene(n,"estado|donde esta|como va|situacion|esta en tienda|esta en garantia|esta en taller|donde anda|en que va")){
             mensaje=sujeto+" se encuentra en estado "+seguro(r.getEstadoActual())+".";
         }else if(tiene(n,"guia|guias")){
             mensaje=sujeto+" tiene "+(r.getGuias()==null?0:r.getGuias().size())+" guía(s) registrada(s). Puedes consultarlas en el detalle.";
@@ -316,6 +321,12 @@ public class AzoeService {
         var tiempo=tiempo(pregunta,hoy,elegida);
         if(tiempo.fecha()==null&&tiene(n,"ese dia|aquel dia")&&c.fechaMarcacion!=null)tiempo=new AzoeLenguaje.Tiempo(c.fechaMarcacion,null);
         if(tiempo.error()!=null){c.consultaFecha=pregunta;return respuesta("Selecciona una fecha",tiempo.error(),List.of(),List.of(),List.of(),true);}
+        if(mismoDominio&&c.marcacion!=null&&c.marcacion.alcance()==MarcacionIntenciones.Alcance.DIA&&c.marcacion.intencion()==MarcacionIntenciones.Intencion.FALTANTE&&n.matches("^y (?:para el (?:100|110)\\s*%?|solo [ab]|ambos tipos|hoy|ayer|anteayer|manana)$")){
+            LocalDate f=tiempo.fecha()!=null?tiempo.fecha():c.marcacion.referencia();
+            int objetivo=tiene(n,"110")?110:tiene(n,"100")?100:c.marcacion.objetivo();
+            String tipo=tiene(n,"solo a")?"A":tiene(n,"solo b")?"B":tiene(n,"ambos tipos")?null:c.marcacion.tipo();
+            c.fechaMarcacion=f;return metaDia(c,f,hoy,objetivo,tipo);
+        }
         if(tiempo.fecha()==null&&tiene(n,"el dia|un dia|para el dia")&&!tiene(n,"mejor dia|por dia|cada dia|dia registrado")){
             c.consultaFecha=pregunta;return respuesta("Selecciona una fecha","¿Qué día quieres consultar?",List.of(),List.of(),List.of(),true);
         }
@@ -327,7 +338,7 @@ public class AzoeService {
             LocalDate fecha=tiempo.fecha();c.fechaMarcacion=fecha;
             // Para la pregunta concreta de hoy, distingue meta de ese día del ritmo de la semana.
             if(tiene(n,"marcac\\w*|cuantas|cuantos|cuanto")&&tiene(n,"necesit\\w*|debo|deberia|falt\\w*|cumplir|tengo que|requiero")&&!tiene(n,"mes|mensual|semana|semanal")){
-                return metaDia(c,fecha,hoy,tiene(n,"110")?110:tiene(n,"100")?100:c.marcacion!=null&&n.startsWith("y ")?c.marcacion.objetivo():100);
+                return metaDia(c,fecha,hoy,tiene(n,"110")?110:tiene(n,"100")?100:c.marcacion!=null&&n.startsWith("y ")?c.marcacion.objetivo():100,tiene(n,"solo a|tipo a")?"A":tiene(n,"solo b|tipo b")?"B":null);
             }
             consulta=n.replaceAll("\\b(?:hoy|ayer|anteayer|manana|este dia|ese dia|aquel dia|el dia de hoy)\\b","")
                 .replaceAll("\\b\\d{4}-\\d{2}-\\d{2}\\b","")
@@ -364,21 +375,21 @@ public class AzoeService {
         long venta=a*MarcacionCalculos.TARIFA_A+b*MarcacionCalculos.TARIFA_B;
         return respuesta("Conversión de servicios",F.entero(a)+" A y "+F.entero(b)+" B equivalen a "+F.cop(venta)+" con las tarifas vigentes.",List.of(dato("Tipo A",F.cop(a*MarcacionCalculos.TARIFA_A)),dato("Tipo B",F.cop(b*MarcacionCalculos.TARIFA_B)),dato("Total",F.cop(venta))),List.of("¿Cuánto me falta esta semana?"),List.of(),false);
     }
-    private Respuesta metaDia(Conversacion c,LocalDate dia,LocalDate hoy,int objetivo){
+    private Respuesta metaDia(Conversacion c,LocalDate dia,LocalDate hoy,int objetivo,String tipo){
         var resumen=datosMarcacion.resumen(MarcacionCalculos.periodo(dia));
         var semana=resumen.semanas().stream().filter(s->s.inicio().equals(MarcacionCalculos.inicioSemana(dia))).findFirst().orElseThrow();
         var d=semana.dias().stream().filter(x->x.fecha().equals(dia)).findFirst().orElseThrow();
-        c.marcacion=new Contexto(MarcacionIntenciones.Intencion.FALTANTE,MarcacionIntenciones.Alcance.DIA,dia,objetivo,null);
+        c.marcacion=new Contexto(MarcacionIntenciones.Intencion.FALTANTE,MarcacionIntenciones.Alcance.DIA,dia,objetivo,null,tipo);
         if(semana.presupuesto()==null)return texto("Presupuesto pendiente","No hay presupuesto para la semana del "+fecha(dia)+". Registra el presupuesto semanal primero.",List.of("¿Cuál es mi presupuesto semanal?"));
         int pos=(int)java.time.temporal.ChronoUnit.DAYS.between(semana.inicio(),dia);
         BigDecimal meta=MarcacionReporte.cuota(semana.presupuesto(),pos,pos);
         if(objetivo==110)meta=meta.multiply(new BigDecimal("1.10")).setScale(0,RoundingMode.CEILING);
         long venta=d.venta()==null?0:d.venta();BigDecimal falta=meta.subtract(BigDecimal.valueOf(venta)).max(BigDecimal.ZERO);
         long a=falta.divide(BigDecimal.valueOf(MarcacionCalculos.TARIFA_A),0,RoundingMode.CEILING).longValueExact(),b=falta.divide(BigDecimal.valueOf(MarcacionCalculos.TARIFA_B),0,RoundingMode.CEILING).longValueExact();
-        var datos=new ArrayList<Dato>();datos.add(dato("Meta del día ("+objetivo+"%)",F.cop(meta)));datos.add(dato("Venta registrada",d.venta()==null?"Sin registro":F.cop(venta)));datos.add(dato("Faltante del día",F.cop(falta)));datos.add(dato("Solo A",F.entero(a)+" servicios"));datos.add(dato("Solo B",F.entero(b)+" servicios"));
+        var datos=new ArrayList<Dato>();datos.add(dato("Meta del día ("+objetivo+"%)",F.cop(meta)));datos.add(dato("Venta registrada",d.venta()==null?"Sin registro":F.cop(venta)));datos.add(dato("Faltante del día",F.cop(falta)));if(!"B".equals(tipo))datos.add(dato("Solo A",F.entero(a)+" servicios"));if(!"A".equals(tipo))datos.add(dato("Solo B",F.entero(b)+" servicios"));
         var informe=MarcacionAnalitica.calcular(resumen,hoy);
         informe.semanas().stream().filter(s->s.inicio().equals(semana.inicio())).findFirst().filter(s->s.objetivo()!=null).ifPresent(s->{datos.add(dato("Faltante de la semana al 100%",F.cop(s.objetivo().faltante())));datos.add(dato("Ritmo semanal por día disponible",F.cop(s.objetivo().requeridoDiario())));});
-        String mensaje="Para el "+fecha(dia)+", "+(falta.signum()==0?"la meta monetaria del día está cubierta.":"te faltan "+F.cop(falta)+": "+a+" marcaciones A o "+b+" B. Las alternativas no se suman.");
+        String mensaje="Para el "+fecha(dia)+", "+(falta.signum()==0?"la meta monetaria del día está cubierta.":"te faltan "+F.cop(falta)+": "+("A".equals(tipo)?a+" marcaciones A.":"B".equals(tipo)?b+" marcaciones B.":a+" marcaciones A o "+b+" B. Las alternativas no se suman."));
         if(d.venta()==null)mensaje+=" No hay venta registrada para ese día; el faltante se calcula únicamente con la información disponible.";
         if(dia.isBefore(hoy))mensaje+=" Es un día pasado; no es una recomendación de trabajo pendiente.";
         return respuesta("Meta diaria",mensaje,datos,List.of("¿Y para el 110%?","¿Cuánto me falta esta semana?","¿Cómo voy este mes?"),List.of(new Enlace("Abrir Marcaciones","/marcaciones")),false);

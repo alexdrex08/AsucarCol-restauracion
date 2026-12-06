@@ -169,4 +169,17 @@ class AzoeServiceTest {
         assertFalse(preguntar("Gracias").pedirFecha());
         verifyNoInteractions(restauraciones,clientes,datos,marcaciones);
     }
+
+    @Test void comprensionContextualRevisionDos(){
+        assertEquals("y solo mis restauraciones",AzoeComprension.reformular("¿Y solo las mías?","recuento"));
+        assertEquals("quien registro",AzoeComprension.reformular("¿Quién la hizo?","restauracion"));
+        assertEquals("y solo b",AzoeComprension.reformular("Solo las de tipo B","marcacion"));
+        assertEquals("y para el 110%",AzoeComprension.reformular("¿Y para el 110%?","marcacion"));
+        assertEquals("539400002808",AzoeComprension.reformular("539400002808","restauracion"));
+        assertEquals("Elimina la restauración",AzoeComprension.reformular("Elimina la restauración","restauracion"));
+        assertTrue(preguntar("¿Qué sabes hacer?").mensaje().contains("No soy IA"));
+        assertTrue(preguntar("¿Qué significa el 110%?").mensaje().contains("10% adicional"));
+        assertEquals("Tarifas vigentes",preguntar("¿Cuánto cuesta la marcación tipo A?").titulo());
+        verifyNoInteractions(restauraciones,clientes,datos,marcaciones);
+    }
 }

@@ -13,8 +13,8 @@ public final class AzoeRecuento {
     public record Fila(Long id,String spv,String cliente,LocalDateTime fecha){}
     public record Pagina(long total,boolean siguiente,List<Fila> filas){}
     public record Interpretacion(Filtro filtro,String error,boolean pedirFecha){}
-    public static boolean personal(String n){return tiene(n,"he subido|he registrado|he creado|he hecho|he ingresado|he cargado|he realizado|subi|registre|cree|hice|ingrese|cargue|realice|mis|mias|mios|por mi|yo");}
-    public static boolean cantidad(String n){return tiene(n,"cuantas|cuantos|cantidad|total|numero de|cuanto hay|lista|listar|listado|muestrame|mostrar");}
+    public static boolean personal(String n){return tiene(n,"he subido|he registrado|he creado|he hecho|he ingresado|he cargado|he realizado|que hice yo|que registre yo|he tramitado|tramite|subi|registre|cree|hice|ingrese|cargue|realice|mis|mias|mios|por mi|yo");}
+    public static boolean cantidad(String n){return tiene(n,"cuantas|cuantos|cantidad|total|numero de|cuanto hay|cuantas hay|lista|listar|listado|muestrame|mostrar");}
     public static boolean lista(String n){return tiene(n,"lista|listar|listado|muestrame|mostrar");}
     public static boolean tema(String n){return tiene(n,"restauraci\\w*|subido|registrado|creado|borrador|garantia|tienda|taller|entregado|entregadas|entregados|finalizado|finalizadas|abandono|abandonadas|estado|devueltas|devuelto");}
     public static boolean seguimiento(String n){return n.matches("^(y|entonces|ahora|tambien|solo)\\b.*");}

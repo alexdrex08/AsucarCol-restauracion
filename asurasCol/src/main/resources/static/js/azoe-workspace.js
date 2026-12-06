@@ -24,6 +24,9 @@
    let n=normalize(question);
    n=n.replace(/^(minimizala|minimizalas|minizala|minizalas|minimizalo|minimizalos|cierrala|cierralas|cierralo|cierralos|restaurala|restauralas|restauralo|restauralos|maximizala|maximizalas|centrala)(?=\s|$)/,v=>v.startsWith('min')?'minimiza '+(v.endsWith('s')?'todas las ventanas':'la ventana'):v.startsWith('cierr')?'cierra '+(v.endsWith('s')?'todas las ventanas':'la ventana'):v.startsWith('rest')?'restaura '+(v.endsWith('s')?'todas las ventanas':'la ventana'):v.startsWith('max')?'maximiza la ventana':'centra la ventana');
    n=n.replace(/^(?:(?:hola|gracias|perfecto|listo|por favor|azoe) )+/,'').replace(/^(?:(?:puedes|podrias|quiero que|necesito que|me puedes|me podrias|quiero|necesito) )/,'');
+   n=n.replace(/^(?:me ayudas a|ayudame a|podrias por favor|puedes por favor) /,'').replace(/^(?:por favor )/,'');
+   n=n.replace(/^(?:manda|envia|lleva|llevar|enviala|mandala) (.*?) (?:al|a el) (?:dock|doc)$/,'minimiza ventana $1').replace(/^(?:saca|recupera|trae) (.*?) (?:del|de el) (?:dock|doc)$/,'restaura ventana $1');
+   n=n.replace(/^(?:abre de nuevo|vuelve a abrir) /,'abre ').replace(/^(?:haz mas grande|haz grande) /,'maximiza ');
    const scope=/\b(?:ventanas?|workspace|dock|doc|apartados?|paneles?)\b/.test(n);
    if(/^(?:que ventanas (?:hay|tengo)(?: (?:abiertas|minimizadas))?|que ventanas estan (?:abiertas|minimizadas)|cuantas ventanas(?: tengo| hay)?(?: (?:abiertas|minimizadas))?|lista de ventanas|listar ventanas|ver ventanas|muestrame (?:las |mis )?ventanas|estado (?:del |de )?workspace|que hay en (?:el )?(?:dock|doc)|que apartados (?:puedo|hay)|ventanas disponibles|ayuda (?:de |con )?workspace)$/.test(n))return {action:'list',target:'',all:false};
    if(/\b(?:sesion|cuenta|aplicacion|navegador|pestana del navegador|azoe|modal|registro de cliente)\b/.test(n.replace(/^azoe /,''))&&!scope)return null;
@@ -57,9 +60,10 @@
      if(cancel){pending=null;context=false;last=null;return reply('De acuerdo. Las ventanas conservan su estado; aquí estaré si necesitas organizar tu espacio.');}
      return reply(variant++%2?'¡Con gusto! Podemos seguir organizando tu espacio de trabajo.':'Fue un gusto ayudarte con Workspace. Aquí estaré si necesitas otra ventana.',pending?.items||[]);
    }
+   if(pending&&pending.items.length===1&&/^(?:si|si por favor|esa|ese|correcto|adelante|esa misma)$/.test(n)){const {action,items}=pending;pending=null;return run(action,items[0],ws);}
    if(pending){
-     const ordinal={primera:1,primero:1,segunda:2,segundo:2,tercera:3,tercero:3,cuarta:4,cuarto:4,quinta:5,quinto:5};
-     const selected=n.match(/^(?:elegir ventana |opcion |la |el )?([1-9]|primera|primero|segunda|segundo|tercera|tercero|cuarta|cuarto|quinta|quinto)$/);
+     const ordinal={primera:1,primero:1,segunda:2,segundo:2,tercera:3,tercero:3,cuarta:4,cuarto:4,quinta:5,quinto:5,sexta:6,sexto:6,septima:7,septimo:7,octava:8,octavo:8,novena:9,noveno:9};
+     const selected=n.match(/^(?:elegir ventana |opcion |la |el )?([1-9]|primera|primero|segunda|segundo|tercera|tercero|cuarta|cuarto|quinta|quinto|sexta|sexto|septima|septimo|octava|octavo|novena|noveno)$/);
      if(selected){const i=ordinal[selected[1]]||Number(selected[1]),item=pending.items[i-1];if(!item)return reply('Selecciona una de las opciones disponibles.',pending.items);const action=pending.action;pending=null;return run(action,item,ws);}
      const byName=matches(n,pending.items);
      if(byName.length===1&&byName[0].exact){const action=pending.action;pending=null;return run(action,byName[0].item,ws);}
