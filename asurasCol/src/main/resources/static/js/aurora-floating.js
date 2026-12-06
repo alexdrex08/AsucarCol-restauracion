@@ -1,0 +1,55 @@
+/* Shared geometry for Azoe and future floating surfaces. No user data. */
+(() => {
+ 'use strict';
+ function calculate(v,navBottom,buttonHeight,gap=12){
+   const top=v.top+gap,bottom=v.top+v.height-gap;
+   const bound=Math.max(top,Math.min(bottom,navBottom+gap));
+   const normalBottom=bottom-buttonHeight-gap;
+   const available=normalBottom-bound;
+   // On short viewports prioritize the entire chat, not the launcher or navigation.
+   const compact=available<300;
+   const end=compact?bottom:normalBottom;
+   const start=compact?(end-bound>=240?bound:top):bound;
+   const height=Math.max(0,Math.min(660,end-start));
+   return {top:end-height,bottom:end,height,compact,launcherBottom:bottom};
+ }
+ function mount(root){
+   const panel=root.querySelector('#azoe-panel'),launcher=root.querySelector('#azoe-launch');
+   if(!panel||!launcher)return;
+   const nav=document.querySelector('.asuras-glass-nav');
+   // Portal the existing nodes, preserving handlers, forms and the session.
+   document.body.append(root);
+   root.classList.add('ag-floating-ready');
+   let raf=0,buttonHeight=48;
+   const update=()=>{
+     raf=0;
+     const vv=window.visualViewport;
+     const v={top:vv?.offsetTop||0,left:vv?.offsetLeft||0,width:vv?.width||document.documentElement.clientWidth,height:vv?.height||window.innerHeight};
+     const rect=nav?.getBoundingClientRect();
+     const navBottom=rect&&rect.bottom>v.top&&rect.top<v.top+v.height?rect.bottom:v.top-12;
+     if(launcher.offsetHeight>0)buttonHeight=launcher.offsetHeight;
+     const gap=v.width<576?8:12;
+     const g=calculate(v,navBottom,buttonHeight,gap);
+     const width=Math.max(0,Math.min(420,v.width-gap*2));
+     const right=Math.max(0,document.documentElement.clientWidth-v.left-v.width)+gap;
+     for(const [name,value] of Object.entries({top:g.top,height:g.height,right,width,'launch-bottom':Math.max(0,window.innerHeight-g.launcherBottom)})){
+       root.style.setProperty('--ag-float-'+name,value+'px');
+     }
+     root.classList.toggle('ag-floating-compact',g.compact);
+     window.AuroraScrollEdges?.refresh(panel.querySelector('.azoe-scroll-frame'));
+     window.AuroraScrollEdges?.refresh(panel.querySelector('.azoe-suggestion-frame'));
+   };
+   const refresh=()=>{if(!raf)raf=requestAnimationFrame(update);};
+   if(typeof ResizeObserver==='function'){
+     const ro=new ResizeObserver(refresh);if(nav)ro.observe(nav);ro.observe(launcher);
+   }
+   new MutationObserver(refresh).observe(panel,{attributes:true,attributeFilter:['hidden']});
+   window.addEventListener('resize',refresh,{passive:true});window.addEventListener('scroll',refresh,{passive:true});
+   window.visualViewport?.addEventListener('resize',refresh,{passive:true});
+   window.visualViewport?.addEventListener('scroll',refresh,{passive:true});
+   nav?.addEventListener('shown.bs.collapse',refresh);nav?.addEventListener('hidden.bs.collapse',refresh);
+   update();
+ }
+ window.AuroraFloating=Object.freeze({calculate,mount});
+ const root=document.getElementById('azoe-root');if(root)mount(root);
+})();

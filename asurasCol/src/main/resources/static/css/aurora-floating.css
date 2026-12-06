@@ -1,0 +1,17 @@
+
+/* The portal is outside the navbar stacking context. Preserve Bootstrap modal priority. */
+body>#azoe-root.ag-floating-ready{position:static;transform:none;isolation:auto;}
+#azoe-root.ag-floating-ready .azoe-launch{z-index:1046;right:max(var(--ag-float-right,12px),env(safe-area-inset-right));bottom:max(var(--ag-float-launch-bottom,12px),env(safe-area-inset-bottom));}
+#azoe-root.ag-floating-ready .azoe-panel{z-index:1047;top:var(--ag-float-top,90px);bottom:auto;right:var(--ag-float-right,12px);width:var(--ag-float-width,420px);height:var(--ag-float-height,500px);max-width:calc(100vw - 16px);max-height:100dvh;}
+#azoe-root.ag-floating-ready .azoe-head,#azoe-root.ag-floating-ready .azoe-form{flex:0 0 auto;}
+#azoe-root.ag-floating-ready .azoe-head .flex-grow-1{min-width:0;}
+#azoe-root.ag-floating-ready .azoe-scroll-frame{flex:1 1 0;overflow:hidden;}
+#azoe-root.ag-floating-ready.ag-floating-compact:has(.azoe-panel:not([hidden])) .azoe-launch{visibility:hidden;}
+#azoe-root.ag-floating-ready.ag-floating-compact .azoe-panel{overflow-y:auto;}
+#azoe-root.ag-floating-ready.ag-floating-compact .azoe-scroll-frame{min-height:45px;}
+#azoe-root.ag-floating-ready.ag-floating-compact .azoe-head{padding:.45rem .65rem;}
+#azoe-root.ag-floating-ready.ag-floating-compact .azoe-form{padding:.35rem .65rem;}
+#azoe-root.ag-floating-ready.ag-floating-compact .azoe-note{display:none;}
+#azoe-root.ag-floating-ready .azoe-head{background:var(--glass-strong);border-radius:inherit inherit 0 0;}
+/* On short screens, keep controls reachable even if all chrome exceeds available height. */
+@media(max-height:420px){#azoe-root.ag-floating-ready .azoe-panel{overflow-y:auto;}#azoe-root.ag-floating-ready .azoe-scroll-frame{min-height:45px;}}
