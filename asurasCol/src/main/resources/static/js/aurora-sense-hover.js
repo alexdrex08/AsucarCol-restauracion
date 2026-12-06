@@ -43,7 +43,7 @@
      filterMap=create('feDisplacementMap',{in:'SourceGraphic',in2:'map',scale:2+10*(window.AuroraCristalSense?.actual()??50)/100,xChannelSelector:'R',yChannelSelector:'G'});
      filter.append(map,filterMap);defs.append(filter);svgRoot.append(defs);document.body.append(svgRoot);
      const small=active.matches('.btn,.azoe-icon,.azoe-chip,.azoe-choice');
-     active.style.setProperty('--ag-sense-filter','url(#'+id+') blur(var(--ag-sense-'+(small?'button-blur':'blur')+')) saturate(125%)');
+     active.style.setProperty('--ag-sense-filter','url(#'+id+') blur(var(--ag-sense-'+(small?'button-blur':'blur')+')) saturate(var(--ag-sense-saturation,125%))');
      active.classList.add('ag-sense-refraction');
    }catch(e){clearFilter();}
  }

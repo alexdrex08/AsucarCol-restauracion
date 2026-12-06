@@ -12,3 +12,6 @@ Ejecutadas 81 comprobaciones de parser/gestor simulado y geometría pura. Sintax
 Evaluar shell persistente con fragmentos Thymeleaf, rutas e historial, gestión de scripts, CSRF, cambios sin guardar y comparación frente a Angular. Esta versión reinicia ventanas al navegar o recargar. Sin fusión a main.
 
 Pruebas reproducibles: desde raíz del repositorio, `node tests/aurora-workspace.test.cjs` (Node opcional, sin paquetes; no es dependencia de Asuras). Restaurar tamaño maximizado y conteos explícitos añadidos. La versión visible de sistema sigue 3.1-beta hasta Sprint 4.
+
+## Parche Cristal Sense
+Curva solicitada por usuario para ambos temas: 0.91 - 0.47*t (91% a 44% nominal). Tarjetas, navegación, dropdowns, dock, ventanas, controles y botones semánticos usan la misma curva con límites conservadores de contraste. Blur tarjetas 30→1px, navegación 34→2px, botones 16→1px, saturación 110→135%. Refracción existente 2→12. No cambia Progressive Blur (indicación de scroll) ni preferencias guardadas. Contraste nominal validado: 7272 combinaciones, mínimo 4.70:1. Valores efectivos de superficie al máximo: claro 66%, oscuro 71%. El 44% es un objetivo, no garantía para todos los fondos; safeAlpha mantiene la lectura. Verificación de estilos computados, render y Maven pendiente. No se cambian permisos, datos, versiones ni dependencias.

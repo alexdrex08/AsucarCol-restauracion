@@ -60,7 +60,7 @@
          texture.setAttribute('href',canvas.toDataURL('image/png'));
          filter.append(texture,svg('feDisplacementMap',{in:'SourceGraphic',in2:'field',scale:2+10*(window.AuroraCristalSense?.actual()??50)/100,xChannelSelector:'R',yChannelSelector:'G'}));
          defs.append(filter);defsRoot.append(defs);document.body.append(defsRoot);
-         el.style.setProperty('backdrop-filter','url(#'+id+') blur(var(--ag-sense-button-blur,5px)) saturate(125%)');
+         el.style.setProperty('backdrop-filter','url(#'+id+') blur(var(--ag-sense-button-blur,5px)) saturate(var(--ag-sense-saturation,125%))');
          el.classList.add('ag-lens-refracted');key=size;
        }catch(e){clear();}
      });
