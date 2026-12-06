@@ -24,6 +24,7 @@
    if(instances.has(el))return instances.get(el);
    let raf=0,dead=false,defsRoot=null,key='',lastPointer=null;
    const id='ag-lens-'+(++sequence);
+   const senseUpdate=()=>{const map=defsRoot?.querySelector('feDisplacementMap');if(map)map.setAttribute('scale',String(2+10*(window.AuroraCristalSense?.actual()??50)/100));};
    const clear=()=>{defsRoot?.remove();defsRoot=null;el.style.removeProperty('backdrop-filter');el.style.removeProperty('-webkit-backdrop-filter');el.classList.remove('ag-lens-refracted');key='';};
    const refresh=()=>{
      if(dead||raf)return;
@@ -57,9 +58,9 @@
          const defs=svg('defs'),filter=svg('filter',{id,x:0,y:0,width:w,height:h,filterUnits:'userSpaceOnUse',primitiveUnits:'userSpaceOnUse','color-interpolation-filters':'sRGB'});
          const texture=svg('feImage',{x:0,y:0,width:w,height:h,preserveAspectRatio:'none',result:'field'});
          texture.setAttribute('href',canvas.toDataURL('image/png'));
-         filter.append(texture,svg('feDisplacementMap',{in:'SourceGraphic',in2:'field',scale:7,xChannelSelector:'R',yChannelSelector:'G'}));
+         filter.append(texture,svg('feDisplacementMap',{in:'SourceGraphic',in2:'field',scale:2+10*(window.AuroraCristalSense?.actual()??50)/100,xChannelSelector:'R',yChannelSelector:'G'}));
          defs.append(filter);defsRoot.append(defs);document.body.append(defsRoot);
-         el.style.setProperty('backdrop-filter','url(#'+id+') blur(5px) saturate(125%)');
+         el.style.setProperty('backdrop-filter','url(#'+id+') blur(var(--ag-sense-button-blur,5px)) saturate(125%)');
          el.classList.add('ag-lens-refracted');key=size;
        }catch(e){clear();}
      });
@@ -70,10 +71,10 @@
    const preferences=()=>{reset();refresh();};
    queries.forEach(q=>q.addEventListener?.('change',preferences));
    const ro=typeof ResizeObserver==='function'?new ResizeObserver(refresh):null;ro?.observe(el);
-   el.classList.add('ag-lens');
+   el.classList.add('ag-lens');document.addEventListener('aurora:sense-change',senseUpdate);
    el.addEventListener('pointermove',move,{passive:true});el.addEventListener('pointerleave',reset);
    refresh();
-   const api={refresh,destroy(){dead=true;if(raf)cancelAnimationFrame(raf);ro?.disconnect();queries.forEach(q=>q.removeEventListener?.('change',preferences));el.removeEventListener('pointermove',move);el.removeEventListener('pointerleave',reset);reset();clear();el.classList.remove('ag-lens');instances.delete(el);}};
+   const api={refresh,destroy(){dead=true;document.removeEventListener('aurora:sense-change',senseUpdate);if(raf)cancelAnimationFrame(raf);ro?.disconnect();queries.forEach(q=>q.removeEventListener?.('change',preferences));el.removeEventListener('pointermove',move);el.removeEventListener('pointerleave',reset);reset();clear();el.classList.remove('ag-lens');instances.delete(el);}};
    instances.set(el,api);return api;
  }
  function scan(root=document){root.querySelectorAll('[data-ag-lens],#azoe-launch,#asuras-theme-toggle').forEach(mount);}

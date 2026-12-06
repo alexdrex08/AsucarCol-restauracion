@@ -13,7 +13,7 @@
    const light=lum(fg)>.4,extreme=light?[255,255,255]:[0,0,0];
    // If foreground is light the brightest backdrop is worst; inverse for dark.
    for(let a=Math.ceil(wanted*100)/100;a<=1.001;a+=.01){
-     const v=Math.min(1,a);if(ratio(composite(bg,v,extreme),fg)>=4.6)return Math.min(1,Math.round(v*100)/100);
+     const v=Math.min(1,a);if(ratio(composite(bg,v,extreme),fg)>=4.7)return Math.min(1,Math.round(v*100)/100);
    }
    return 1;
  }
@@ -24,7 +24,7 @@
  const rgba=(h,a)=>'rgba('+rgb(h).join(',')+','+a+')';
  function material(n,dark){
    const value=normalize(n),t=value/100,p=palettes[dark?'dark':'light'];
-   const desired=dark?.97-.15*t:.97-.23*t;
+   const desired=dark?.98-.12*t:.97-.23*t;
    const a=Math.max(safeAlpha(rgb(p.surface),rgb(p.text),desired),safeAlpha(rgb(p.surface),rgb(p.muted),desired));
    const chrome=Math.max(a,.98-.13*t);
    const roles={};for(const [k,[bg,fg,hover]] of Object.entries(p.roles)){
