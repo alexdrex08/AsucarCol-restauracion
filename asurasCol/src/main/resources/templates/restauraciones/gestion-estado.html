@@ -10,7 +10,7 @@
         <div id="page-content-wrapper">
             <main class="container-fluid p-4 my-5">
 
-                <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="d-flex flex-wrap gap-3 justify-content-between align-items-center mb-4">
                     <div>
                         <h2 class="fw-bold mb-0">
                             <i class="fa-solid fa-arrows-rotate text-warning me-2"></i>
@@ -18,9 +18,14 @@
                         </h2>
                         <p class="text-muted small mb-0" th:text="${restauracion.numeroSpv}"></p>
                     </div>
-                    <a th:href="@{'/restauraciones/' + ${restauracion.id}}" class="btn btn-outline-secondary btn-sm">
-                        <i class="fa-solid fa-arrow-left me-1"></i> Volver al detalle
-                    </a>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a th:href="@{/restauraciones}" class="btn btn-outline-primary btn-sm">
+                            <i class="fa-solid fa-list me-1" aria-hidden="true"></i> Ir a la lista
+                        </a>
+                        <a th:href="@{'/restauraciones/' + ${restauracion.id}}" class="btn btn-outline-secondary btn-sm">
+                            <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Volver al detalle
+                        </a>
+                    </div>
                 </div>
 
                 <div id="alertaAjax" class="alert d-none py-2 mb-3"></div>

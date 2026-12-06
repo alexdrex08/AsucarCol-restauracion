@@ -27,11 +27,13 @@
                     th:classappend="${vistaActiva == 'restauraciones-nueva'} ? 'active' : ''">
                     <i class="fa-solid fa-plus me-2"></i> Crear Restauración
                 </a>
-                <a href="#" class="list-group-item list-group-item-action bg-dark text-white p-4 border-0 text-muted"
-                    onclick="return false;">
-                    <i class="fa-solid fa-hourglass-half me-2"></i> Próximamente
-                </a>
             </div>
+
+            <!-- MARCACIONES -->
+            <a th:href="@{/marcaciones}" class="list-group-item list-group-item-action bg-dark text-white p-4"
+                th:classappend="${vistaActiva == 'marcaciones'} ? 'active-dad' : ''">
+                <i class="fa-solid fa-fingerprint me-2" aria-hidden="true"></i> Marcaciones
+            </a>
 
             <!-- CLIENTES (ahora fuera de POS) -->
             <a th:href="@{/clientes}" class="list-group-item list-group-item-action bg-dark text-white p-4"

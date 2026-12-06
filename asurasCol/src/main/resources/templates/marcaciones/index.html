@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(titulo='Marcaciones - Asuras Col')}"></head>
+<body class="toggled">
+<header th:replace="~{fragments/header :: header}"></header>
+<div class="d-flex" id="wrapper">
+<div th:replace="~{fragments/sidebar :: menu}"></div>
+<div id="page-content-wrapper">
+<main class="container-fluid p-4 my-5">
+    <h1 class="h2 fw-bold">Marcaciones</h1>
+    <p class="text-muted">Periodo comercial · domingo a sábado <span th:if="${tienda}" th:text="' · Tienda ' + ${tienda}"></span></p>
+    <form method="get" th:action="@{/marcaciones}" class="d-flex gap-2 flex-wrap align-items-end mb-4">
+        <div><label for="periodo" class="form-label">Mes comercial</label>
+        <input id="periodo" name="periodo" type="month" min="2000-01" max="2100-12" th:value="${periodo}" required class="form-control"></div>
+        <button class="btn btn-primary" type="submit">Consultar</button>
+    </form>
+    <p th:if="${error}" th:text="${error}" class="alert alert-danger" role="alert"></p>
+    <p th:if="${mensaje}" th:text="${mensaje}" class="alert alert-success" role="status"></p>
+    <div th:if="${resumen != null}">
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-4"><div class="card p-3"><span>Presupuesto registrado (COP)</span>
+                <strong class="fs-4" th:text="${#numbers.formatInteger(resumen.presupuesto,1,'POINT')}"></strong>
+                <small th:unless="${resumen.completo}">Faltan presupuestos semanales</small></div></div>
+            <div class="col-12 col-md-4"><div class="card p-3"><span>Venta (COP)</span>
+                <strong class="fs-4" th:text="${#numbers.formatInteger(resumen.venta,1,'POINT')}"></strong>
+                <small th:text="${resumen.unidades} + ' marcaciones A y B'"></small></div></div>
+            <div class="col-12 col-md-4"><div class="card p-3"><span>Cumplimiento mensual</span>
+                <strong class="fs-4" th:text="${resumen.cumplimiento == null ? '—' : resumen.cumplimiento + '%'}"></strong>
+                <small th:if="${resumen.faltanteA != null}" th:text="${resumen.faltanteA} + ' faltantes equivalentes A'"></small></div></div>
+        </div>
+        <section class="card p-3 mb-4">
+            <h2 class="h5">Registro diario</h2>
+            <p class="small text-muted">Registra el total del día. Guardar de nuevo la misma fecha reemplaza sus cantidades; no las suma.</p>
+            <form method="post" th:action="@{/marcaciones/dia}" class="row g-3 align-items-end">
+                <div class="col-md-4"><label for="fecha" class="form-label">Fecha</label>
+                    <input id="fecha" name="fecha" type="date" th:value="${hoy}" th:max="${hoy}" required class="form-control"></div>
+                <div class="col-md-3"><label for="cantidadA" class="form-label">Tipo A · $15.000</label>
+                    <input id="cantidadA" name="cantidadA" type="number" min="0" max="1000000" required class="form-control"></div>
+                <div class="col-md-3"><label for="cantidadB" class="form-label">Tipo B · $27.000</label>
+                    <input id="cantidadB" name="cantidadB" type="number" min="0" max="1000000" required class="form-control"></div>
+                <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Guardar día</button></div>
+            </form>
+        </section>
+        <section class="card p-3 mb-4">
+            <h2 class="h5">Presupuestos semanales</h2>
+            <p class="small text-muted">Introduce solamente el presupuesto de cada semana. El resto se calcula automáticamente. Un presupuesto sin registrar no equivale a cero.</p>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <caption class="visually-hidden">Presupuesto y cumplimiento por semana</caption>
+                    <thead><tr><th scope="col">Semana</th><th scope="col">Presupuesto COP</th><th scope="col">Meta diaria COP</th><th scope="col">Meta equivalente A</th><th scope="col">Venta COP</th><th scope="col">Diferencia COP</th><th scope="col">Cumplimiento</th></tr></thead>
+                    <tbody><tr th:each="s : ${resumen.semanas}">
+                        <th scope="row" th:text="${s.inicio} + ' a ' + ${s.fin}"></th>
+                        <td>
+                            <form th:if="${esAdmin}" method="post" th:action="@{/marcaciones/presupuesto}" class="d-flex gap-2">
+                                <input type="hidden" name="inicio" th:value="${s.inicio}">
+                                <input type="number" name="valor" min="0" max="1000000000000" step="1" required th:value="${s.presupuesto}" th:aria-label="'Presupuesto de semana ' + ${s.inicio}" class="form-control" style="min-width:125px">
+                                <button class="btn btn-outline-primary btn-sm" type="submit">Guardar</button>
+                            </form>
+                            <span th:unless="${esAdmin}" th:text="${s.presupuesto == null ? 'Pendiente' : s.presupuesto}"></span>
+                        </td>
+                        <td th:text="${s.metaDiaria == null ? '—' : s.metaDiaria}"></td>
+                        <td th:text="${s.metaUnidades == null ? '—' : s.metaUnidades}"></td>
+                        <td th:text="${s.venta}"></td><td th:text="${s.diferencia == null ? '—' : s.diferencia}"></td>
+                        <td th:text="${s.cumplimiento == null ? '—' : s.cumplimiento + '%'}"></td>
+                    </tr></tbody>
+                </table>
+            </div>
+        </section>
+        <section class="card p-3 mb-4">
+            <h2 class="h5">Historial del periodo</h2>
+            <p class="small text-muted">Selecciona una semana para ver los registros. «—» indica que no se ha registrado el dato.</p>
+            <details th:each="s : ${resumen.semanas}" class="mb-3">
+                <summary class="fw-semibold" th:text="${s.inicio} + ' a ' + ${s.fin}"></summary>
+                <div class="table-responsive mt-2">
+                <table class="table table-sm align-middle"><caption class="visually-hidden">Detalle diario de marcaciones</caption>
+                <thead><tr><th scope="col">Fecha</th><th scope="col">A</th><th scope="col">B</th><th scope="col">Venta COP</th><th scope="col">Meta COP</th><th scope="col">Cumplimiento</th></tr></thead>
+                <tbody><tr th:each="d : ${s.dias}">
+                    <th scope="row" th:text="${d.fecha}"></th>
+                    <td th:text="${d.a == null ? '—' : d.a}"></td><td th:text="${d.b == null ? '—' : d.b}"></td>
+                    <td th:text="${d.venta == null ? '—' : d.venta}"></td><td th:text="${d.meta == null ? '—' : d.meta}"></td>
+                    <td th:text="${d.cumplimiento == null ? '—' : d.cumplimiento + '%'}"></td>
+                </tr></tbody></table></div>
+            </details>
+        </section>
+        <section class="card p-3 mb-4">
+            <h2 class="h5">Asesores</h2>
+            <p class="small text-muted">Registro independiente de marcaciones y facturas por código interno. No se suma otra vez a la venta diaria.</p>
+            <form method="post" th:action="@{/marcaciones/asesor}" class="row g-3 align-items-end mb-3">
+                <div class="col-md"><label for="fechaAsesor" class="form-label">Fecha</label><input id="fechaAsesor" name="fecha" type="date" th:value="${hoy}" th:max="${hoy}" required class="form-control"></div>
+                <div class="col-md"><label for="codigo" class="form-label">Código de asesor</label><input id="codigo" name="codigo" maxlength="30" pattern="[A-Za-z0-9_\-]+" required class="form-control"></div>
+                <div class="col-md"><label for="marcaciones" class="form-label">Marcaciones</label><input id="marcaciones" name="marcaciones" type="number" min="0" max="1000000" required class="form-control"></div>
+                <div class="col-md"><label for="facturas" class="form-label">Facturas</label><input id="facturas" name="facturas" type="number" min="0" max="1000000" required class="form-control"></div>
+                <div class="col-md"><button class="btn btn-primary w-100" type="submit">Guardar asesor</button></div>
+            </form>
+            <div class="table-responsive"><table class="table"><caption>Acumulado del periodo por asesor</caption>
+                <thead><tr><th scope="col">Código</th><th scope="col">Marcaciones</th><th scope="col">Facturas</th><th scope="col">Marcaciones / facturas</th></tr></thead>
+                <tbody><tr th:each="a : ${resumen.asesores}"><th scope="row" th:text="${a.codigo}"></th><td th:text="${a.marcaciones}"></td><td th:text="${a.facturas}"></td><td th:text="${a.relacion == null ? '—' : a.relacion + '%'}"></td></tr>
+                <tr th:if="${resumen.asesores.isEmpty()}"><td colspan="4">Aún no hay registros de asesores.</td></tr></tbody>
+            </table></div>
+        </section>
+    </div>
+</main>
+</div></div>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body></html>
