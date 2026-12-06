@@ -20,8 +20,9 @@ public class AzoeController {
     private AzoeService.Conversacion conversacion(HttpSession session,Authentication auth){
         synchronized(session){
             Object c=session.getAttribute(KEY);
-            if(c instanceof AzoeService.Conversacion actual && auth.getName().equals(session.getAttribute(KEY+".owner")))return actual;
-            var nueva=new AzoeService.Conversacion();session.setAttribute(KEY,nueva);session.setAttribute(KEY+".owner",auth.getName());return nueva;
+            if(!(auth.getPrincipal() instanceof com.sena.meciccolombia.mediccolombia.security.MyUserDetails usuario))throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+            if(c instanceof AzoeService.Conversacion actual && auth.getName().equals(session.getAttribute(KEY+".owner"))){actual.identificar(usuario.getId(),usuario.getNombre());return actual;}
+            var nueva=new AzoeService.Conversacion();nueva.identificar(usuario.getId(),usuario.getNombre());session.setAttribute(KEY,nueva);session.setAttribute(KEY+".owner",auth.getName());return nueva;
         }
     }
     @GetMapping
