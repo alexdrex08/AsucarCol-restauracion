@@ -18,6 +18,9 @@ public interface IRestauracionService {
         List<RestauracionResumenDTO> listar();
 
         java.util.Optional<RestauracionResumenDTO> buscarPorSpv(String spv);
+        List<RestauracionResumenDTO> buscarPorSufijoSpv(String sufijo);
+        List<AzoeRecuento.Estado> estadosAzoe();
+        AzoeRecuento.Pagina consultarAzoe(AzoeRecuento.Filtro filtro,int pagina);
 
         List<RestauracionResumenDTO> listarPorCliente(Long idCliente);
 

@@ -1,6 +1,12 @@
 package com.sena.meciccolombia.mediccolombia.service.impl;
 
 import java.io.File;
+import com.sena.meciccolombia.mediccolombia.service.AzoeRecuento;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -250,6 +256,36 @@ public class RestauracionServiceImpl implements IRestauracionService {
         @Transactional(readOnly = true)
         public java.util.Optional<RestauracionResumenDTO> buscarPorSpv(String spv) {
                 return restauracionDAO.findByNumeroSpv(spv).map(restauracionMapper::toResumenDTO);
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public List<RestauracionResumenDTO> buscarPorSufijoSpv(String sufijo) {
+            if(sufijo==null||!sufijo.matches("[0-9]{4}"))throw new IllegalArgumentException("Usa cuatro cifras.");
+            return restauracionDAO.findByNumeroSpvEndingWithOrderByIdAsc(sufijo).stream().map(restauracionMapper::toResumenDTO).toList();
+        }
+        @Override
+        @Transactional(readOnly = true)
+        public List<AzoeRecuento.Estado> estadosAzoe() {
+            return estadoRestauracionDAO.findAllByOrderByOrdenAsc().stream().map(e->new AzoeRecuento.Estado(e.getId(),e.getNombre())).toList();
+        }
+        @Override
+        @Transactional(readOnly = true)
+        public AzoeRecuento.Pagina consultarAzoe(AzoeRecuento.Filtro f,int pagina) {
+            if(f==null||pagina<0)throw new IllegalArgumentException("Consulta inválida.");
+            Specification<Restauracion> spec=(root,query,cb)->{
+                List<Predicate> condiciones=new ArrayList<>();
+                if(f.usuario()!=null)condiciones.add(cb.equal(root.get("usuarioRegistra").get("id"),f.usuario()));
+                if(f.estado()!=null)condiciones.add(cb.equal(root.get("estadoActual").get("id"),f.estado()));
+                if(f.cliente()!=null)condiciones.add(cb.equal(root.get("cliente").get("id"),f.cliente()));
+                Path<LocalDateTime> fecha=root.get("fechaCreacion");
+                if(f.desde()!=null)condiciones.add(cb.greaterThanOrEqualTo(fecha,f.desde().atStartOfDay()));
+                if(f.hasta()!=null)condiciones.add(cb.lessThan(fecha,f.hasta().plusDays(1).atStartOfDay()));
+                return cb.and(condiciones.toArray(new Predicate[0]));
+            };
+            var resultado=restauracionDAO.findAll(spec,PageRequest.of(pagina,8,Sort.by(Sort.Order.desc("fechaCreacion"),Sort.Order.desc("id"))));
+            return new AzoeRecuento.Pagina(resultado.getTotalElements(),resultado.hasNext(),resultado.getContent().stream()
+                .map(r->new AzoeRecuento.Fila(r.getId(),r.getNumeroSpv(),r.getCliente().getNombreCliente(),r.getFechaCreacion())).toList());
         }
 
         @Override

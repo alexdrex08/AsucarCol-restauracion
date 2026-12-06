@@ -9,8 +9,9 @@ import org.springframework.stereotype.Repository;
 import com.sena.meciccolombia.mediccolombia.domain.Restauracion;
 
 @Repository
-public interface RestauracionDAO extends JpaRepository<Restauracion, Long> {
+public interface RestauracionDAO extends JpaRepository<Restauracion, Long>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<Restauracion> {
     Optional<Restauracion> findByNumeroSpv(String numeroSpv);
+    List<Restauracion> findByNumeroSpvEndingWithOrderByIdAsc(String sufijo);
 
     List<Restauracion> findByClienteId(Long clienteId);
 
