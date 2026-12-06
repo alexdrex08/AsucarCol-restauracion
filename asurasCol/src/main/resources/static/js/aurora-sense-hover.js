@@ -2,7 +2,7 @@
 (() => {
  'use strict';
  const ns='http://www.w3.org/2000/svg';
- const selector='main .btn,main .card,main .ag-budget-item,main .ag-week-compare,main [data-ag-sense-surface],.azoe-icon,.azoe-chip,.azoe-choice,.glass-quicklinks .btn';
+ const selector='.ag-window-header,.ag-workspace-dock,.ag-window-content .btn,main .btn,main .card,main .ag-budget-item,main .ag-week-compare,main [data-ag-sense-surface],.azoe-icon,.azoe-chip,.azoe-choice,.glass-quicklinks .btn';
  const excluded='.ag-lens,:disabled,.disabled,[aria-disabled="true"],.btn-close,.btn-link';
  const media=['(prefers-reduced-motion: reduce)','(prefers-reduced-transparency: reduce)','(prefers-contrast: more)','(forced-colors: active)'].map(q=>matchMedia(q));
  const disabled=()=>media.some(q=>q.matches);
@@ -19,7 +19,7 @@
  }
  function build(){
    clearFilter();
-   if(!active||disabled()||!window.AuroraLenses?.field||!/(Chrome|Chromium|Edg)\//.test(navigator.userAgent)||!CSS.supports('backdrop-filter','url(#ag-test) blur(5px)'))return;
+   if(!active||active.matches('.ag-window-header,.ag-workspace-dock')||disabled()||!window.AuroraLenses?.field||!/(Chrome|Chromium|Edg)\//.test(navigator.userAgent)||!CSS.supports('backdrop-filter','url(#ag-test) blur(5px)'))return;
    // Avoid nested backdrop roots, clipped content, large full-page containers and sticky controls.
    if(!active.matches('.btn,.azoe-icon,.azoe-chip,.azoe-choice')&&active.parentElement?.closest('.card,.glass-disclosure'))return;
    const w=active.offsetWidth,h=active.offsetHeight;

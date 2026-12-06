@@ -21,7 +21,9 @@
    }).filter(x=>x.score>=43).sort((a,b)=>b.score-a.score||a.item.title.localeCompare(b.item.title,'es'));
  }
  function parse(question){
-   let n=normalize(question).replace(/^(?:(?:hola|gracias|perfecto|listo|por favor|azoe) )+/,'').replace(/^(?:(?:puedes|podrias|quiero que|necesito que|me puedes|me podrias|quiero|necesito) )/,'');
+   let n=normalize(question);
+   n=n.replace(/^(minimizala|minimizalas|minizala|minizalas|minimizalo|minimizalos|cierrala|cierralas|cierralo|cierralos|restaurala|restauralas|restauralo|restauralos|maximizala|maximizalas|centrala)(?=\s|$)/,v=>v.startsWith('min')?'minimiza '+(v.endsWith('s')?'todas las ventanas':'la ventana'):v.startsWith('cierr')?'cierra '+(v.endsWith('s')?'todas las ventanas':'la ventana'):v.startsWith('rest')?'restaura '+(v.endsWith('s')?'todas las ventanas':'la ventana'):v.startsWith('max')?'maximiza la ventana':'centra la ventana');
+   n=n.replace(/^(?:(?:hola|gracias|perfecto|listo|por favor|azoe) )+/,'').replace(/^(?:(?:puedes|podrias|quiero que|necesito que|me puedes|me podrias|quiero|necesito) )/,'');
    const scope=/\b(?:ventanas?|workspace|dock|doc|apartados?|paneles?)\b/.test(n);
    if(/^(?:que ventanas (?:hay|tengo)|cuantas ventanas|lista de ventanas|listar ventanas|ver ventanas|muestrame (?:las |mis )?ventanas|estado (?:del |de )?workspace|que hay en (?:el )?(?:dock|doc)|que apartados (?:puedo|hay)|ventanas disponibles|ayuda (?:de |con )?workspace)$/.test(n))return {action:'list',target:'',all:false};
    if(/\b(?:sesion|cuenta|aplicacion|navegador|pestana del navegador|azoe|modal|registro de cliente)\b/.test(n.replace(/^azoe /,''))&&!scope)return null;
@@ -62,7 +64,7 @@
      if(byName.length===1&&byName[0].exact){const action=pending.action;pending=null;return run(action,byName[0].item,ws);}
    }
    const intent=parse(question);
-   if(!intent){pending=null;context=false;return null;}
+   if(!intent){pending=null;context=false;last=null;return null;}
    const ranked=matches(intent.target,catalog);
    if(intent.action!=='list'&&!intent.scope&&!ranked.length&&!(context&&!intent.target)) {pending=null;context=false;return null;}
    pending=null;context=true;
@@ -74,6 +76,7 @@
      r.sugerencias=catalog.filter(x=>x.state==='static').slice(0,4).map(x=>'Abrir ventana '+x.title).concat(suggestions.slice(2));return r;
    }
    if(intent.all){
+     if(!intent.scope&&intent.target)return reply('Para aplicar una acción a todas, especifica todas las ventanas.');
      if(!['close','minimize','restore'].includes(intent.action))return reply('Puedes cerrar, minimizar o restaurar todas las ventanas; para abrir o maximizar indica un apartado.');
      const count=ws.all(intent.action);
      const verb={close:'devueltas a su lugar',minimize:'minimizadas en el dock',restore:'restauradas'}[intent.action];
@@ -85,6 +88,7 @@
    if(intent.action==='restore')candidates=catalog.filter(x=>x.state==='minimized');
    if(!candidates.length)return reply('No hay ventanas disponibles para esa acción.');
    if(!intent.target){
+     if(last&&context&&candidates.some(x=>x.id===last)&&!intent.all&&!/\b(?:una|un)\b/.test(n))return run(intent.action,candidates.find(x=>x.id===last),ws);
      if(candidates.length===1)return run(intent.action,candidates[0],ws);
      pending={action:intent.action,items:candidates};return reply('¿A cuál apartado te refieres?',candidates);
    }
@@ -92,7 +96,7 @@
    if(exact.length===1)return run(intent.action,exact[0].item,ws);
    // Similarity proposes; it never executes a guess.
    const choices=(exact.length?exact:scored).slice(0,5).map(x=>x.item);
-   if(!choices.length)return reply('No identifiqué ese apartado. Estos son los que puedes utilizar.',candidates);
+   if(!choices.length){pending={action:intent.action,items:candidates.slice(0,9)};return reply('No identifiqué ese apartado. Estos son los que puedes utilizar.',pending.items);}
    pending={action:intent.action,items:choices};return reply('Creo que te refieres a '+(choices.length===1?choices[0].title:'alguno de estos apartados')+'. ¿Cuál quieres utilizar?',choices);
  }
  window.AzoeWorkspace=Object.freeze({handle,parse,matches,reset(){pending=null;context=false;last=null;variant=0;}});

@@ -48,7 +48,7 @@
  async function enviar(q){
   if(busy||!loaded)return;q=q.trim();if(!q)return;
   const local=window.AzoeWorkspace?.handle(q);
-  if(local){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble',q));input.value='';mostrar(local);status.textContent='';if(!panel.hidden)input.focus({preventScroll:true});return;}
+  if(local){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble',q));input.value='';date.value='';mostrarFecha(false);mostrar(local);status.textContent='';if(!panel.hidden)input.focus({preventScroll:true});return;}
   lock(true);status.textContent='Consultando…';
   const fecha=date.value||null;
   log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);
