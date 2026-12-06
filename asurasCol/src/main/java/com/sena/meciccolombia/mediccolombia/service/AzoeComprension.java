@@ -21,6 +21,7 @@ public final class AzoeComprension {
             if(n.matches("(?:y )?(?:cuando fue|cuando se hizo|cuando la crearon|cuando la registraron|cuando la subieron)"))return "fecha de creacion";
             if(n.matches("(?:y )?(?:como esta|como va|en que va|donde anda|en que estado esta|ya esta lista)"))return "estado actual";
             if(n.matches("(?:y )?(?:que paso antes|que ha pasado|que cambios tuvo|ver movimientos)"))return "historial";
+            if(n.matches("(?:y )?(?:quien la entrego|quien hizo la entrega)"))return "quien entrego";
             if(n.matches("(?:y )?(?:cuando la entregaron|ya la entregaron|fecha de entrega)"))return "fecha de entrega";
         }
         if("cliente".equals(dominio)){

@@ -182,4 +182,28 @@ class AzoeServiceTest {
         assertEquals("Tarifas vigentes",preguntar("¿Cuánto cuesta la marcación tipo A?").titulo());
         verifyNoInteractions(restauraciones,clientes,datos,marcaciones);
     }
+
+    @Test void diasYResponsablesRestauracion(){
+        when(restauraciones.buscarPorSpv("539400000002")).thenReturn(Optional.of(resumen(2,"539400000002")));
+        var d=detalle(2,"539400000002");d.setFechaLlegadaTienda(hoy.minusDays(3).atTime(9,30));
+        d.getHistorial().get(0).setUsuarioNombre("Ana Prueba");
+        d.setUsuarioEntrega("Ana Entrega");
+        when(restauraciones.obtenerDetalle(2L)).thenReturn(d);
+        preguntar("539400000002");
+        assertTrue(preguntar("¿Cuántos días lleva en tienda?").mensaje().contains("3 días calendario"));
+        assertTrue(preguntar("¿Quién realizó el último cambio de estado?").mensaje().contains("Ana Prueba"));
+        assertTrue(preguntar("¿Quién la entregó?").mensaje().contains("Ana Entrega"));
+        assertTrue(preguntar("¿Quién la registró y cuándo llegó?").mensaje().contains("Su última llegada"));
+    }
+    @Test void metaDiariaRetieneObjetivoYTipo(){
+        LocalDate inicio=LocalDate.of(2026,11,29);
+        List<Dia> dias=new ArrayList<>();for(int i=0;i<7;i++)dias.add(new Dia(inicio.plusDays(i),null,null,null,null,null));
+        var s=new Semana(inicio,inicio.plusDays(6),210000L,0,0,0L,null,null,null,dias);
+        when(datos.resumen(mes)).thenReturn(new Resumen(List.of(s),210000,0,0,true,null,null,null,List.of()));
+        preguntar("¿Cuántas marcaciones debo hacer hoy?");
+        assertTrue(preguntar("¿Y para el 110%?").mensaje().contains("33.000"));
+        var b=preguntar("Solo las de tipo B");
+        assertTrue(b.datos().stream().anyMatch(x->x.etiqueta().equals("Solo B")));
+        assertFalse(b.datos().stream().anyMatch(x->x.etiqueta().equals("Solo A")));
+    }
 }

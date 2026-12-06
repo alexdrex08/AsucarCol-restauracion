@@ -51,6 +51,7 @@ public final class MarcacionIntenciones {
         boolean seguimiento=n.matches("^(y|entonces|ahora|tambien|solo|en cambio)\\b.*")||n.matches("(tipo [ab]|110 ?%?|100 ?%?|esta semana|este mes|hoy|ayer|por dia|diarias)");
         if(i==Intencion.DESCONOCIDA&&previo!=null&&seguimiento&&tiene(n,"semana|mes|hoy|ayer|por dia|diarias|tipo a|tipo b|solo a|solo b|110|100|ambos tipos"))i=previo.intencion();
         if(i==Intencion.FALTANTE&&ritmo)i=Intencion.RITMO;
+        if(previo!=null&&seguimiento&&tiene(n,"ambos tipos")&&Set.of(Intencion.FALTANTE,Intencion.RITMO,Intencion.CONVERSION).contains(previo.intencion()))i=previo.intencion();
         if(previo!=null&&seguimiento&&tipo!=null&&i==Intencion.TIPOS&&Set.of(Intencion.FALTANTE,Intencion.RITMO,Intencion.CONVERSION).contains(previo.intencion()))i=previo.intencion();
         if(previo!=null&&seguimiento&&n.matches(".*\\b(110|100)\\b.*")&&i==Intencion.PRESUPUESTO&&Set.of(Intencion.FALTANTE,Intencion.RITMO,Intencion.CUMPLIMIENTO).contains(previo.intencion()))i=previo.intencion();
         if(tipo==null&&seguimiento&&previo!=null&&("A".equals(previo.tipo())||"B".equals(previo.tipo()))&&!tiene(n,"ambos|ambas|todos|todas|tipos"))tipo=previo.tipo();

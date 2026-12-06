@@ -40,6 +40,7 @@ public class AzoeService {
         private String consultaFecha;
         private Contexto marcacion;
         private LocalDate fechaMarcacion;
+        private LocalDate hoyConsulta;
         private String dominio="";
         private Tema tema=Tema.GENERAL;
         private int varianteSocial;
@@ -76,13 +77,14 @@ public class AzoeService {
         }
         return null;
     }
-    private static boolean marcacion(String n){return tiene(n,"marcac\\w*|presupuesto|respuesto|venta\\w*|vend\\w*|asesor\\w*|factura\\w*|cumplimien\\w*|proye\\w*|tipo a|tipo b|110|100|ritmo|como voy|me falta|cuanto falta|pesos|cop");}
+    private static boolean marcacion(String n){return tiene(n,"marcac\\w*|presupuesto|respuesto|venta\\w*|vend\\w*|asesor\\w*|factura\\w*|cumplimien\\w*|proye\\w*|tipo a|tipo b|110|100|ritmo|como voy|me falta|cuanto falta|pesos|cop|promedio diario|media diaria|promedio de ventas");}
     private static boolean cliente(String n){return tiene(n,"cliente\\w*|contacto|telefono|correo|identificacion");}
     private static boolean restauracion(String n){return tiene(n,"restauraci\\w*|spv|estado|llego|llegada|entreg\\w*|devuel\\w*|devoluci\\w*|taller|tienda|garantia|historial|guia\\w*|abandono|finaliz\\w*");}
     @Transactional(readOnly=true)
     public Respuesta consultar(Conversacion c,String pregunta,YearMonth periodo,LocalDate fechaElegida,LocalDate hoy){
         if(pregunta==null||pregunta.isBlank()||pregunta.length()>300)throw new IllegalArgumentException("Escribe una consulta de hasta 300 caracteres.");
         synchronized(c){
+            c.hoyConsulta=hoy;
             Respuesta r=resolver(c,pregunta.trim(),periodo,fechaElegida,hoy);
             c.guardar(pregunta.trim(),r);return r;
         }
@@ -255,16 +257,34 @@ public class AzoeService {
         String sujeto="La restauración "+seguro(r.getNumeroSpv())+" de "+nombre;
         var datos=new ArrayList<Dato>();
         String mensaje;
-        if(tiene(n,"quien")&&tiene(n,"subio|registro|creo|ingreso|cargo|hizo|registrada|creada|subida|registrar|usuario")){
+        if(tiene(n,"cuantos dias|cuantas horas|cuanto tiempo|hace cuanto")&&tiene(n,"tienda|llegada|llego|creacion|registro|registrada|creada")){
+            boolean tienda=tiene(n,"tienda|llegada|llego");
+            LocalDateTime origen=tienda?r.getFechaLlegadaTienda():r.getFechaCreacion();
+            if(tiene(n,"cuantas horas"))mensaje="Puedo calcular días calendario, no horas exactas transcurridas. ";else mensaje="";
+            if(origen==null)mensaje+="No hay fecha de "+(tienda?"llegada a tienda":"creación")+" registrada para esta restauración.";
+            else if(origen.toLocalDate().isAfter(c.hoyConsulta))mensaje+="La fecha registrada es posterior a hoy. Revisa la información.";
+            else{
+                long dias=java.time.temporal.ChronoUnit.DAYS.between(origen.toLocalDate(),c.hoyConsulta);
+                mensaje+="Han transcurrido "+dias+(dias==1?" día calendario":" días calendario")+" desde "+(tienda?"su última llegada a tienda":"su creación")+" ("+fecha(origen)+").";
+                if(tienda&&!"tienda".equals(normalizar(seguro(r.getEstadoActual()))))mensaje+=" Actualmente no está en estado Tienda; este dato no representa permanencia continua en tienda.";
+                datos.add(dato("Días calendario",F.entero(dias)));datos.add(dato("Fecha de referencia",fecha(c.hoyConsulta)));
+            }
+        }else if(tiene(n,"quien")&&tiene(n,"subio|registro|creo|ingreso|cargo|hizo")&&tiene(n,"llego|llegada|recibida en tienda")){
+            mensaje=sujeto+" fue registrada por "+seguro(r.getUsuarioRegistra())+" el "+fecha(r.getFechaCreacion())+". "+(r.getFechaLlegadaTienda()==null?"No tiene llegada a tienda registrada.":"Su última llegada a tienda fue el "+fecha(r.getFechaLlegadaTienda())+".");
+            datos.add(dato("Registrada por",r.getUsuarioRegistra()));datos.add(dato("Última llegada a tienda",fecha(r.getFechaLlegadaTienda())));
+        }else if(tiene(n,"quien")&&tiene(n,"subio|registro|creo|ingreso|cargo|hizo|registrada|creada|subida|registrar|usuario")){
             mensaje=sujeto+" fue registrada por "+seguro(r.getUsuarioRegistra())+" el "+fecha(r.getFechaCreacion())+".";
             datos.add(dato("Registrada por",r.getUsuarioRegistra()));datos.add(dato("Fecha de creación",fecha(r.getFechaCreacion())));
         }else if(tiene(n,"llego|llegada|recibio en tienda|recibida en tienda|llegaron|llegaba")){
             mensaje=r.getFechaLlegadaTienda()==null?sujeto+" no tiene una llegada a tienda registrada.":sujeto+" llegó a tienda por última vez el "+fecha(r.getFechaLlegadaTienda())+".";
             datos.add(dato("Última llegada a tienda",fecha(r.getFechaLlegadaTienda())));
-        }else if(tiene(n,"ultimo cambio|ultima transicion|cambio de estado|cuando cambio|ultimo estado|ultima modificacion de estado")){
+        }else if(tiene(n,"ultimo cambio|ultima transicion|cambio de estado|cuando cambio|quien cambio|ultimo estado|ultima modificacion de estado")){
             var h=historial(r).stream().filter(x->x.getEstadoAnterior()!=null&&x.getEstadoNuevo()!=null&&!Objects.equals(x.getEstadoAnterior(),x.getEstadoNuevo())).max(Comparator.comparing(HistorialResponseDTO::getFecha).thenComparing(x->x.getId()==null?0L:x.getId())).orElse(null);
             mensaje=h==null?sujeto+" no tiene un cambio de estado posterior a su creación registrado.":sujeto+" pasó de "+h.getEstadoAnterior()+" a "+h.getEstadoNuevo()+" el "+fecha(h.getFecha())+".";
-            if(h!=null)datos.add(dato("Último cambio",fecha(h.getFecha())));
+            if(h!=null){datos.add(dato("Último cambio",fecha(h.getFecha())));datos.add(dato("Realizado por",Boolean.TRUE.equals(h.getEsAutomatico())?"Sistema (automático)":h.getUsuarioNombre()));if(tiene(n,"quien|usuario|responsable"))mensaje+=" Responsable: "+(Boolean.TRUE.equals(h.getEsAutomatico())?"Sistema (automático)":seguro(h.getUsuarioNombre()))+"."; }
+        }else if(tiene(n,"quien")&&tiene(n,"entrega|entrego|entregada|entregado")){
+            mensaje=sujeto+(r.getUsuarioEntrega()==null||r.getUsuarioEntrega().isBlank()?" no tiene usuario de entrega registrado.":" fue entregada por "+r.getUsuarioEntrega()+".");
+            datos.add(dato("Responsable de entrega",r.getUsuarioEntrega()));datos.add(dato("Fecha de entrega",fecha(r.getFechaEntrega())));
         }else if(tiene(n,"entrega|entrego|entregada|entregado")){
             mensaje=r.getFechaEntrega()==null?sujeto+" no tiene entrega registrada.":sujeto+" fue entregada el "+fecha(r.getFechaEntrega())+".";
             datos.add(dato("Fecha de entrega",fecha(r.getFechaEntrega())));
@@ -289,7 +309,7 @@ public class AzoeService {
         }
         datos.add(dato("SPV",r.getNumeroSpv()));datos.add(dato("Estado actual",r.getEstadoActual()));
         datos.add(dato("Tipo",r.getTipoRestauracionDescripcion()));
-        return respuesta("Restauración "+seguro(r.getNumeroSpv()),mensaje,datos,List.of("¿Quién la registró?","¿Cuándo llegó a tienda?","¿Cuál fue el último cambio de estado?","¿Cuál es su estado actual?","Ver historial","¿Cuándo se entregó?"),List.of(new Enlace("Abrir restauración","/restauraciones/"+s.id())),false);
+        return respuesta("Restauración "+seguro(r.getNumeroSpv()),mensaje,datos,List.of("¿Quién la registró?","¿Cuándo llegó a tienda?","¿Quién realizó el último cambio de estado?","¿Cuántos días lleva en tienda?","¿Cuál es su estado actual?","Ver historial","¿Cuándo se entregó?"),List.of(new Enlace("Abrir restauración","/restauraciones/"+s.id())),false);
     }
     private Respuesta recuento(Conversacion c,AzoeRecuento.Filtro f,int pagina,boolean listar){
         var resultado=restauraciones.consultarAzoe(f,pagina);
@@ -321,11 +341,11 @@ public class AzoeService {
         var tiempo=tiempo(pregunta,hoy,elegida);
         if(tiempo.fecha()==null&&tiene(n,"ese dia|aquel dia")&&c.fechaMarcacion!=null)tiempo=new AzoeLenguaje.Tiempo(c.fechaMarcacion,null);
         if(tiempo.error()!=null){c.consultaFecha=pregunta;return respuesta("Selecciona una fecha",tiempo.error(),List.of(),List.of(),List.of(),true);}
-        if(mismoDominio&&c.marcacion!=null&&c.marcacion.alcance()==MarcacionIntenciones.Alcance.DIA&&c.marcacion.intencion()==MarcacionIntenciones.Intencion.FALTANTE&&n.matches("^y (?:para el (?:100|110)\\s*%?|solo [ab]|ambos tipos|hoy|ayer|anteayer|manana)$")){
+        if(mismoDominio&&c.consultaFecha==null&&c.marcacion!=null&&c.marcacion.alcance()==MarcacionIntenciones.Alcance.DIA&&c.marcacion.intencion()==MarcacionIntenciones.Intencion.FALTANTE&&n.matches("^y (?:para el (?:100|110)\\s*%?|solo [ab]|ambos tipos|hoy|ayer|anteayer|manana)$")){
             LocalDate f=tiempo.fecha()!=null?tiempo.fecha():c.marcacion.referencia();
             int objetivo=tiene(n,"110")?110:tiene(n,"100")?100:c.marcacion.objetivo();
             String tipo=tiene(n,"solo a")?"A":tiene(n,"solo b")?"B":tiene(n,"ambos tipos")?null:c.marcacion.tipo();
-            c.fechaMarcacion=f;return metaDia(c,f,hoy,objetivo,tipo);
+            c.fechaMarcacion=f;c.consultaFecha=null;return metaDia(c,f,hoy,objetivo,tipo);
         }
         if(tiempo.fecha()==null&&tiene(n,"el dia|un dia|para el dia")&&!tiene(n,"mejor dia|por dia|cada dia|dia registrado")){
             c.consultaFecha=pregunta;return respuesta("Selecciona una fecha","¿Qué día quieres consultar?",List.of(),List.of(),List.of(),true);

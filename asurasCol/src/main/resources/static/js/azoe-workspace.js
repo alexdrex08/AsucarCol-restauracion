@@ -55,6 +55,7 @@
  }
  function handle(question){
    const ws=window.AuroraWorkspace,n=normalize(question),catalog=ws?.state()||[];
+   if(context&&/^(?:de que estabamos hablando|que estabamos consultando|cual es el contexto|que tema estamos viendo)$/.test(n))return reply('Estamos organizando Aurora Workspace. '+(last?'El último apartado referenciado fue '+(catalog.find(x=>x.id===last)?.title||'una ventana')+'.':'Puedes abrir, minimizar o devolver apartados a su lugar.'));
    if(context&&/^(?:(?:muchas |mil )?gracias(?: azoe| por tu ayuda)?|perfecto|genial|listo|vale|ok|adios|chao|hasta luego|nos vemos|ya no|no gracias|cancela|cancelar|dejalo)$/.test(n)){
      const cancel=/^(ya no|no gracias|cancela|cancelar|dejalo|adios|chao|hasta luego|nos vemos)$/.test(n);
      if(cancel){pending=null;context=false;last=null;return reply('De acuerdo. Las ventanas conservan su estado; aquí estaré si necesitas organizar tu espacio.');}
