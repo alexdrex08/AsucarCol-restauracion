@@ -13,7 +13,7 @@ public class MarcacionSecurityConfig {
     @Bean
     @Order(1)
     public SecurityFilterChain marcacionSecurityFilterChain(HttpSecurity http) throws Exception {
-        http.securityMatcher("/marcaciones","/marcaciones/**")
+        http.securityMatcher("/marcaciones","/marcaciones/**","/azoe","/azoe/**")
             .authorizeHttpRequests(auth->auth.requestMatchers("/marcaciones/presupuesto").hasRole("ADMIN")
                 .anyRequest().authenticated())
             .exceptionHandling(ex->ex.authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/auth/login")));

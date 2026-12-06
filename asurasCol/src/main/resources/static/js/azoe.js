@@ -1,0 +1,54 @@
+(() => {
+ const root=document.getElementById('azoe-root');if(!root)return;
+ const $=id=>document.getElementById(id),panel=$('azoe-panel'),launch=$('azoe-launch'),log=$('azoe-log'),form=$('azoe-form'),input=$('azoe-question'),date=$('azoe-date'),dateRow=$('azoe-date-row'),status=$('azoe-status'),suggestions=$('azoe-suggestions');
+ let csrf=null,header='X-CSRF-TOKEN',loaded=false,busy=false,fechaPendiente=false;
+ const element=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el;};
+ const scroll=()=>{log.scrollTop=log.scrollHeight;};
+ const clear=$('azoe-clear'),submit=form.querySelector('[type="submit"]');
+ const lock=x=>{busy=x;submit.disabled=x;clear.disabled=x;};
+ function mostrarFecha(open){dateRow.hidden=!open;$('azoe-date-toggle').setAttribute('aria-expanded',String(open));if(open)date.focus({preventScroll:true});}
+ function sugerir(list){suggestions.replaceChildren();for(const q of list||[]){const b=element('button','azoe-chip',q);b.type='button';b.onclick=()=>enviar(q);suggestions.append(b);}}
+ function mostrar(r,activo=true){
+  const box=element('article','azoe-reply');box.append(element('strong','azoe-reply-title',r.titulo),element('p','',r.mensaje));
+  if(r.datos?.length){const dl=element('dl','azoe-data');for(const d of r.datos){dl.append(element('dt','',d.etiqueta),element('dd','',d.valor));}box.append(dl);}
+  if(r.opciones?.length){const opts=element('div','azoe-choices');for(const o of r.opciones){const b=element('button','azoe-choice',o.numero+'. '+o.etiqueta);b.type='button';b.disabled=!activo;b.onclick=()=>enviar(o.valor);opts.append(b);}box.append(opts);}
+  if(r.enlaces?.length){const links=element('div','azoe-links');for(const e of r.enlaces){if(!/^\/(?:restauraciones|clientes)\/\d+$|^\/marcaciones$/.test(e.ruta))continue;const a=element('a','',e.texto);a.href=root.dataset.base.replace(/\/$/,'')+e.ruta;links.append(a);}box.append(links);}
+  log.append(box);
+  if(activo){fechaPendiente=!!r.pedirFecha;sugerir(r.sugerencias);if(fechaPendiente)mostrarFecha(true);}
+  scroll();
+ }
+ function vista(v){log.replaceChildren();mostrar(v.bienvenida,!v.historial.length);v.historial.forEach((t,i)=>{log.append(element('div','azoe-question-bubble',t.pregunta));mostrar(t.respuesta,i===v.historial.length-1);});scroll();}
+ async function request(url,options={}){
+  const resp=await fetch(url,{credentials:'same-origin',cache:'no-store',...options,headers:{Accept:'application/json',...(options.headers||{})}});
+  if(!resp.ok||!resp.headers.get('content-type')?.includes('application/json'))throw Error();
+  return resp.json();
+ }
+ async function iniciar(){
+  if(loaded)return;lock(true);status.textContent='Abriendo conversación…';
+  try{const s=await request(root.dataset.endpoint);csrf=s.csrf;header=s.csrfHeader;vista(s.conversacion);loaded=true;status.textContent='';}
+  catch(e){status.textContent='No se pudo iniciar Azoe. Comprueba tu sesión.';}
+  finally{lock(false);}
+ }
+ async function abrir(){panel.hidden=false;launch.setAttribute('aria-expanded','true');launch.classList.add('glass-drop');await iniciar();input.focus({preventScroll:true});}
+ function cerrar(){panel.hidden=true;launch.setAttribute('aria-expanded','false');launch.focus({preventScroll:true});}
+ launch.addEventListener('click',()=>panel.hidden?abrir():cerrar());$('azoe-close').addEventListener('click',cerrar);
+ document.querySelectorAll('[data-azoe-open]').forEach(x=>x.addEventListener('click',abrir));
+ panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();cerrar();}});
+ $('azoe-date-toggle').addEventListener('click',()=>mostrarFecha(dateRow.hidden));
+ async function enviar(q){
+  if(busy||!loaded)return;q=q.trim();if(!q)return;
+  if(fechaPendiente&&!date.value){status.textContent='Selecciona la fecha para completar la consulta.';mostrarFecha(true);return;}
+  lock(true);status.textContent='Consultando…';
+  const fecha=date.value||null;
+  log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);
+  log.append(element('div','azoe-question-bubble',q+(fecha?' · '+fecha:'')));scroll();input.value='';
+  try{
+   const body={pregunta:q,periodo:root.dataset.periodo||null,fecha};
+   const r=await request(root.dataset.endpoint,{method:'POST',headers:{'Content-Type':'application/json',[header]:csrf},body:JSON.stringify(body)});
+   mostrar(r);if(!r.pedirFecha){date.value='';mostrarFecha(false);}status.textContent='';
+  }catch(e){status.textContent='No se pudo completar la consulta. Cierra y vuelve a abrir Azoe o recarga la página.';loaded=false;}
+  finally{lock(false);if(!fechaPendiente)input.focus({preventScroll:true});}
+ }
+ form.addEventListener('submit',e=>{e.preventDefault();const q=input.value.trim();if(q)enviar(q);else if(fechaPendiente&&date.value)enviar('Consultar fecha');});
+ clear.addEventListener('click',async()=>{if(busy||!loaded)return;lock(true);try{const v=await request(root.dataset.endpoint+'/limpiar',{method:'POST',headers:{[header]:csrf}});fechaPendiente=false;date.value='';mostrarFecha(false);vista(v);status.textContent='Conversación nueva.';}catch(e){status.textContent='No se pudo limpiar la conversación.';}finally{lock(false);input.focus({preventScroll:true});}});
+})();

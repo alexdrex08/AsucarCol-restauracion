@@ -92,4 +92,5 @@
         </div>
     </nav>
     <script th:src="@{/js/glass-shell.js}" defer></script>
+    <th:block th:if="${#authentication != null and #authentication.principal != null and #authentication.principal != 'anonymousUser'}"><div th:replace="~{fragments/azoe :: azoe}"></div></th:block>
 </header>

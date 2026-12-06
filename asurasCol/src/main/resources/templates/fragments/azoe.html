@@ -1,0 +1,29 @@
+<div th:fragment="azoe" id="azoe-root" th:data-endpoint="@{/azoe}" th:data-base="@{/}" th:data-periodo="${periodo}" xmlns:th="http://www.thymeleaf.org">
+    <button id="azoe-launch" class="azoe-launch" type="button" aria-label="Abrir Azoe" aria-controls="azoe-panel" aria-expanded="false">
+        <i class="fa-regular fa-comment-dots" aria-hidden="true"></i><span>Azoe</span>
+    </button>
+    <section id="azoe-panel" class="azoe-panel" role="dialog" aria-modal="false" aria-labelledby="azoe-title" hidden>
+        <header class="azoe-head">
+            <div class="azoe-orb" aria-hidden="true"><i class="fa-regular fa-comment-dots"></i></div>
+            <div class="flex-grow-1"><h2 id="azoe-title">Azoe</h2><small>Asistente de Asuras · v0.2</small></div>
+            <button class="azoe-icon" id="azoe-clear" type="button" aria-label="Nueva conversación" title="Nueva conversación"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+            <button class="azoe-icon" id="azoe-close" type="button" aria-label="Cerrar Azoe" title="Cerrar Azoe"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </header>
+        <div id="azoe-log" class="azoe-log" role="log" aria-live="polite" aria-label="Conversación con Azoe"></div>
+        <div id="azoe-suggestions" class="azoe-suggestions" aria-label="Preguntas sugeridas"></div>
+        <form id="azoe-form" class="azoe-form">
+            <div class="azoe-date-row" id="azoe-date-row" hidden>
+                <label for="azoe-date">Fecha de consulta</label><input type="date" id="azoe-date" class="form-control" min="2000-01-01" max="2100-12-31">
+            </div>
+            <div class="azoe-compose">
+                <button type="button" id="azoe-date-toggle" class="azoe-icon" aria-label="Seleccionar fecha" aria-controls="azoe-date-row" aria-expanded="false" title="Seleccionar fecha"><i class="fa-regular fa-calendar" aria-hidden="true"></i></button>
+                <label for="azoe-question" class="visually-hidden">Pregunta para Azoe</label>
+                <input id="azoe-question" maxlength="300" class="form-control" autocomplete="off" placeholder="Pregunta a Azoe...">
+                <button type="submit" class="btn btn-primary" aria-label="Enviar consulta"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+            </div>
+            <p id="azoe-status" class="small mb-0" role="status"></p>
+            <small class="azoe-note">Solo lectura · conversación temporal de la sesión</small>
+        </form>
+    </section>
+    <script th:src="@{/js/azoe.js}" defer></script>
+</div>
