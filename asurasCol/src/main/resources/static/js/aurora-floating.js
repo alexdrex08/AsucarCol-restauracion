@@ -1,8 +1,8 @@
 /* Shared geometry for Azoe and future floating surfaces. No user data. */
 (() => {
  'use strict';
- function calculate(v,navBottom,buttonHeight,gap=12){
-   const top=v.top+gap,bottom=v.top+v.height-gap;
+ function calculate(v,navBottom,buttonHeight,gap=12,bottomInset=0,topInset=0){
+   const top=v.top+Math.max(gap,topInset),bottom=Math.max(top,v.top+v.height-Math.max(gap,bottomInset));
    const bound=Math.max(top,Math.min(bottom,navBottom+gap));
    const normalBottom=bottom-buttonHeight-gap;
    const available=normalBottom-bound;
@@ -20,6 +20,7 @@
    // Portal the existing nodes, preserving handlers, forms and the session.
    document.body.append(root);
    root.classList.add('ag-floating-ready');
+   const probe=document.createElement('span');probe.className='ag-safe-insets';probe.setAttribute('aria-hidden','true');root.append(probe);
    let raf=0,buttonHeight=48;
    const update=()=>{
      raf=0;
@@ -29,9 +30,10 @@
      const navBottom=rect&&rect.bottom>v.top&&rect.top<v.top+v.height?rect.bottom:v.top-12;
      if(launcher.offsetHeight>0)buttonHeight=launcher.offsetHeight;
      const gap=v.width<576?8:12;
-     const g=calculate(v,navBottom,buttonHeight,gap);
-     const width=Math.max(0,Math.min(420,v.width-gap*2));
-     const right=Math.max(0,document.documentElement.clientWidth-v.left-v.width)+gap;
+     const safe=getComputedStyle(probe);
+     const g=calculate(v,navBottom,buttonHeight,gap,parseFloat(safe.paddingBottom)||0,parseFloat(safe.paddingTop)||0);
+     const width=Math.max(0,Math.min(420,v.width-Math.max(gap,parseFloat(safe.paddingRight)||0)-Math.max(gap,parseFloat(safe.paddingLeft)||0)));
+     const right=Math.max(0,document.documentElement.clientWidth-v.left-v.width)+Math.max(gap,parseFloat(safe.paddingRight)||0);
      for(const [name,value] of Object.entries({top:g.top,height:g.height,right,width,'launch-bottom':Math.max(0,window.innerHeight-g.launcherBottom)})){
        root.style.setProperty('--ag-float-'+name,value+'px');
      }

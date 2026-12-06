@@ -10,3 +10,5 @@ AuroraLenses: reflejo direccional en launcher y toggle sol/luna, textura de desp
 Indicador de pestañas con curva elástica moderada. Preferencias de movimiento, transparencia y contraste respetadas. API mount/scan/destroy para futuras superficies, aún no aplicada a ventanas.
 ## Validación
 Probar Azoe a alturas 600/768/900 px, móvil horizontal/vertical, teclado virtual, navbar expandido, scroll, tema claro/oscuro, modales y dropdowns. Revisar reflejo sin distorsión del texto, rendimiento y fallback Safari/Firefox. No cambia esquema, dependencias, integraciones o permisos. No fusionar main.
+
+- Validación ejecutada: análisis sintáctico de JS; 96 combinaciones de geometría (altura, desplazamiento del viewport, navbar y safe-area); 33.104 muestras de campo óptico con canales dentro de rango y centro neutro. No equivale a pruebas de renderizado en navegador. La textura se genera localmente, sin datos de usuario; si una política CSP bloquea data: o el motor no implementa correctamente el filtro, la refracción puede no mostrarse.

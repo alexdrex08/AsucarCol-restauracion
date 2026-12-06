@@ -12,6 +12,8 @@ body>#azoe-root.ag-floating-ready{position:static;transform:none;isolation:auto;
 #azoe-root.ag-floating-ready.ag-floating-compact .azoe-head{padding:.45rem .65rem;}
 #azoe-root.ag-floating-ready.ag-floating-compact .azoe-form{padding:.35rem .65rem;}
 #azoe-root.ag-floating-ready.ag-floating-compact .azoe-note{display:none;}
-#azoe-root.ag-floating-ready .azoe-head{background:var(--glass-strong);border-radius:inherit inherit 0 0;}
+#azoe-root.ag-floating-ready .azoe-head{background:var(--glass-strong);border-radius:1.25rem 1.25rem 0 0;}
 /* On short screens, keep controls reachable even if all chrome exceeds available height. */
 @media(max-height:420px){#azoe-root.ag-floating-ready .azoe-panel{overflow-y:auto;}#azoe-root.ag-floating-ready .azoe-scroll-frame{min-height:45px;}}
+
+.ag-safe-insets{position:fixed;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);}
