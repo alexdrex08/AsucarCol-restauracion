@@ -19,9 +19,9 @@
                         <div class="text-center position-relative" style="z-index: 1;">
                             <img th:src="@{/img/logo_prototipo.png}" alt="Asuras Col" class="novedades-logo mb-3">
                             <h3 class="fw-bold mb-1">Asuras Col</h3>
-                            <p class="small text-white-50 mb-4">Gestión de restauraciones</p>
+                            <p class="small text-white-50 mb-4">Restauraciones y marcaciones</p>
                             <span class="badge bg-white text-primary fw-bold px-3 py-2 rounded-pill"
-                                style="font-size: 0.95rem;" th:text="'Versión ' + ${appVersion}">Versión 2.2</span>
+                                style="font-size: 0.95rem;" th:text="'Versión ' + ${appVersion}">Versión 3.0-beta</span>
                         </div>
                     </div>
 
@@ -34,7 +34,7 @@
                         <div class="d-flex justify-content-between align-items-start mb-3">
                             <div>
                                 <h4 class="fw-bold mb-1" id="modalNovedadesLabel">
-                                    <i class="fa-solid fa-gift text-primary me-2"></i>Novedades
+                                    Novedades
                                 </h4>
                                 <p class="text-muted small mb-0">Esto es lo que cambió en esta versión</p>
                             </div>
@@ -42,101 +42,23 @@
                                 aria-label="Cerrar"></button>
                         </div>
 
-                        <!-- Pestañas -->
                         <ul class="nav nav-tabs nav-fill mb-0" role="tablist">
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link active fw-semibold" data-bs-toggle="tab"
-                                    data-bs-target="#novedad-tab-alertas" type="button" role="tab">
-                                    <i class="fa-solid fa-bell me-1"></i>Alertas
-                                </button>
-                            </li>
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link fw-semibold" data-bs-toggle="tab"
-                                    data-bs-target="#novedad-tab-estados" type="button" role="tab">
-                                    <i class="fa-solid fa-arrows-rotate me-1"></i>Estados
-                                </button>
-                            </li>
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link fw-semibold" data-bs-toggle="tab"
-                                    data-bs-target="#novedad-tab-clientes" type="button" role="tab">
-                                    <i class="fa-solid fa-users me-1"></i>Clientes
-                                </button>
-                            </li>
+                            <li class="nav-item" role="presentation"><button id="news-marc" class="nav-link active" data-bs-toggle="tab" data-bs-target="#news-marc-content" type="button" role="tab" aria-controls="news-marc-content" aria-selected="true">Marcaciones</button></li>
+                            <li class="nav-item" role="presentation"><button id="news-azoe" class="nav-link" data-bs-toggle="tab" data-bs-target="#news-azoe-content" type="button" role="tab" aria-controls="news-azoe-content" aria-selected="false">Azoe</button></li>
+                            <li class="nav-item" role="presentation"><button id="news-visual" class="nav-link" data-bs-toggle="tab" data-bs-target="#news-visual-content" type="button" role="tab" aria-controls="news-visual-content" aria-selected="false">Interfaz</button></li>
                         </ul>
-
-                        <!-- Contenido de pestañas -->
-                        <div class="tab-content flex-grow-1 py-3 px-1" style="min-height: 220px;">
-
-                            <!-- Tab Alertas -->
-                            <div class="tab-pane fade show active" id="novedad-tab-alertas" role="tabpanel">
-                                <ul class="list-unstyled mb-0">
-                                    <li class="mb-3 d-flex">
-                                        <i class="fa-solid fa-circle-check text-success mt-1 me-3"></i>
-                                        <div>
-                                            <strong>Alertas de contacto mensuales.</strong>
-                                            <p class="text-muted small mb-0">
-                                                Las restauraciones en tienda te avisan cada mes si el
-                                                cliente no las ha reclamado.
-                                            </p>
-                                        </div>
-                                    </li>
-                                    <li class="mb-3 d-flex">
-                                        <i class="fa-solid fa-circle-check text-success mt-1 me-3"></i>
-                                        <div>
-                                            <strong>Historial de alertas.</strong>
-                                            <p class="text-muted small mb-0">
-                                                Consulta todas las alertas generadas y las observaciones
-                                                de contacto desde el detalle de cada restauración.
-                                            </p>
-                                        </div>
-                                    </li>
-                                </ul>
+                        <div class="tab-content flex-grow-1 py-3 px-1">
+                            <div class="tab-pane fade show active" id="news-marc-content" role="tabpanel" aria-labelledby="news-marc" tabindex="0">
+                                <h5>Registro y presupuesto en un solo lugar</h5><p>Registra servicios A y B. Introduce únicamente el presupuesto semanal y consulta metas, cumplimiento, proyecciones y estadísticas.</p>
+                                <h6>Exportaciones</h6><p>Descarga Excel, PDF o CSV por día, semana, mes, año o rango.</p>
                             </div>
-
-                            <!-- Tab Estados -->
-                            <div class="tab-pane fade" id="novedad-tab-estados" role="tabpanel">
-                                <ul class="list-unstyled mb-0">
-                                    <li class="mb-3 d-flex">
-                                        <i class="fa-solid fa-circle-check text-success mt-1 me-3"></i>
-                                        <div>
-                                            <strong>Nuevo estado "Abandono".</strong>
-                                            <p class="text-muted small mb-0">
-                                                Tras 4 meses sin ser reclamadas, las restauraciones pasan
-                                                automáticamente a este estado.
-                                            </p>
-                                        </div>
-                                    </li>
-                                    <li class="mb-3 d-flex">
-                                        <i class="fa-solid fa-circle-check text-success mt-1 me-3"></i>
-                                        <div>
-                                            <strong>Reapertura controlada.</strong>
-                                            <p class="text-muted small mb-0">
-                                                Si reabres una restauración finalizada, el sistema te pedirá
-                                                un motivo y lo registrará en el historial.
-                                            </p>
-                                        </div>
-                                    </li>
-                                </ul>
+                            <div class="tab-pane fade" id="news-azoe-content" role="tabpanel" aria-labelledby="news-azoe" tabindex="0">
+                                <h5>Conoce a Azoe v0.2</h5><p>Desde el globo flotante consulta marcaciones, clientes y restauraciones por nombre o SPV. Azoe usa datos y reglas, sin IA, y no modifica registros.</p>
                             </div>
-
-                            <!-- Tab Clientes -->
-                            <div class="tab-pane fade" id="novedad-tab-clientes" role="tabpanel">
-                                <ul class="list-unstyled mb-0">
-                                    <li class="mb-3 d-flex">
-                                        <i class="fa-solid fa-circle-check text-success mt-1 me-3"></i>
-                                        <div>
-                                            <strong>Tarjetas de cliente mejoradas.</strong>
-                                            <p class="text-muted small mb-0">
-                                                Ahora muestran cantidad de restauraciones, alertas
-                                                pendientes y disponibilidad de contacto de un vistazo.
-                                            </p>
-                                        </div>
-                                    </li>
-                                </ul>
+                            <div class="tab-pane fade" id="news-visual-content" role="tabpanel" aria-labelledby="news-visual" tabindex="0">
+                                <h5>Aurora Glass</h5><p>Nuevo fondo pastel inspirado en el logo, transparencias, temas claro y oscuro y paneles expandibles. Las tareas frecuentes de Marcaciones están al alcance desde la parte superior.</p>
                             </div>
-
                         </div>
-
                         <!-- Botón centrado -->
                         <div class="text-center pt-2">
                             <button type="button" class="btn btn-primary px-4 fw-bold" data-bs-dismiss="modal">

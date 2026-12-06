@@ -14,3 +14,8 @@
 ## Validación pendiente
 - Maven y renderizado real con base de pruebas; revisar pantallas antiguas con estilos propios. Seguridad heredada: CSRF deshabilitado en cadena general, rutas de acceso/contacto y políticas legales requieren revisión separada antes de producción.
 - Consultas naturales limitadas a reglas conocidas, no todas las frases posibles; probar homónimos, opciones, cambios de tema, movilidad y teclado. No se declara conformidad WCAG sin auditoría.
+
+- La rama identifica la compilación como 3.0-beta en app.version y novedades. No actualiza la configuración persistida version_sistema ni fusiona main.
+- Pruebas nuevas AzoeServiceTest: fechas, selección ordinal, SPV, llegada, exclusión de comentarios en último cambio, consulta de cliente, meta diaria y conversiones. Ejecutar mvn "-Dtest=MarcacionCalculosTest,MarcacionAnaliticaTest,MarcacionReporteTest,MarcacionAsistenteTest,AzoeServiceTest" test.
+- La referencia de fecha concreta usa meta del día prorrateada y, por separado, ritmo semanal; no presupone turnos. Búsquedas de nombre todavía utilizan los servicios de listado existentes; se recomienda paginar/indexar si crece el volumen.
+- La versión global de Azoe sustituye el panel antiguo de Marcaciones en la UI; la ruta v0.1 y su motor se conservan por compatibilidad.

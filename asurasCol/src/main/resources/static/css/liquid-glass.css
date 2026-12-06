@@ -143,3 +143,10 @@ body .modal-content {max-height:calc(100dvh - 2rem);overflow-y:auto;}
 #modalNovedades .novedades-brand-panel .badge {background:var(--glass-strong)!important;color:var(--mc-text-heading)!important;}
 @media(max-width:767.98px){#modalNovedades .modal-dialog{max-height:calc(100dvh - 1rem);margin:.5rem;}#modalNovedades .modal-content{max-height:calc(100dvh - 1rem);}}
 @media(max-width:575px){.asuras-auth .login-form>.card,.asuras-auth .register-form>.card{padding:.75rem!important;}}
+
+#wrapper>.page-content-wrapper{min-width:0;flex:1;}
+body .card.bg-light{color:var(--mc-text)!important;}
+body footer.bg-dark{background:var(--glass-strong)!important;border-radius:1.25rem 1.25rem 0 0;color:var(--mc-text)!important;padding-bottom:5rem;}
+body footer.bg-dark p,body footer.bg-dark h5,body footer.bg-dark h6,body footer.bg-dark .text-white-50,body footer.bg-dark .text-white{color:var(--mc-text)!important;}
+body footer.bg-dark a{color:var(--glass-focus)!important;}
+@media(max-width:991.98px){#wrapper>.page-content-wrapper{padding-top:0!important;}}
