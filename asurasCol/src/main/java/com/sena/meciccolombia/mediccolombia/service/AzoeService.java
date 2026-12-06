@@ -24,7 +24,7 @@ public class AzoeService {
     private static final MarcacionFormato F=new MarcacionFormato();
     private static final DateTimeFormatter FECHA=DateTimeFormatter.ofPattern("d 'de' MMMM 'de' uuuu",Locale.forLanguageTag("es-CO"));
     private static final DateTimeFormatter HORA=DateTimeFormatter.ofPattern("d 'de' MMMM 'de' uuuu, HH:mm",Locale.forLanguageTag("es-CO"));
-    private static final List<String> INICIO=List.of("¿Cuánto me falta esta semana?","¿Cuántas marcaciones necesito hoy?","Consultar restauración por SPV","Buscar cliente por nombre","¿Cuántas restauraciones he subido hoy?","¿Cuántas están en tienda?");
+    private static final List<String> INICIO=List.of("¿Cuánto me falta esta semana?","¿Cuántas marcaciones necesito hoy?","Consultar restauración por SPV","Buscar cliente por nombre","¿Cuántas restauraciones he subido hoy?","¿Cuántas están en tienda?","Ventanas disponibles");
     public record Dato(String etiqueta,String valor){}
     public record Opcion(int numero,String etiqueta,String valor){}
     public record Enlace(String texto,String ruta){}
@@ -52,14 +52,14 @@ public class AzoeService {
         private String preguntaRecuento;
         public synchronized void identificar(Long id,String nombre){usuarioId=id;usuarioNombre=nombre;}
         private Respuesta saludo(){return bienvenida(usuarioNombre);}
-        public synchronized Vista vista(){return new Vista("0.4",List.copyOf(historial),saludo());}
+        public synchronized Vista vista(){return new Vista("0.5",List.copyOf(historial),saludo());}
         public synchronized void limpiar(){historial.clear();cancelarConsulta();tema=Tema.GENERAL;varianteSocial=0;}
         private void guardar(String pregunta,Respuesta r){
             historial.addLast(new Turno(pregunta,r));
             while(historial.size()>30)historial.removeFirst();
         }
     }
-    private static Respuesta bienvenida(String nombre){return respuesta("Hola"+(nombre==null||nombre.isBlank()?"":", "+nombre)+". Soy Azoe","Soy tu asistente de Asuras Col, versión 0.4. Puedo ayudarte con marcaciones, clientes y restauraciones. Solo consulto información.",List.of(),INICIO,List.of(),false);}
+    private static Respuesta bienvenida(String nombre){return respuesta("Hola"+(nombre==null||nombre.isBlank()?"":", "+nombre)+". Soy Azoe","Soy tu asistente de Asuras Col, versión 0.5. Puedo ayudarte con marcaciones, clientes, restauraciones y Aurora Workspace. No modifico registros de negocio.",List.of(),INICIO,List.of(),false);}
     private static Respuesta respuesta(String t,String m,List<Dato> d,List<String> s,List<Enlace> e,boolean f){return new Respuesta(t,m,List.copyOf(d),List.of(),List.copyOf(s),List.copyOf(e),f);}
     private static Respuesta texto(String t,String m,List<String> sugerencias){return respuesta(t,m,List.of(),sugerencias,List.of(),false);}
     private static Dato dato(String k,String v){return new Dato(k,v==null||v.isBlank()?"No registrado":v);}

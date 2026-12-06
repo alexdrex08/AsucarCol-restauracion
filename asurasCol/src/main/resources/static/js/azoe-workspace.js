@@ -1,0 +1,99 @@
+/* Local, deterministic Workspace intents. Never evaluates text as code or sends it to a write endpoint. */
+(() => {
+ 'use strict';
+ const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+ const clean=s=>normalize(s).replace(/\b(?:la|el|las|los|una|un|de|del|en|al|por|favor|ventana|ventanas|apartado|apartados|panel|paneles|dock|doc|azoe|me|todos|todas|todo)\b/g,' ').replace(/\s+/g,' ').trim();
+ const words=s=>clean(s).split(' ').filter(Boolean);
+ function distance(a,b){let row=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let next=[i];for(let k=1;k<=b.length;k++)next[k]=Math.min(next[k-1]+1,row[k]+1,row[k-1]+(a[i-1]===b[k-1]?0:1));row=next;}return row[b.length];}
+ function matches(query,catalog){
+   const q=clean(query);if(!q)return [];
+   return catalog.map(item=>{
+     const names=[item.title,item.id,...item.aliases].map(clean).filter(Boolean);
+     let score=0,exact=false;
+     for(const n of names){if(n===q){score=100;exact=true;break;}
+       if(q.length>=3&&(n.startsWith(q)||n.includes(' '+q)||q.includes(n)&&n.length>=4))score=Math.max(score,85);
+       const qw=words(q),nw=words(n);
+       const overlap=qw.filter(w=>nw.some(v=>v===w||w.length>=4&&v.startsWith(w))).length;
+       if(overlap)score=Math.max(score,Math.min(80,65*overlap/Math.max(qw.length,nw.length)+15));
+       if(q.length>=4){const similarity=1-distance(q,n)/Math.max(q.length,n.length);if(similarity>=.6)score=Math.max(score,Math.round(similarity*78));}
+     }
+     return {item,score,exact};
+   }).filter(x=>x.score>=43).sort((a,b)=>b.score-a.score||a.item.title.localeCompare(b.item.title,'es'));
+ }
+ function parse(question){
+   let n=normalize(question).replace(/^(?:(?:hola|gracias|perfecto|listo|por favor|azoe) )+/,'').replace(/^(?:(?:puedes|podrias|quiero que|necesito que|me puedes|me podrias|quiero|necesito) )/,'');
+   const scope=/\b(?:ventanas?|workspace|dock|doc|apartados?|paneles?)\b/.test(n);
+   if(/^(?:que ventanas (?:hay|tengo)|cuantas ventanas|lista de ventanas|listar ventanas|ver ventanas|muestrame (?:las |mis )?ventanas|estado (?:del |de )?workspace|que hay en (?:el )?(?:dock|doc)|que apartados (?:puedo|hay)|ventanas disponibles|ayuda (?:de |con )?workspace)$/.test(n))return {action:'list',target:'',all:false};
+   if(/\b(?:sesion|cuenta|aplicacion|navegador|pestana del navegador|azoe|modal|registro de cliente)\b/.test(n.replace(/^azoe /,''))&&!scope)return null;
+   const m=n.match(/^(abrir|abre|abreme|desacopla|desacoplar|desacopla me|minimizar|minimiza|minimizame|minizalas|minizalas|minizarlas|oculta|ocultar|manda|envia|enviar|cerrar|cierra|cierrame|acopla|acoplar|devuelve|devolver|restaurar|restaura|recupera|recuperar|mostrar|muestra|maximizar|maximiza|amplia|ampliar|centra|centrar)\b\s*(.*)$/);
+   if(!m)return null;
+   const verb=m[1],tail=m[2],all=/\b(?:todas|todos|todo)\b/.test(tail);
+   const action=/^(abr|desac)/.test(verb)?'open':/^(min|ocult|manda|env)/.test(verb)?'minimize':/^(cerr|cierr|acopl|devuel|devol)/.test(verb)?'close':/^(restaur|recuper|mostr|muestra)/.test(verb)?'restore':/^(max|ampl)/.test(verb)?'maximize':'center';
+   // Explicit window language, or a recognizable local title; never hijack business questions by verb alone.
+   return {action,target:clean(tail),all,scope:scope||/^(min|max|desac|acopl|centr)/.test(verb)};
+ }
+ let pending=null,context=false,last=null,variant=0;
+ const suggestions=['Ventanas disponibles','¿Qué ventanas tengo?','Minimizar todas las ventanas','Cerrar todas las ventanas'];
+ const reply=(message,options=[],title='Aurora Workspace',extra=suggestions)=>({titulo:title,mensaje:message,datos:[],opciones:options.map((x,i)=>({numero:i+1,etiqueta:x.title,valor:'Elegir ventana '+(i+1)})),sugerencias:extra,enlaces:[],pedirFecha:false});
+ function run(action,item,ws){
+   const current=ws.state().find(x=>x.id===item.id);
+   if(!current)return reply('Ese apartado ya no está disponible en esta página.');
+   if(action==='open'||action==='restore'){
+     if(action==='restore'&&current.state==='static')return reply(current.title+' ya está en su posición original. Puedes pedirme que la abra como ventana.');
+     if(ws.open(current.id,false)){last=current.id;return reply('He mostrado '+current.title+'. Puedes moverla, minimizarla o devolverla a su lugar.');}
+   }else if(action==='close'){if(ws.close(current.id,false)){last=current.id;return reply(current.title+' volvió a su lugar original. No he eliminado datos.');}}
+   else if(action==='minimize'){if(ws.minimize(current.id,false)){last=current.id;return reply(current.title+' está en el dock. Puedes pedirme que la restaure.');}}
+   else if(action==='maximize'){if(ws.maximize(current.id)){last=current.id;return reply('He cambiado el tamaño de '+current.title+'.');}}
+   else if(action==='center'){if(ws.center(current.id)){last=current.id;return reply(current.title+' está centrada.');}}
+   return reply('No pude realizar esa acción sobre '+current.title+'. Su estado actual es '+({static:'en su apartado',open:'abierta',minimized:'minimizada'}[current.state]||current.state)+'.');
+ }
+ function handle(question){
+   const ws=window.AuroraWorkspace,n=normalize(question),catalog=ws?.state()||[];
+   if(context&&/^(?:(?:muchas |mil )?gracias(?: azoe| por tu ayuda)?|perfecto|genial|listo|vale|ok|adios|chao|hasta luego|nos vemos|ya no|no gracias|cancela|cancelar|dejalo)$/.test(n)){
+     const cancel=/^(ya no|no gracias|cancela|cancelar|dejalo|adios|chao|hasta luego|nos vemos)$/.test(n);
+     if(cancel){pending=null;context=false;return reply('De acuerdo. Las ventanas conservan su estado; aquí estaré si necesitas organizar tu espacio.');}
+     return reply(variant++%2?'¡Con gusto! Podemos seguir organizando tu espacio de trabajo.':'Fue un gusto ayudarte con Workspace. Aquí estaré si necesitas otra ventana.',pending?.items||[]);
+   }
+   if(pending){
+     const ordinal={primera:1,primero:1,segunda:2,segundo:2,tercera:3,tercero:3,cuarta:4,cuarto:4,quinta:5,quinto:5};
+     const selected=n.match(/^(?:elegir ventana |opcion |la |el )?([1-9]|primera|primero|segunda|segundo|tercera|tercero|cuarta|cuarto|quinta|quinto)$/);
+     if(selected){const i=ordinal[selected[1]]||Number(selected[1]),item=pending.items[i-1];if(!item)return reply('Selecciona una de las opciones disponibles.',pending.items);const action=pending.action;pending=null;return run(action,item,ws);}
+     const byName=matches(n,pending.items);
+     if(byName.length===1&&byName[0].exact){const action=pending.action;pending=null;return run(action,byName[0].item,ws);}
+   }
+   const intent=parse(question);
+   if(!intent){pending=null;context=false;return null;}
+   const ranked=matches(intent.target,catalog);
+   if(intent.action!=='list'&&!intent.scope&&!ranked.length&&!(context&&!intent.target)) {pending=null;context=false;return null;}
+   pending=null;context=true;
+   if(!ws?.enabled)return reply('Aurora Workspace está desactivado. Actívalo en Configuración → Aurora Cristal Sense → Aurora Workspace.');
+   if(!catalog.length)return reply('En esta página no hay apartados compatibles. Abre Marcaciones o una ficha de restauración o cliente.');
+   if(intent.action==='list'){
+     const r=reply('Estos son los apartados disponibles en esta pantalla. Las ventanas no se conservan al recargar.',[], 'Tus ventanas');
+     r.datos=catalog.map(x=>({etiqueta:x.title,valor:{static:'En su apartado',open:'Abierta',minimized:'En el dock'}[x.state]}));
+     r.sugerencias=catalog.filter(x=>x.state==='static').slice(0,4).map(x=>'Abrir ventana '+x.title).concat(suggestions.slice(2));return r;
+   }
+   if(intent.all){
+     if(!['close','minimize','restore'].includes(intent.action))return reply('Puedes cerrar, minimizar o restaurar todas las ventanas; para abrir o maximizar indica un apartado.');
+     const count=ws.all(intent.action);
+     const verb={close:'devueltas a su lugar',minimize:'minimizadas en el dock',restore:'restauradas'}[intent.action];
+     return reply(count?count+' ventana(s) '+verb+'.':'No hay ventanas a las que aplicar esa acción.');
+   }
+   let candidates=catalog;
+   if(intent.action==='minimize'||intent.action==='maximize'||intent.action==='center')candidates=catalog.filter(x=>x.state==='open');
+   if(intent.action==='close')candidates=catalog.filter(x=>x.state!=='static');
+   if(intent.action==='restore')candidates=catalog.filter(x=>x.state==='minimized');
+   if(!candidates.length)return reply('No hay ventanas disponibles para esa acción.');
+   if(!intent.target){
+     if(candidates.length===1)return run(intent.action,candidates[0],ws);
+     pending={action:intent.action,items:candidates};return reply('¿A cuál apartado te refieres?',candidates);
+   }
+   const scored=matches(intent.target,candidates),exact=scored.filter(x=>x.exact);
+   if(exact.length===1)return run(intent.action,exact[0].item,ws);
+   // Similarity proposes; it never executes a guess.
+   const choices=(exact.length?exact:scored).slice(0,5).map(x=>x.item);
+   if(!choices.length)return reply('No identifiqué ese apartado. Estos son los que puedes utilizar.',candidates);
+   pending={action:intent.action,items:choices};return reply('Creo que te refieres a '+(choices.length===1?choices[0].title:'alguno de estos apartados')+'. ¿Cuál quieres utilizar?',choices);
+ }
+ window.AzoeWorkspace=Object.freeze({handle,parse,matches,reset(){pending=null;context=false;last=null;variant=0;}});
+})();

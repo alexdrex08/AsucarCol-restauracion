@@ -81,7 +81,7 @@ class AzoeServiceTest {
 
     @Test void identidadYRecuentoPersonalPaginado(){
         chat.identificar(7L,"Ana Prueba");
-        assertEquals("0.4",chat.vista().version());
+        assertEquals("0.5",chat.vista().version());
         assertTrue(chat.vista().bienvenida().titulo().contains("Ana Prueba"));
         when(restauraciones.estadosAzoe()).thenReturn(List.of(new AzoeRecuento.Estado(3L,"Tienda")));
         var f=new AzoeRecuento.Filtro(7L,null,null,hoy,hoy,null);

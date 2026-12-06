@@ -39,7 +39,7 @@
   catch(e){status.textContent='No se pudo iniciar Azoe. Comprueba tu sesión.';}
   finally{lock(false);}
  }
- async function abrir(){panel.hidden=false;window.AuroraScrollEdges?.refresh(log.parentElement);window.AuroraScrollEdges?.refresh(suggestions.parentElement);launch.setAttribute('aria-expanded','true');launch.classList.remove('glass-drop');void launch.offsetWidth;launch.classList.add('glass-drop');if(!busy){loaded=false;await iniciar();}if(!panel.hidden)input.focus({preventScroll:true});}
+ async function abrir(){panel.hidden=false;window.AuroraScrollEdges?.refresh(log.parentElement);window.AuroraScrollEdges?.refresh(suggestions.parentElement);launch.setAttribute('aria-expanded','true');launch.classList.remove('glass-drop');void launch.offsetWidth;launch.classList.add('glass-drop');if(!busy&&!loaded){await iniciar();}if(!panel.hidden)input.focus({preventScroll:true});}
  function cerrar(){panel.hidden=true;launch.setAttribute('aria-expanded','false');launch.focus({preventScroll:true});}
  launch.addEventListener('click',()=>panel.hidden?abrir():cerrar());$('azoe-close').addEventListener('click',cerrar);
  document.querySelectorAll('[data-azoe-open]').forEach(x=>x.addEventListener('click',abrir));
@@ -47,6 +47,8 @@
  $('azoe-date-toggle').addEventListener('click',()=>mostrarFecha(dateRow.hidden));
  async function enviar(q){
   if(busy||!loaded)return;q=q.trim();if(!q)return;
+  const local=window.AzoeWorkspace?.handle(q);
+  if(local){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble',q));input.value='';mostrar(local);status.textContent='';if(!panel.hidden)input.focus({preventScroll:true});return;}
   lock(true);status.textContent='Consultando…';
   const fecha=date.value||null;
   log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);
@@ -59,5 +61,5 @@
   finally{lock(false);if(!panel.hidden&&!fechaPendiente)input.focus({preventScroll:true});}
  }
  form.addEventListener('submit',e=>{e.preventDefault();const q=input.value.trim();if(q)enviar(q);else if(fechaPendiente&&date.value)enviar('Consultar fecha');});
- clear.addEventListener('click',async()=>{if(busy||!loaded)return;lock(true);try{const v=await request(root.dataset.endpoint+'/limpiar',{method:'POST',headers:{[header]:csrf}});fechaPendiente=false;date.value='';mostrarFecha(false);vista(v);status.textContent='Conversación nueva.';}catch(e){status.textContent='No se pudo limpiar la conversación.';}finally{lock(false);if(!panel.hidden)input.focus({preventScroll:true});}});
+ clear.addEventListener('click',async()=>{if(busy||!loaded)return;lock(true);try{const v=await request(root.dataset.endpoint+'/limpiar',{method:'POST',headers:{[header]:csrf}});window.AzoeWorkspace?.reset();fechaPendiente=false;date.value='';mostrarFecha(false);vista(v);status.textContent='Conversación nueva.';}catch(e){status.textContent='No se pudo limpiar la conversación.';}finally{lock(false);if(!panel.hidden)input.focus({preventScroll:true});}});
 })();

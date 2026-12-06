@@ -28,7 +28,7 @@
  function raise(item){if(!item.win)return;item.order=++topOrder;const visible=[...registry.values()].filter(x=>x.win).sort((a,b)=>a.order-b.order);visible.forEach((x,i)=>{x.win.style.zIndex=String(i+1);});}
  function animate(el,frames,duration=180){if(!reduced()&&el.animate)el.animate(frames,{duration,easing:'cubic-bezier(.2,.75,.25,1)'});}
  function layout(){const b=view();mobile=b.w<620;const open=[...registry.values()].filter(x=>x.state==='open').sort((a,b)=>b.order-a.order);
-   if(mobile&&open.length>1)open.slice(1).forEach(x=>minimize(x.id,false,true));
+   if(mobile&&open.length>1){open.slice(1).forEach(x=>minimize(x.id,false,true));updateDock();}
    for(const x of registry.values())if(x.state==='open')place(x,(mobile||x.maximized)?{x:b.x,y:b.y,w:b.w,h:b.h}:fit(x.rect,b));
  }
  function updateDock(){if(!dock)return;dock.replaceChildren();for(const item of registry.values())if(item.state==='minimized'){
@@ -69,7 +69,7 @@
  }
  function minimize(id,focus=true,batch=false){const x=registry.get(id);if(!x||x.state!=='open')return false;x.state='minimized';x.win.hidden=true;x.placeholder.querySelector('[data-ag-window-status]').textContent='Minimizado en el dock';if(!batch){updateDock();if(focus)dock.querySelector('button')?.focus({preventScroll:true});emit(x.title+' minimizada.');}return true;}
  function closeWindow(id,focus=true,batch=false){const x=registry.get(id);if(!x||x.state==='static')return false;
-   window.AuroraScrollEdges?.destroy(x.frame);x.anchor.after(x.node);x.node.classList.remove('ag-window-detached');if(x.wasOpen!==null)x.node.open=x.wasOpen;
+   window.AuroraScrollEdges?.destroy(x.frame);x.placeholder.after(x.node);x.node.classList.remove('ag-window-detached');if(x.wasOpen!==null)x.node.open=x.wasOpen;
    x.win.remove();x.win=null;x.state='static';x.maximized=false;x.placeholder.hidden=true;x.launch.hidden=false;
    if(!batch){updateDock();if(focus)x.launch.focus({preventScroll:true});emit(x.title+' devuelta a su apartado.');}return true;}
  function maximize(id){const x=registry.get(id);if(!x||x.state!=='open')return false;if(mobile)return false;
@@ -83,13 +83,13 @@
    for(const node of document.querySelectorAll('main [data-ag-window]')){const id=node.dataset.agWindow;if(!id||registry.has(id))continue;
      const title=node.dataset.agTitle||id,anchor=document.createComment('aurora:'+id),launch=btn('Abrir '+title+' como ventana','↗ Abrir ventana',()=>open(id)),placeholder=make('div','ag-window-placeholder');
      launch.classList.add('ag-window-launch');const label=make('span','',title+' · '),status=make('small','','Abierto en una ventana');status.dataset.agWindowStatus='';placeholder.append(label,status,btn('Mostrar '+title,'Mostrar',()=>open(id)),btn('Devolver '+title,'Volver al apartado',()=>closeWindow(id)));placeholder.hidden=true;
-     node.before(anchor,launch,placeholder);registry.set(id,{id,title,aliases:(node.dataset.agAlias||'').split('|'),node,anchor,launch,placeholder,state:'static',win:null,order:0});
+     node.before(anchor,launch,placeholder);track({node});registry.set(id,{id,title,aliases:(node.dataset.agAlias||'').split('|'),node,anchor,launch,placeholder,state:'static',win:null,order:0});
    }
    document.addEventListener('click',e=>{const a=e.target.closest('[data-glass-open]');if(!a)return;const x=[...registry.values()].find(v=>v.node.id===a.dataset.glassOpen);if(x&&x.state!=='static'){e.preventDefault();open(x.id);}});
    const schedule=()=>{if(!resizeRaf)resizeRaf=requestAnimationFrame(()=>{resizeRaf=0;layout();});};
    window.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('scroll',schedule,{passive:true});
-   document.addEventListener('submit',e=>{if(tracked.has(e.target))queueMicrotask(()=>{if(!e.defaultPrevented)submitting=true;});});
-   document.addEventListener('aurora:confirmed-submit',()=>{submitting=true;});
+   document.addEventListener('submit',e=>{if(tracked.has(e.target)&&e.target.method.toLowerCase()==='post')queueMicrotask(()=>{if(!e.defaultPrevented)submitting=true;});});
+   document.addEventListener('aurora:confirmed-submit',e=>{if(tracked.has(e.detail?.form))submitting=true;});
    window.addEventListener('beforeunload',e=>{if(!submitting&&dirty()){e.preventDefault();e.returnValue='';}});
  }
  window.AuroraWorkspace=Object.freeze({enabled,state,open,minimize,close:closeWindow,maximize,center,move,resizeBy,all,fit});
