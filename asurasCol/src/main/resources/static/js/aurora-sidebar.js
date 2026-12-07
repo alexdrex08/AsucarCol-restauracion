@@ -16,7 +16,7 @@
    body.classList.remove('show-sidebar','toggled');root.classList.add('ag-sidebar-ready');
    toggle.setAttribute('aria-controls',dialog.id);toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-haspopup','dialog');
    for(const a of side.querySelectorAll('[data-bs-toggle="collapse"][aria-controls]')){const group=doc.getElementById(a.getAttribute('aria-controls'));if(group)a.setAttribute('aria-expanded',String(group.classList.contains('show')));}
-   let phase='closed',timer=0,frame=0,prior=null,fallback=false,observer=null,stopMeasure=null;
+   let phase='closed',timer=0,frame=0,prior=null,fallback=false,observer=null,stopMeasure=null,restoreOnClose=true;
    const preserved=new Map();
    const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
    const modalOpen=()=>!!doc.querySelector('.modal.show,.modal[aria-modal="true"],dialog[open]:not(#ag-sidebar-dialog)');
@@ -46,17 +46,18 @@
      sync(true);side.scrollTop=0;closeButton.focus({preventScroll:true});
      // Establish initial style before transitioning; keep geometry of background intact.
      dialog.getBoundingClientRect();measure();
-     frame=requestAnimationFrame(()=>{frame=0;if(phase!=='opening')return;dialog.classList.add('ag-sidebar-visible');phase='open';timer=setTimeout(finishMeasure,reduced()?0:320);});
+     frame=requestAnimationFrame(()=>{frame=0;if(phase!=='opening')return;dialog.classList.add('ag-sidebar-visible');phase='open';timer=setTimeout(finishMeasure,reduced()?0:280);});
      return true;
    }
    function close(immediate=false,restore=true){
      if(phase==='closed'||phase==='closing'&&!immediate)return false;
-     clearTimeout(timer);cancelAnimationFrame(frame);timer=frame=0;finishMeasure();phase='closing';dialog.classList.remove('ag-sidebar-visible');
+     clearTimeout(timer);cancelAnimationFrame(frame);timer=frame=0;finishMeasure();phase='closing';restoreOnClose=restore;dialog.classList.remove('ag-sidebar-visible');
      if(immediate||reduced())finishClose(restore);
-     else{measure();timer=setTimeout(()=>finishClose(restore),310);}
+     else{measure();timer=setTimeout(()=>finishClose(restore),290); /* fallback when transitionend is unavailable */}
      return true;
    }
    function focusables(){return Array.from(side.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(e=>e.tabIndex>=0&&e.getClientRects().length>0&&!e.closest('[hidden],[inert]'));}
+   side.addEventListener('transitionend',e=>{if(phase==='closing'&&e.target===side&&e.propertyName==='opacity')finishClose(restoreOnClose);});
    toggle.addEventListener('click',()=>phase==='closed'?open():close());
    closeButton.addEventListener('click',()=>close());
    scrim.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();close();});

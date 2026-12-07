@@ -28,7 +28,10 @@ for(const native of [true,false]){
  check(!t.a.open(),'no duplicate open');
  t.doc.activeElement=t.link;let prevented=false;t.dialog.fire('keydown',{key:'Tab',preventDefault(){prevented=true;}});check(prevented&&t.doc.activeElement===t.close,'wrap keyboard');
  t.dialog.children[0].fire('click');check(t.a.isOpen()&&t.dialog.open&&t.html.classList.contains('ag-sidebar-lock'),'scrim blocks until close completed');
- t.runTimers();check(!t.a.isOpen()&&!t.dialog.open&&!t.html.classList.contains('ag-sidebar-lock'),'unlock');check(t.doc.activeElement===t.toggle,'restore focus');
+ check(!t.dialog.classList.contains('ag-sidebar-visible'),'closing removes shared visual state immediately');
+ t.side.fire('transitionend',{propertyName:'transform'});check(t.a.isOpen(),'ignore unrelated transition');
+ t.side.fire('transitionend',{propertyName:'opacity'});check(!t.a.isOpen()&&!t.dialog.open&&!t.html.classList.contains('ag-sidebar-lock'),'unlock at end of fade');
+ t.runTimers();check(!t.a.isOpen(),'fallback timer cleared after transition');check(t.doc.activeElement===t.toggle,'restore focus');
  check(t.form.value==='unsaved','preserve form');
  if(!native){check(!t.background.inert&&t.background.getAttribute('aria-hidden')===null,'restore inert');check(t.preInert.inert&&t.preInert.getAttribute('aria-hidden')==='false','preserve previous state');}
  t.a.open();t.runFrames();t.dialog.fire('cancel');t.runTimers();check(!t.a.isOpen(),'Escape/cancel');
@@ -40,4 +43,8 @@ const reduced=setup(true,true);reduced.a.open();reduced.runFrames();reduced.a.cl
 const html=fs.readFileSync(path.join(root,'templates/fragments/head.html'),'utf8'),styles=fs.readFileSync(path.join(root,'static/css/aurora-sidebar.css'),'utf8');
 check(html.includes('aurora-sidebar.js')&&html.includes('aurora-sidebar.css'),'assets wired');
 check(styles.includes('backdrop-filter')&&styles.includes('mask-image')&&styles.includes('prefers-reduced-transparency'),'progressive and accessible fallback');
+check(!styles.includes('not(.ag-sidebar-visible) .ag-sidebar-fog'),'no unconditional visible fog');
+check(styles.includes('backdrop-filter:blur(0px)')&&styles.includes('backdrop-filter:blur(var(--ag-band-blur))'),'blur interpolates to zero');
+check(styles.includes('backdrop-filter 250ms ease')&&styles.includes('opacity 250ms ease')&&styles.includes('transform 250ms'),'shared visual duration');
+check(styles.includes('visibility 0s linear 250ms')&&styles.includes('transition-delay:0s'),'hide bands after fade');
 console.log(checks+' comprobaciones de ciclo de vida de Immersive Sidebar correctas (DOM simulado).');
