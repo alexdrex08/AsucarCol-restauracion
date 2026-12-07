@@ -24,14 +24,14 @@
             <div class="collapse navbar-collapse" id="navbarSupportedContent">
                 <ul class="navbar-nav w-100 mb-2 mb-lg-0">
                     <li class="nav-item">
-                        <a class="nav-link" th:href="@{/principal}" aria-label="Inicio">
+                        <a class="nav-link" th:href="@{/principal}" aria-label="Inicio" title="Inicio">
                             <i class="fa-solid fa-house me-1"
                                 th:classappend="${vistaActiva == 'principal'} ? 'active' : ''"></i><span
                                 class="nav-text">Inicio</span>
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" th:href="@{/dashboard}" aria-label="Dashboard">
+                        <a class="nav-link" th:href="@{/dashboard}" aria-label="Dashboard" title="Dashboard">
                             <i class="fa-solid fa-chart-line me-1"
                                 th:classappend="${vistaActiva == 'dashboard'} ? 'active' : ''"></i><span
                                 class="nav-text">Dashboard</span>
@@ -39,7 +39,7 @@
                     </li>
                     <!-- INVENTARIO -->
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownInventario" role="button" aria-label="Restauraciones" aria-expanded="false"
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownInventario" role="button" aria-label="Restauraciones" title="Restauraciones" aria-expanded="false"
                             data-bs-toggle="dropdown">
                             <i class="fa-solid fa-screwdriver-wrench me-2"></i> <span
                                 class="nav-text">Restauraciones</span>
@@ -55,13 +55,13 @@
                         </ul>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" aria-label="Marcaciones" th:href="@{/marcaciones}" th:classappend="${vistaActiva == 'marcaciones'} ? 'active' : ''">
+                        <a class="nav-link" aria-label="Marcaciones" title="Marcaciones" th:href="@{/marcaciones}" th:classappend="${vistaActiva == 'marcaciones'} ? 'active' : ''">
                             <i class="fa-solid fa-tag me-1" aria-hidden="true"></i><span class="nav-text">Marcaciones</span>
                         </a>
                     </li>
                     <!-- PERFIL -->
                     <li class="nav-item">
-                        <a class="nav-link" th:href="@{/perfil}" aria-label="Perfil">
+                        <a class="nav-link" th:href="@{/perfil}" aria-label="Perfil" title="Perfil">
                             <i class="fa-solid fa-user me-1"
                                 th:classappend="${vistaActiva == 'perfil'} ? 'active' : ''"></i> <span
                                 class="nav-text">Perfil</span>
@@ -69,7 +69,7 @@
                     </li>
                     <!-- CONFIGURACIÓN -->
                     <li class="nav-item">
-                        <a class="nav-link" th:href="@{/configuracion/perfil}" aria-label="Configuración">
+                        <a class="nav-link" th:href="@{/configuracion/perfil}" aria-label="Configuración" title="Configuración">
                             <i class="fa-solid fa-gear me-1"
                                 th:classappend="${vistaActiva == 'configuracion-perfil'} ? 'active' : ''"></i><span
                                 class="nav-text">Configuración</span>
@@ -84,7 +84,7 @@
                     <li class="nav-item glass-theme-item"><button type="button" th:data-theme-endpoint="@{/configuracion/cristal-sense/tema}" id="asuras-theme-toggle" class="glass-theme-toggle" aria-label="Cambiar a tema oscuro" title="Cambiar tema"><i class="fa-solid fa-sun" aria-hidden="true"></i></button></li>
                     <!-- CERRAR SESIÓN -->
                     <li class="nav-item">
-                        <a class="nav-link glass-logout" th:href="@{/logout}" aria-label="Cerrar sesión">
+                        <a class="nav-link glass-logout" th:href="@{/logout}" aria-label="Cerrar sesión" title="Cerrar sesión">
                             <i class="fa-solid fa-right-from-bracket me-1"></i><span class="nav-text">Cerrar
                                 Sesión</span>
                         </a>

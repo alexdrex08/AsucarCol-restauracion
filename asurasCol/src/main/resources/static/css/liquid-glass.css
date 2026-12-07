@@ -173,7 +173,20 @@ body footer.bg-dark a{color:var(--glass-focus)!important;}
 body>header[role="banner"]{position:relative;z-index:1040;isolation:isolate;overflow:visible;}
 .asuras-glass-nav.navbar{position:relative;z-index:1041;overflow:visible;}
 .asuras-glass-nav .dropdown-menu{z-index:1042;box-shadow:var(--glass-shadow);background:var(--mc-surface)!important;}
-@media(min-width:992px){.asuras-glass-nav .navbar-collapse{overflow:visible;}}
+/* Keep navigation intrinsic width and reserve a separate space for theme/session.
+   If labels grow (zoom, custom system name), wrap instead of overlapping. */
+@media(min-width:992px){
+ .asuras-glass-nav.navbar-expand-lg>.container-fluid{flex-wrap:wrap;gap:.3rem .45rem;}
+ .asuras-glass-nav .navbar-collapse{overflow:visible;flex:1 0 auto;min-width:max-content;}
+ .asuras-glass-nav .navbar-collapse>.navbar-nav>.nav-item,.asuras-glass-nav .collapso,.asuras-glass-nav .glass-nav-actions{flex-shrink:0;}
+ .asuras-glass-nav .glass-nav-actions{margin-left:auto;}
+}
+@media(min-width:992px) and (max-width:1399.98px){
+ .asuras-glass-nav .navbar-collapse>.navbar-nav{justify-content:flex-start;gap:.15rem;}
+ .asuras-glass-nav .navbar-nav .nav-link{min-width:44px;text-align:center;}
+ .asuras-glass-nav .navbar-nav .nav-link>i{margin-right:0!important;}
+ .asuras-glass-nav .glass-theme-toggle{width:44px;height:44px;}
+}
 /* El chat se queda dentro de la capa de cabecera; los modales Bootstrap conservan prioridad. */
 .analytics-workspace{min-width:0;}
 .analytics-tabs{display:flex;gap:.35rem;flex-wrap:wrap;padding:.35rem;background:var(--mc-surface-alt);border-radius:1rem;margin-bottom:1rem;}

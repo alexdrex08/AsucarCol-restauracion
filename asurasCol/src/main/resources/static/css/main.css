@@ -105,21 +105,21 @@ section.bg-dark {
 }
 
 
-@media (min-width: 992px) and (max-width: 1165px) {
-    .navbar-nav .nav-link .nav-text {
+@media (min-width: 992px) and (max-width: 1399.98px) {
+    .asuras-glass-nav .navbar-nav .nav-link .nav-text {
         display: none !important;
     }
 
-    .navbar-nav .nav-link i {
+    .asuras-glass-nav .navbar-nav .nav-link i {
 
         font-size: 1.2rem;
     }
 
-    .navbar-nav .dropdown-toggle .nav-text {
+    .asuras-glass-nav .navbar-nav .dropdown-toggle .nav-text {
         display: none !important;
     }
 
-    .navbar-nav .dropdown-toggle::after {
+    .asuras-glass-nav .navbar-nav .dropdown-toggle::after {
         margin-left: 0.255em;
     }
 }
