@@ -27,6 +27,7 @@ public class RestauracionMapper {
                 .estadoOrden(r.getEstadoActual().getOrden())
                 .fechaCreacion(r.getFechaCreacion())
                 .fechaEntrega(r.getFechaEntrega())
+                .tieneObservacion(r.getObservaciones()!=null&&!r.getObservaciones().isBlank())
                 .build();
     }
 

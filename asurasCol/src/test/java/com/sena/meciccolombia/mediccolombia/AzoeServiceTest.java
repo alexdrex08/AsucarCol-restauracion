@@ -17,7 +17,7 @@ class AzoeServiceTest {
     final IRestauracionService restauraciones=mock(IRestauracionService.class);
     final ClienteService clientes=mock(ClienteService.class);
     final IAlertaRestauracionService alertas=mock(IAlertaRestauracionService.class);
-    final AzoeService azoe=new AzoeService(marcaciones,datos,restauraciones,clientes,alertas);
+    final AzoeService azoe=new AzoeService(marcaciones,datos,restauraciones,clientes,alertas,null);
     final AzoeService.Conversacion chat=new AzoeService.Conversacion();
     private AzoeService.Respuesta preguntar(String q){return azoe.consultar(chat,q,mes,null,hoy);}
     private RestauracionResumenDTO resumen(long id,String spv){

@@ -14,6 +14,10 @@ public interface ClienteDAO extends JpaRepository<Cliente, Long>{
     Optional<Cliente> findByIdentificacion(String identificacion);
 
     List<Cliente> findByActivoTrue();
+    org.springframework.data.domain.Page<Cliente> findByActivoTrue(org.springframework.data.domain.Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Query("select c from Cliente c where c.activo = true and (not exists (select t.id from Telefono t where t.cliente = c and t.numero is not null and trim(t.numero) <> '') or not exists (select m.id from Correo m where m.cliente = c and m.correoElectronico is not null and trim(m.correoElectronico) <> ''))")
+    org.springframework.data.domain.Page<Cliente> incompletosAzoe(org.springframework.data.domain.Pageable pageable);
 
     
 }

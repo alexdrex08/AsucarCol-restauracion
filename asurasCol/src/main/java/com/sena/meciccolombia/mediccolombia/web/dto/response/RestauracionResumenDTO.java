@@ -18,4 +18,5 @@ public class RestauracionResumenDTO {
     private LocalDateTime fechaCreacion;
     private LocalDateTime fechaEntrega;
     private Boolean activo;
+    private boolean tieneObservacion;
 }

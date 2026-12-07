@@ -151,7 +151,7 @@
                                             <input type="checkbox" class="form-check-input check-restauracion" th:aria-label="'Seleccionar restauración ' + ${r.numeroSpv}"
                                                 th:value="${r.id}">
                                         </td>
-                                        <td class="fw-bold" th:text="${r.numeroSpv}"></td>
+                                        <td class="fw-bold"><span th:text="${r.numeroSpv}"></span><span th:if="${r.tieneObservacion}" class="badge rounded-pill text-bg-secondary ms-1" title="Observación inicial registrada">1 observación</span></td>
                                         <td>
                                             <div class="fw-semibold small" th:text="${r.nombreCliente}"></div>
                                             <div class="text-muted small" th:text="${r.identificacionCliente}"></div>
