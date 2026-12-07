@@ -1,0 +1,3 @@
+# Azoe v0.6 — navegación conversacional
+
+Parche final Sprint 3.3. Reconoce «vamos a», «llévame a», «quiero ir a», «volvamos a» y destinos del menú. Configuración sin especificar solicita perfil, general o Aurora Glass. Solo navega mediante enlaces internos ya renderizados; no interpreta URL arbitrarias. Reutiliza el guard de cambios sin guardar y la autorización del servidor. Las operaciones pendientes de escritura tienen prioridad. Workspace conserva sus comandos independientes. La navegación es una carga real de página; conversación local y ventanas aún no persisten entre módulos. Pruebas: 43 comprobaciones de navegación Azoe correctas (DOM simulado). Pendiente comprobar navegación en navegador y cancelación del aviso real.
