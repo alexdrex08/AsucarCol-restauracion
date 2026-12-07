@@ -1,6 +1,7 @@
 <head th:fragment="head(titulo)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="asuras-shell-account" th:if="${#authentication != null and #authentication.principal != null and #authentication.principal != 'anonymousUser'}" th:content="|${#authentication.principal.id}:${esAdmin}|">
 
     <script th:inline="javascript">
         window.MC_USER_ID = /*[[${#authentication != null
@@ -58,6 +59,9 @@
 
     <link rel="stylesheet" th:href="@{/css/aurora-tailwind.generated.css}">
     <link rel="stylesheet" th:href="@{/css/aurora-refinement.css}">
+    <link rel="stylesheet" th:href="@{/css/aurora-core.css}">
+    <script th:src="@{/js/dashboard/graficos.js}" defer></script>
+    <script th:src="@{/js/aurora-core.js}" defer></script>
     <title th:text="${titulo} ? ${nombreSistema} : 'MedicColombia'">MedicColombia</title>
 
     <th:block th:replace="${linksExtra} ?: _" />

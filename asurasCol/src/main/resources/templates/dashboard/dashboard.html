@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{fragments/head :: head(titulo='Dashboard - Asuras Col', linksExtra=~{::#dash-style})}">
-    <link id="dash-style" rel="stylesheet" th:href="@{/css/reporte.css}">
+<head th:replace="~{fragments/head :: head(titulo='Dashboard - Asuras Col', linksExtra=~{})}">
 </head>
 
 <body class="toggled">
@@ -10,7 +9,7 @@
     <div class="d-flex" id="wrapper">
         <div th:replace="~{fragments/sidebar :: menu}"></div>
         <div id="page-content-wrapper">
-            <main class="container-fluid p-4 my-5" id="inicio-container">
+            <main data-ag-view="dashboard" class="container-fluid p-4 my-5" id="inicio-container">
 
                 <div class="ag-data-heading mb-4">
                     <h2 class="fw-bold text-dark mb-0">
@@ -338,7 +337,7 @@
     <footer th:replace="~{fragments/footer :: footer}"></footer>
     <div th:replace="~{fragments/scripts :: scripts}"></div>
 
-    <script th:src="@{/js/dashboard/graficos.js}"></script>
+
 
 </body>
 

@@ -1,4 +1,12 @@
 (function () {
+    'use strict';
+    const mounted=new WeakMap();
+    function mount(root){
+    if(!root||root.dataset.agView!=='dashboard'||mounted.has(root))return;
+    const controller=new AbortController();
+    const byId=id=>root.querySelector('#'+id);
+    const base=(document.getElementById('azoe-root')?.dataset.base||'/').replace(/\/$/,'');
+    const get=url=>fetch(base+url,{signal:controller.signal,credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{if(controller.signal.aborted)throw Error('disposed');return data;});
 
     const COLORES = {
         estado: ['#0d6efd', '#ffc107', '#198754', '#dc3545', '#6c757d', '#0dcaf0', '#fd7e14'],
@@ -14,8 +22,8 @@
         sinGuia: '#dc3545',
     };
 
-    function ocultarSpinner(id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
-    function mostrarError(id) { const el = document.getElementById(id); if (el) el.style.display = ''; }
+    function ocultarSpinner(id) { const el = byId(id); if (el) el.style.display = 'none'; }
+    function mostrarError(id) { const el = byId(id); if (el) el.style.display = ''; }
     function nombreMesActual() { return new Date().toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }); }
 
     let loadedRest = false;
@@ -30,12 +38,12 @@
         loadedRest = true;
 
         // Doughnut por estado
-        fetch('/api/dashboard-restauraciones/por-estado')
-            .then(r => r.ok ? r.json() : Promise.reject())
+        get('/api/dashboard-restauraciones/por-estado')
             .then(data => {
+                if(controller.signal.aborted)return;
                 ocultarSpinner('spinnerEstado');
-                if (!data.length) { document.getElementById('graficoEstado').style.display = 'none'; return; }
-                const ctx = document.getElementById('graficoEstado').getContext('2d');
+                if (!data.length) { byId('graficoEstado').style.display = 'none'; return; }
+                const ctx = byId('graficoEstado').getContext('2d');
                 chartEstado = new Chart(ctx, {
                     type: 'doughnut',
                     data: {
@@ -48,25 +56,22 @@
                     },
                     options: { responsive: true, cutout: '68%', plugins: { legend: { display: false } } }
                 });
-                document.getElementById('leyendaEstado').innerHTML = data.map((d, i) =>
-                    `<span>
-                        <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${COLORES.estado[i % COLORES.estado.length]};margin-right:4px;"></span>
-                        ${d.estado}: <strong>${d.cantidad}</strong>
-                    </span>`).join('');
+                const legend=byId('leyendaEstado');legend.replaceChildren();
+                data.forEach((d,i)=>{const row=document.createElement('span'),dot=document.createElement('span'),count=document.createElement('strong');Object.assign(dot.style,{display:'inline-block',width:'10px',height:'10px',borderRadius:'50%',background:COLORES.estado[i%COLORES.estado.length],marginRight:'4px'});count.textContent=String(d.cantidad);row.append(dot,document.createTextNode(String(d.estado)+': '),count);legend.append(row);});
             })
-            .catch(() => { ocultarSpinner('spinnerEstado'); mostrarError('errorEstado'); });
+            .catch(() => { if(controller.signal.aborted)return; ocultarSpinner('spinnerEstado'); mostrarError('errorEstado'); });
 
         // Bar creadas vs entregadas por día
-        document.getElementById('labelMesRest').textContent = nombreMesActual();
-        fetch('/api/dashboard-restauraciones/por-dia?dias=30')
-            .then(r => r.ok ? r.json() : Promise.reject())
+        byId('labelMesRest').textContent = nombreMesActual();
+        get('/api/dashboard-restauraciones/por-dia?dias=30')
             .then(data => {
+                if(controller.signal.aborted)return;
                 ocultarSpinner('spinnerDia');
                 const labels = data.map(d => {
                     const [y, m, dd] = d.fecha.split('-');
                     return `${dd}/${m}`;
                 });
-                const ctx = document.getElementById('graficoDia').getContext('2d');
+                const ctx = byId('graficoDia').getContext('2d');
                 chartDia = new Chart(ctx, {
                     type: 'bar',
                     data: {
@@ -94,7 +99,7 @@
                     }
                 });
             })
-            .catch(() => { ocultarSpinner('spinnerDia'); mostrarError('errorDia'); });
+            .catch(() => { if(controller.signal.aborted)return; ocultarSpinner('spinnerDia'); mostrarError('errorDia'); });
     }
 
     // ═══════════════════ TAB 2: TIPOS ═══════════════════
@@ -103,12 +108,12 @@
         loadedTipos = true;
 
         // Line: creadas últimos 30 días
-        fetch('/api/dashboard-restauraciones/por-dia?dias=30')
-            .then(r => r.ok ? r.json() : Promise.reject())
+        get('/api/dashboard-restauraciones/por-dia?dias=30')
             .then(data => {
+                if(controller.signal.aborted)return;
                 ocultarSpinner('spinnerLinea');
                 const labels = data.map(d => { const [y, m, dd] = d.fecha.split('-'); return `${dd}/${m}`; });
-                const ctx = document.getElementById('graficoLinea').getContext('2d');
+                const ctx = byId('graficoLinea').getContext('2d');
                 chartLinea = new Chart(ctx, {
                     type: 'line',
                     data: {
@@ -132,16 +137,16 @@
                     }
                 });
             })
-            .catch(() => { ocultarSpinner('spinnerLinea'); mostrarError('errorLinea'); });
+            .catch(() => { if(controller.signal.aborted)return; ocultarSpinner('spinnerLinea'); mostrarError('errorLinea'); });
 
         // Bar top tipos
-        fetch('/api/dashboard-restauraciones/por-tipo')
-            .then(r => r.ok ? r.json() : Promise.reject())
+        get('/api/dashboard-restauraciones/por-tipo')
             .then(data => {
+                if(controller.signal.aborted)return;
                 ocultarSpinner('spinnerTipos');
                 const top = data.slice(0, 5);
-                if (!top.length) { document.getElementById('sinTipos').style.display = ''; return; }
-                const ctx = document.getElementById('graficoTopTipos').getContext('2d');
+                if (!top.length) { byId('sinTipos').style.display = ''; return; }
+                const ctx = byId('graficoTopTipos').getContext('2d');
                 chartTipos = new Chart(ctx, {
                     type: 'bar',
                     data: {
@@ -165,7 +170,7 @@
                     }
                 });
             })
-            .catch(() => { ocultarSpinner('spinnerTipos'); mostrarError('errorTipos'); });
+            .catch(() => { if(controller.signal.aborted)return; ocultarSpinner('spinnerTipos'); mostrarError('errorTipos'); });
     }
 
     // ═══════════════════ TAB 3: CLIENTES ═══════════════════
@@ -174,11 +179,11 @@
         loadedClientes = true;
 
         // Doughnut con/sin guía
-        fetch('/api/dashboard-restauraciones/con-guia')
-            .then(r => r.ok ? r.json() : Promise.reject())
+        get('/api/dashboard-restauraciones/con-guia')
             .then(data => {
+                if(controller.signal.aborted)return;
                 ocultarSpinner('spinnerGuia');
-                const ctx = document.getElementById('graficoGuia').getContext('2d');
+                const ctx = byId('graficoGuia').getContext('2d');
                 chartGuia = new Chart(ctx, {
                     type: 'doughnut',
                     data: {
@@ -191,19 +196,18 @@
                     },
                     options: { responsive: true, cutout: '65%', plugins: { legend: { display: false } } }
                 });
-                document.getElementById('leyendaGuia').innerHTML = `
-                    <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${COLORES.conGuia};margin-right:4px;"></span>Con guía: <strong>${data.conGuia}</strong></span>
-                    <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${COLORES.sinGuia};margin-right:4px;"></span>Sin guía: <strong>${data.sinGuia}</strong></span>`;
+                const legend=byId('leyendaGuia');legend.replaceChildren();
+                for(const [label,value,color] of [['Con guía',data.conGuia,COLORES.conGuia],['Sin guía',data.sinGuia,COLORES.sinGuia]]){const row=document.createElement('span'),dot=document.createElement('span'),count=document.createElement('strong');Object.assign(dot.style,{display:'inline-block',width:'10px',height:'10px',borderRadius:'50%',background:color,marginRight:'4px'});count.textContent=String(value);row.append(dot,document.createTextNode(label+': '),count);legend.append(row);}
             })
-            .catch(() => { ocultarSpinner('spinnerGuia'); mostrarError('errorGuia'); });
+            .catch(() => { if(controller.signal.aborted)return; ocultarSpinner('spinnerGuia'); mostrarError('errorGuia'); });
 
         // Bar top clientes
-        fetch('/api/dashboard-restauraciones/top-clientes?limite=5')
-            .then(r => r.ok ? r.json() : Promise.reject())
+        get('/api/dashboard-restauraciones/top-clientes?limite=5')
             .then(data => {
+                if(controller.signal.aborted)return;
                 ocultarSpinner('spinnerClientes');
-                if (!data.length) { document.getElementById('sinClientes').style.display = ''; return; }
-                const ctx = document.getElementById('graficoTopClientes').getContext('2d');
+                if (!data.length) { byId('sinClientes').style.display = ''; return; }
+                const ctx = byId('graficoTopClientes').getContext('2d');
                 chartClientes = new Chart(ctx, {
                     type: 'bar',
                     data: {
@@ -227,20 +231,23 @@
                     }
                 });
             })
-            .catch(() => { ocultarSpinner('spinnerClientes'); mostrarError('errorClientes'); });
+            .catch(() => { if(controller.signal.aborted)return; ocultarSpinner('spinnerClientes'); mostrarError('errorClientes'); });
     }
 
-    // ═══════════════════ LAZY LOADING ═══════════════════
-    document.addEventListener('DOMContentLoaded', function () {
-        loadRestauraciones();
-        document.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => {
-            tab.addEventListener('shown.bs.tab', function () {
-                const target = this.getAttribute('data-bs-target');
-                if (target === '#content-restauraciones') loadRestauraciones();
-                else if (target === '#content-tipos') loadTipos();
-                else if (target === '#content-clientes') loadClientes();
-            });
-        });
+    const onTab=e=>{
+        const target=e.target.getAttribute('data-bs-target');
+        if(target==='#content-restauraciones')loadRestauraciones();
+        else if(target==='#content-tipos')loadTipos();
+        else if(target==='#content-clientes')loadClientes();
+    };
+    root.addEventListener('shown.bs.tab',onTab);
+    mounted.set(root,()=>{
+        controller.abort();root.removeEventListener('shown.bs.tab',onTab);
+        [chartEstado,chartDia,chartLinea,chartTipos,chartGuia,chartClientes].forEach(c=>c?.destroy());
+        mounted.delete(root);
     });
-
+    loadRestauraciones();
+    }
+    window.AuroraDashboard=Object.freeze({mount,dispose:root=>mounted.get(root)?.()});
+    mount(document.querySelector('main[data-ag-view="dashboard"]'));
 })();

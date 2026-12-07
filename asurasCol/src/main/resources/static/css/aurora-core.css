@@ -1,0 +1,112 @@
+    /* Estilos de los tabs mejorados */
+    main[data-ag-view="dashboard"] .nav-tabs .nav-link {
+        color: #6c757d;
+        font-weight: 500;
+        border: none;
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        transition: all 0.3s ease;
+        position: relative;
+    }
+
+    main[data-ag-view="dashboard"] .nav-tabs .nav-link:hover {
+        background-color: rgba(0, 0, 0, 0.05);
+        color: #212529;
+        transform: translateY(-1px);
+    }
+
+    main[data-ag-view="dashboard"] .nav-tabs .nav-link.active {
+        color: #0d6efd;
+        background-color: #e7f1ff;
+        border: none;
+        box-shadow: 0 2px 8px rgba(13, 110, 253, 0.12);
+    }
+
+    main[data-ag-view="dashboard"] .nav-tabs .nav-link.active::after {
+        content: '';
+        position: absolute;
+        bottom: -1px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 30px;
+        height: 3px;
+        background-color: #0d6efd;
+        border-radius: 3px 3px 0 0;
+    }
+
+    main[data-ag-view="dashboard"] .nav-tabs .nav-link i {
+        font-size: 0.95rem;
+    }
+
+    main[data-ag-view="dashboard"] .tab-pane {
+        animation: fadeInTab 0.3s ease;
+    }
+
+    @keyframes fadeInTab {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    main[data-ag-view="dashboard"] .badge.bg-warning.bg-opacity-10,
+    main[data-ag-view="dashboard"] .badge.bg-info.bg-opacity-10 {
+        border-radius: 12px;
+        transition: all 0.3s ease;
+    }
+
+    main[data-ag-view="dashboard"] .badge.bg-warning.bg-opacity-10:hover,
+    main[data-ag-view="dashboard"] .badge.bg-info.bg-opacity-10:hover {
+        transform: scale(1.05);
+    }
+
+    main[data-ag-view="dashboard"] .hover-shadow {
+        transition: all 0.3s ease;
+    }
+
+    main[data-ag-view="dashboard"] .hover-shadow:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    }
+
+    /* Ajustes responsive para los tabs */
+    @media (max-width: 768px) {
+        main[data-ag-view="dashboard"] .nav-tabs .nav-link {
+            font-size: 0.85rem;
+            padding: 0.5rem 0.75rem;
+        }
+
+        main[data-ag-view="dashboard"] .nav-tabs .nav-link i {
+            font-size: 0.8rem;
+        }
+
+        main[data-ag-view="dashboard"] .tab-pane .d-flex .d-none.d-md-block {
+            display: none !important;
+        }
+    }
+
+
+    main[data-ag-view="dashboard"] .bg-light.rounded-top {
+        background-color: #f8f9fa !important;
+        border-radius: 0.5rem 0.5rem 0 0 !important;
+    }
+
+    main[data-ag-view="dashboard"] .bg-light.rounded-top .nav-tabs {
+        margin-bottom: 0 !important;
+    }
+
+    main[data-ag-view="dashboard"] .card-body.p-0 .tab-content {
+        background-color: #ffffff;
+        border-radius: 0 0 0.5rem 0.5rem;
+    }
+/* Aurora Core: loading signal without hiding the current page. */
+.ag-core-progress{position:fixed;z-index:1044;top:0;left:0;width:100%;height:3px;pointer-events:none;background:var(--glass-edge);overflow:hidden;}
+.ag-core-progress[hidden]{display:none!important;}
+.ag-core-progress::after{content:"";display:block;width:38%;height:100%;background:var(--mc-text-heading);animation:ag-core-load 1s ease-in-out infinite;}
+@keyframes ag-core-load{from{transform:translateX(-100%)}to{transform:translateX(365%)}}
+@media(prefers-reduced-motion:reduce){.ag-core-progress::after{animation:none;width:100%;}}

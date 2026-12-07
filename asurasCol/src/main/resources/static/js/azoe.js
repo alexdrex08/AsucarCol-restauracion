@@ -42,7 +42,7 @@
  async function abrir(){panel.hidden=false;window.AuroraScrollEdges?.refresh(log.parentElement);window.AuroraScrollEdges?.refresh(suggestions.parentElement);launch.setAttribute('aria-expanded','true');launch.classList.remove('glass-drop');void launch.offsetWidth;launch.classList.add('glass-drop');if(!busy&&!loaded){await iniciar();}if(!panel.hidden)input.focus({preventScroll:true});}
  function cerrar(){if(panel.hidden)return;const rect=panel.getBoundingClientRect();panel.hidden=true;window.AuroraBubble?.pop(document.body,rect,'1048');launch.setAttribute('aria-expanded','false');launch.focus({preventScroll:true});}
  launch.addEventListener('click',()=>panel.hidden?abrir():cerrar());$('azoe-close').addEventListener('click',cerrar);
- document.querySelectorAll('[data-azoe-open]').forEach(x=>x.addEventListener('click',abrir));
+ document.addEventListener('click',e=>{if(e.target.closest('[data-azoe-open]'))abrir();});
  panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();cerrar();}});
  $('azoe-date-toggle').addEventListener('click',()=>mostrarFecha(dateRow.hidden));
  async function enviar(q){
