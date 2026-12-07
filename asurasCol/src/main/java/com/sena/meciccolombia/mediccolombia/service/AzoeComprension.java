@@ -32,7 +32,7 @@ public final class AzoeComprension {
         }
         if("marcacion".equals(dominio)){
             if(n.matches("(?:y )?(?:solo |solamente |unicamente )?(?:las )?(?:de )?(?:tipo )?[ab]"))return "y solo "+n.charAt(n.length()-1);
-            if(n.matches("(?:y )?(?:para |al |el )?(?:110|100)\\s*%?"))return "y para el "+(n.contains("110")?"110":"100")+"%";
+            if(n.matches("(?:y )?(?:para (?:el )?|al |el )?(?:110|100)\\s*%?"))return "y para el "+(n.contains("110")?"110":"100")+"%";
             if(n.matches("(?:y )?(?:ambas|ambos|los dos tipos|las dos|sin filtrar tipo)"))return "y ambos tipos";
             if(n.matches("(?:y )?(?:hoy|ayer|anteayer|manana|esta semana|este mes|semana pasada|mes pasado)"))return "y "+n.replaceFirst("^y ","");
         }
