@@ -8,8 +8,8 @@
  const lock=x=>{busy=x;submit.disabled=x;clear.disabled=x;log.setAttribute('aria-busy',String(x));};
  function mostrarFecha(open){dateRow.hidden=!open;$('azoe-date-toggle').setAttribute('aria-expanded',String(open));if(open)date.focus({preventScroll:true});}
  function sugerir(list){suggestions.replaceChildren();suggestions.scrollLeft=0;for(const q of list||[]){const b=element('button','azoe-chip',q);b.type='button';b.onclick=()=>enviar(q);suggestions.append(b);}window.AuroraScrollEdges?.refresh(suggestions.parentElement);}
- function mostrar(r,activo=true){
-  const box=element('article','azoe-reply ag-motion-message');box.append(element('strong','azoe-reply-title',r.titulo),element('p','',r.mensaje));
+ function mostrar(r,activo=true,animar=true){
+  const box=element('article','azoe-reply'+(animar?' ag-motion-message':''));box.append(element('strong','azoe-reply-title',r.titulo),element('p','',r.mensaje));
   if(r.datos?.length){
    const dl=element('dl','azoe-data'),rows=element('div','azoe-result-list');
    for(const d of r.datos){
@@ -27,7 +27,7 @@
   if(activo){operando=r.titulo.startsWith('Operación ·');confirmToken=r.opciones?.find(o=>/^confirmar [a-f0-9]{32}$/.test(o.valor))?.valor||null;fechaPendiente=!!r.pedirFecha;sugerir(r.sugerencias);if(fechaPendiente)mostrarFecha(true);}
   scroll();
  }
- function vista(v){log.classList.add('ag-chat-replay');window.AzoeWorkspace?.reset();fechaPendiente=false;date.value='';mostrarFecha(false);log.replaceChildren();mostrar(v.bienvenida,!v.historial.length);v.historial.forEach((t,i)=>{log.append(element('div','azoe-question-bubble',t.pregunta));mostrar(t.respuesta,i===v.historial.length-1);});scroll();requestAnimationFrame(()=>log.classList.remove('ag-chat-replay'));}
+ function vista(v){log.classList.add('ag-chat-replay');window.AzoeWorkspace?.reset();fechaPendiente=false;date.value='';mostrarFecha(false);log.replaceChildren();mostrar(v.bienvenida,!v.historial.length,false);v.historial.forEach((t,i)=>{log.append(element('div','azoe-question-bubble',t.pregunta));mostrar(t.respuesta,i===v.historial.length-1,false);});scroll();requestAnimationFrame(()=>log.classList.remove('ag-chat-replay'));}
  async function request(url,options={}){
   const resp=await fetch(url,{credentials:'same-origin',cache:'no-store',...options,headers:{Accept:'application/json',...(options.headers||{})}});
   if(!resp.ok||!resp.headers.get('content-type')?.includes('application/json'))throw Error();
@@ -48,11 +48,11 @@
  async function enviar(q){
   if(busy||!loaded)return;q=q.trim();if(!q)return;if(!operando&&/^(?:cierra|cerrar|oculta) (?:a )?azoe[.!]?$/i.test(q)){input.value='';cerrar();return;}
   const local=operando?null:window.AzoeWorkspace?.handle(q);
-  if(local){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble',q));input.value='';date.value='';mostrarFecha(false);mostrar(local);status.textContent='';if(!panel.hidden)input.focus({preventScroll:true});return;}
+  if(local){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(local);status.textContent='';if(!panel.hidden)input.focus({preventScroll:true});return;}
   lock(true);status.textContent='Consultando…';
   const fecha=date.value||null;
   log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);
-  log.append(element('div','azoe-question-bubble',(/^confirmar [a-f0-9]{32}$/.test(q)?'Confirmar operación':q)+(fecha?' · '+fecha:'')));scroll();input.value='';
+  log.append(element('div','azoe-question-bubble ag-motion-question',(/^confirmar [a-f0-9]{32}$/.test(q)?'Confirmar operación':q)+(fecha?' · '+fecha:'')));scroll();input.value='';
   try{
    const affirmative=/^(?:sí|si|confirmo|confirmar|sí confirmo|si confirmo|de acuerdo)$/i.test(q);const body={pregunta:confirmToken&&affirmative?confirmToken:q,periodo:root.dataset.periodo||null,fecha};
    const r=await request(root.dataset.endpoint,{method:'POST',headers:{'Content-Type':'application/json',[header]:csrf},body:JSON.stringify(body)});
