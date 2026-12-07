@@ -47,4 +47,11 @@ check(!styles.includes('not(.ag-sidebar-visible) .ag-sidebar-fog'),'no unconditi
 check(styles.includes('backdrop-filter:blur(0px)')&&styles.includes('backdrop-filter:blur(var(--ag-band-blur))'),'blur interpolates to zero');
 check(styles.includes('backdrop-filter 250ms ease')&&styles.includes('opacity 250ms ease')&&styles.includes('transform 250ms'),'shared visual duration');
 check(styles.includes('visibility 0s linear 250ms')&&styles.includes('transition-delay:0s'),'hide bands after fade');
+check(styles.includes('background:transparent!important;color:var(--ag-sidebar-ink)'),'normal menu material is transparent');
+check(!styles.includes('var(--ag-sense-chrome'),'no solid chrome gradient on navigation');
+check(styles.includes('--ag-band-blur:36px')&&styles.includes('--ag-band-blur:32px'),'strong backdrop blur on desktop and mobile');
+check(styles.includes('#000 var(--ag-sidebar-width),transparent 100%'),'mask fades after reading region');
+check(styles.includes('background-color:var(--ag-sidebar-tint)')&&styles.includes('background-color 250ms ease'),'neutral tint synchronized with blur');
+check(styles.includes('.ag-sidebar-band-1{display:none;}')&&!styles.includes('.ag-sidebar-band-3{display:none;}'),'mobile retains strong band and uses two layers');
+check(styles.includes('background:var(--ag-sense-solid,var(--mc-surface))!important')&&styles.includes('background:Canvas!important'),'solid accessibility fallback retained');
 console.log(checks+' comprobaciones de ciclo de vida de Immersive Sidebar correctas (DOM simulado).');
