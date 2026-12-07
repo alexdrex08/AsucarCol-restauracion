@@ -12,7 +12,8 @@
  form.querySelectorAll('[data-ag-sense-preset]').forEach(b=>b.addEventListener('click',()=>queueMicrotask(sync)));
  reset.addEventListener('click',()=>{slider.value=initial.nivel;slider.dispatchEvent(new Event('input',{bubbles:true}));workspace.checked=initial.activo;form.querySelectorAll('[name="tema"]').forEach(x=>x.checked=x.value===initial.tema);window.MedicolombiaTheme?.preview(initial.tema);sync();slider.focus();});
  form.addEventListener('submit',()=>{submitting=true;});
- window.addEventListener('beforeunload',e=>{if(!submitting&&dirty()){e.preventDefault();e.returnValue='';}});
+ window.AuroraConfirm?.registerDirty(()=>!submitting&&dirty());
+ window.addEventListener('beforeunload',e=>{if(!submitting&&dirty()&&!window.AuroraConfirm?.leaving()){e.preventDefault();e.returnValue='';}});
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
  sync();
 })();
