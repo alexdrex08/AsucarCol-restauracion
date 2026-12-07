@@ -72,7 +72,7 @@
    track(item);window.AuroraScrollEdges?.mount(frame);
    win.addEventListener('pointerdown',()=>raise(item),{passive:true});win.addEventListener('focusin',()=>raise(item));
    const drag=(handle,resize)=>{let dragState=null;
-     handle.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button')&&e.target!==grip||mobile||item.maximized)return;e.preventDefault();raise(item);handle.setPointerCapture(e.pointerId);dragState={id:e.pointerId,x:e.clientX,y:e.clientY,rect:{...item.rect}};});
+     handle.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button')&&e.target!==grip||mobile||item.maximized)return;e.preventDefault();item.motion?.cancel();raise(item);handle.setPointerCapture(e.pointerId);dragState={id:e.pointerId,x:e.clientX,y:e.clientY,rect:{...item.rect}};});
      handle.addEventListener('pointermove',e=>{if(!dragState||e.pointerId!==dragState.id)return;const dx=e.clientX-dragState.x,dy=e.clientY-dragState.y,r={...dragState.rect};if(resize){r.w+=dx;r.h+=dy;}else{r.x+=dx;r.y+=dy;}place(item,fit(r,view()));});
      const stop=e=>{if(dragState&&e.pointerId===dragState.id)dragState=null;};['pointerup','pointercancel','lostpointercapture'].forEach(ev=>handle.addEventListener(ev,stop));
    };drag(header,false);drag(grip,true);
@@ -84,7 +84,7 @@
    const b=view(),small=b.w<620,plan=planOpen(state(),id,small);
    if(!plan.ok)return inform(plan.reason==='dock'?'El Dock está lleno (5 de 5). Restaura una ventana del Dock y ciérrala, o cierra la ventana abierta.':'Ya tienes 3 ventanas abiertas. Minimiza o cierra una antes de abrir otra.');
    const source=x.state==='minimized'?dockTarget(id):rectOf(x.launch);
-   if(x.win)genie?.cancel(x.win);
+   if(x.win){x.motion?.cancel();genie?.cancel(x.win);}
    // Restoring frees a dock slot before a mobile swap. No content is destroyed.
    if(plan.swap){if(x.state==='minimized')x.state='open';for(const other of registry.values())if(other.id!==id&&other.state==='open')minimize(other.id,false,true);}
    if(!x.win){mountWindow(x);const i=[...registry.values()].filter(v=>v.state==='open').length;const w=Math.min(720,b.w),h=Math.min(520,b.h);x.rect={x:b.x+Math.min(i*28,Math.max(0,b.w-w)),y:b.y+Math.min(i*28,Math.max(0,b.h-h)),w,h};}
@@ -92,9 +92,9 @@
    const target=rectOf(x.win);const previous=document.activeElement;transition(x,target,source,true,()=>{if(focus&&x.state==='open'&&(document.activeElement===previous||document.activeElement===document.body||!document.activeElement?.isConnected))x.header.focus({preventScroll:true});});
    if(focus&&!x.win.inert)x.header.focus({preventScroll:true});emit(x.title+' abierta.');return true;
  }
- function minimize(id,focus=true,batch=false){if(!batch)clearIssue();const x=registry.get(id);if(!x||x.state!=='open')return false;if(!canMinimize(state()))return batch?false:inform('El Dock está lleno (5 de 5). Restaura una ventana del Dock y ciérrala antes de minimizar otra.');genie?.cancel(x.win);const from=rectOf(x.win);x.state='minimized';x.placeholder.querySelector('[data-ag-window-status]').textContent='Minimizado en el dock';if(batch){x.win.hidden=true;return true;}updateDock();if(focus)focusDock(id);const target=dockTarget(id);transition(x,from,target,false,()=>{if(x.state==='minimized')x.win.hidden=true;});emit(x.title+' minimizada.');return true;}
+ function minimize(id,focus=true,batch=false){if(!batch)clearIssue();const x=registry.get(id);if(!x||x.state!=='open')return false;if(!canMinimize(state()))return batch?false:inform('El Dock está lleno (5 de 5). Restaura una ventana del Dock y ciérrala antes de minimizar otra.');x.motion?.cancel();genie?.cancel(x.win);const from=rectOf(x.win);x.state='minimized';x.placeholder.querySelector('[data-ag-window-status]').textContent='Minimizado en el dock';if(batch){x.win.hidden=true;return true;}updateDock();if(focus)focusDock(id);const target=dockTarget(id);transition(x,from,target,false,()=>{if(x.state==='minimized')x.win.hidden=true;});emit(x.title+' minimizada.');return true;}
  function closeWindow(id,focus=true,batch=false){if(!batch)clearIssue();const x=registry.get(id);if(!x||x.state==='static')return false;
-   genie?.cancel(x.win);
+   x.motion?.cancel();genie?.cancel(x.win);
    const from=rectOf(x.win);
    if(!batch&&from&&!reduced())window.AuroraBubble?.pop(shell,from,x.win.style.zIndex);
    window.AuroraScrollEdges?.destroy(x.frame);x.placeholder.after(x.node);x.node.classList.remove('ag-window-detached');if(x.wasOpen!==null)x.node.open=x.wasOpen;
@@ -103,12 +103,13 @@
  function motionRect(x,from){if(!from||reduced()||!x.win?.animate)return;const to=rectOf(x.win);if(!to||!to.width||!to.height)return;x.motion?.cancel();x.motion=x.win.animate([{transformOrigin:'top left',transform:`translate(${from.left-to.left}px,${from.top-to.top}px) scale(${from.width/to.width},${from.height/to.height})`},{transformOrigin:'top left',transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'});const finish=window.AuroraGenie?.measure?.('geometry');if(finish)x.motion.finished.then(finish,finish);}
  function maximize(id){clearIssue();const x=registry.get(id);if(!x||x.state!=='open')return false;if(mobile)return false;genie?.cancel(x.win);const from=rectOf(x.win);x.motion?.cancel();
    if(!x.maximized){x.savedRect={...x.rect};x.maximized=true;}else{x.maximized=false;x.rect=x.savedRect||x.rect;}layout();motionRect(x,from);return true;}
- function move(id,dx,dy){clearIssue();const x=registry.get(id);if(!x||x.state!=='open'||mobile||x.maximized)return false;genie?.cancel(x.win);place(x,fit({...x.rect,x:x.rect.x+dx,y:x.rect.y+dy},view()));return true;}
+ function move(id,dx,dy){clearIssue();const x=registry.get(id);if(!x||x.state!=='open'||mobile||x.maximized)return false;x.motion?.cancel();genie?.cancel(x.win);place(x,fit({...x.rect,x:x.rect.x+dx,y:x.rect.y+dy},view()));return true;}
  function resizeBy(id,dw,dh){clearIssue();const x=registry.get(id);if(!x||x.state!=='open'||mobile||x.maximized)return false;genie?.cancel(x.win);place(x,fit({...x.rect,w:x.rect.w+dw,h:x.rect.h+dh},view()));return true;}
  function center(id){clearIssue();const x=registry.get(id);if(!x||x.state!=='open'||mobile||x.maximized)return false;genie?.cancel(x.win);const from=rectOf(x.win);x.motion?.cancel();const b=view();place(x,fit({...x.rect,x:b.x+(b.w-x.rect.w)/2,y:b.y+(b.h-x.rect.h)/2},b));motionRect(x,from);return true;}
  function all(action){clearIssue();let count=0;const affected=[];const before=stats();
    for(const x of registry.values()){
-     if(action==='close'&&closeWindow(x.id,false,count>0))count++;
+     if(action==='close'&&x.state==='open'&&closeWindow(x.id,false,false))count++;
+     else if(action==='close'&&x.state==='minimized'&&closeWindow(x.id,false,true))count++;
      if(action==='minimize'&&x.state==='open'&&canMinimize(state())){genie?.cancel(x.win);const from=rectOf(x.win);if(minimize(x.id,false,true)){affected.push({x,from});count++;}}
      if(action==='restore'&&x.state==='minimized'){if(stats().open>=stats().openMax)break;if(open(x.id,false))count++;}
    }

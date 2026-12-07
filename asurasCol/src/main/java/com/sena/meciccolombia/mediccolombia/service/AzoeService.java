@@ -94,9 +94,9 @@ public class AzoeService {
             c.hoyConsulta=hoy;
             Respuesta r=operaciones==null?null:operaciones.procesar(c.flujo,pregunta.trim(),c.usuarioId,hoy,fechaElegida);
             if(r==null)r=resolver(c,pregunta.trim(),periodo,fechaElegida,hoy);
-            else {c.tema=r.titulo().contains("Marcaciones")?Tema.MARCACIONES:r.titulo().contains("Estado")?Tema.RESTAURACIONES:c.tema;}
+            else {c.opciones=List.of();c.actual=null;c.pendiente=null;c.consultaFecha=null;c.filtroRest=null;c.preguntaRecuento=null;c.listadoEspecial=null;c.numeroPendiente=null;c.dominio="";c.tema="venta".equals(c.flujo.tipo)||r.titulo().contains("Marcaciones")?Tema.MARCACIONES:"restauracion".equals(c.flujo.tipo)||r.titulo().contains("Estado")?Tema.RESTAURACIONES:c.tema;}
 
-            c.guardar(pregunta.trim().replaceAll("(?<![0-9])([0-9]{5,50})(?![0-9])","[identificador]").replaceAll("(?i)^confirmar [a-f0-9]{32}$","Confirmar operación"),r);return r;
+            c.guardar(pregunta.trim().replaceAll("(?i)^confirmar [a-f0-9]{32}$","Confirmar operación").replaceAll("(?<![0-9])([0-9]{5,50})(?![0-9])","[identificador]"),r);return r;
         }
     }
     private Respuesta resolver(Conversacion c,String pregunta,YearMonth periodo,LocalDate elegida,LocalDate hoy){
@@ -141,7 +141,7 @@ public class AzoeService {
                 return listadoEspecial(c,c.listadoEspecial,Math.max(0,c.paginaEspecial+(n.contains("siguiente")?1:-1)));
             }
             if(n.matches("^(?:(?:lista|listar|listado|muestrame|mostrar)(?: de)? (?:los )?clientes|clientes)$"))return listadoEspecial(c,"clientes",0);
-            if(tiene(n,"clientes")&&tiene(n,"incomplet\\w*|sin telefono|sin correo|faltan datos"))return listadoEspecial(c,"incompletos",0);
+            if(tiene(n,"clientes")&&tiene(n,"incomplet\\w*|faltan datos"))return listadoEspecial(c,"incompletos",0);
             if(tiene(n,"restauraci\\w*")&&tiene(n,"con observacion\\w*|que tienen observacion\\w*|con comentario inicial"))return listadoEspecial(c,"observaciones",0);
             if(tiene(n,"restauraci\\w*|estauraci\\w*")&&tiene(n,"mas reciente|ultima registrada|ultima creada|ultimo registro")){
                 c.cancelarConsulta();c.tema=Tema.RESTAURACIONES;
@@ -171,6 +171,7 @@ public class AzoeService {
                     return texto("Cliente no encontrado","No hay un cliente activo con ese documento. Si es un SPV completo, escribe SPV seguido del número.",INICIO);
                 }
                 if(completo)n="spv "+num;
+                else if(num.length()==4&&!n.equals(num)){c.numeroPendiente=num;return texto("¿Qué identificador es?","¿Es un SPV de cuatro cifras o un documento de cliente?",List.of("SPV","Documento"));}
             }
             if(n.matches("^(?:las )?restauraciones (?:en |con estado )?(?:tienda|garantia|borrador|entregadas?|entregados?|finalizadas?|abandonadas?|devueltas?|taller)$")){n="lista de "+n;pregunta=n;}
             Matcher parcial=Pattern.compile("\\brestauracion(?:es)? (?:del|de la|de) (?:(?:senor|senora|cliente) )?([a-z]+(?: [a-z]+){0,4}?)(?= (?:ya|esta|llego|tiene|fue|se encuentra|cuando|en que)\\b|$)").matcher(n);
@@ -388,17 +389,17 @@ public class AzoeService {
         c.tema=tipo.equals("observaciones")?Tema.RESTAURACIONES:Tema.CLIENTES;
         var datos=new ArrayList<Dato>();var sugerencias=new ArrayList<String>();var enlaces=new ArrayList<Enlace>();long total;boolean siguiente;
         if(tipo.equals("observaciones")){
-            var lista=restauraciones.listar().stream().filter(RestauracionResumenDTO::isTieneObservacion)
-                .sorted(Comparator.comparing(RestauracionResumenDTO::getFechaCreacion,Comparator.nullsLast(Comparator.reverseOrder())).thenComparing(RestauracionResumenDTO::getId)).toList();
-            total=lista.size();siguiente=(long)(pagina+1)*8<total;
-            lista.stream().skip((long)pagina*8).limit(8).forEach(x->{datos.add(dato("SPV "+x.getNumeroSpv(),x.getNombreCliente()+" · 1 observación inicial"));enlaces.add(new Enlace("Abrir SPV "+x.getNumeroSpv(),"/restauraciones/"+x.getId()));});
+            var p=restauraciones.observacionesAzoe(pagina);total=p.total();siguiente=p.siguiente();
+            for(var x:p.filas()){datos.add(dato("SPV "+x.spv(),x.cliente()+" · 1 observación inicial"));enlaces.add(new Enlace("Abrir SPV "+x.spv(),"/restauraciones/"+x.id()));}
         }else{
             var p=sistema.clientes(tipo.equals("incompletos"),pagina);total=p.total();siguiente=p.siguiente();
-            for(var x:p.filas()){datos.add(dato("Cliente",x.getNombreCliente()));enlaces.add(new Enlace("Ficha: "+x.getNombreCliente(),"/clientes/"+x.getId()));}
+            c.opciones=p.filas().stream().map(AzoeService::seleccionCliente).toList();c.pendiente="cliente";
+            for(var x:p.filas())enlaces.add(new Enlace("Ficha: "+x.getNombreCliente(),"/clientes/"+x.getId()));
         }
         if(pagina>0)sugerencias.add("Página anterior");if(siguiente)sugerencias.add("Página siguiente");
-        return respuesta(tipo.equals("observaciones")?"Restauraciones con observación":tipo.equals("incompletos")?"Clientes con contacto incompleto":"Lista de clientes",
-            "Total: "+F.entero(total)+". Página "+(pagina+1)+". "+(tipo.equals("incompletos")?"Se considera incompleto si falta teléfono o correo; la dirección no se exige.":""),datos,sugerencias,enlaces,false);
+        var opts=new ArrayList<Opcion>();for(int i=0;i<c.opciones.size();i++)opts.add(new Opcion(i+1,c.opciones.get(i).etiqueta(),String.valueOf(i+1)));
+        return new Respuesta(tipo.equals("observaciones")?"Restauraciones con observación":tipo.equals("incompletos")?"Clientes con contacto incompleto":"Lista de clientes",
+            "Total: "+F.entero(total)+". Página "+(pagina+1)+". "+(tipo.equals("incompletos")?"Se considera incompleto si falta teléfono o correo; la dirección no se exige.":""),datos,opts,sugerencias,enlaces,false);
     }
     private Respuesta recuento(Conversacion c,AzoeRecuento.Filtro f,int pagina,boolean listar){
         var resultado=restauraciones.consultarAzoe(f,pagina);

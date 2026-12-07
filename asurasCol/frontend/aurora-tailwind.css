@@ -1,0 +1,7 @@
+/* Tailwind utilities only — no Preflight; Bootstrap retains its own base rules. */
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(tw) source(none);
+@source "../src/main/resources/templates";
+@source "../src/main/resources/static/js";
+@theme { --animate-aurora-enter: ag-dialog-in .26s cubic-bezier(.2,.8,.2,1) both; }

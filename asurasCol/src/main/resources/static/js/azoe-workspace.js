@@ -56,7 +56,7 @@
      if(action==='restore'&&current.state==='open'&&current.maximized){if(ws.maximize(current.id)){last=current.id;return reply('He restaurado el tamaño anterior de '+current.title+'.');}}
      if(action==='restore'&&current.state==='static')return reply(current.title+' ya está en su posición original. Puedes pedirme que la abra como ventana.');
      if(ws.open(current.id,false)){last=current.id;return reply('He mostrado '+current.title+'. Puedes moverla, minimizarla o devolverla a su lugar.');}
-   }else if(action==='close'){if(ws.close(current.id,false)){last=current.id;return reply(current.title+' volvió a su lugar original. No he eliminado datos.');}}
+   }else if(action==='close'){if(current.state==='minimized')return reply('Primero restaura '+current.title+' desde el Dock; luego puedo cerrarla.');if(ws.close(current.id,false)){last=current.id;return reply(current.title+' volvió a su lugar original. No he eliminado datos.');}}
    else if(action==='minimize'){if(ws.minimize(current.id,false)){last=current.id;return reply(current.title+' está en el dock. Puedes pedirme que la restaure.');}}
    else if(action==='maximize'){if(current.maximized)return reply(current.title+' ya está maximizada.');if(ws.maximize(current.id)){last=current.id;return reply('He cambiado el tamaño de '+current.title+'.');}}
    else if(action==='center'){if(ws.center(current.id)){last=current.id;return reply(current.title+' está centrada.');}}

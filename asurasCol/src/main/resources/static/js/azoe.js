@@ -5,15 +5,15 @@
  const element=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el;};
  const scroll=()=>{log.scrollTop=log.scrollHeight;window.AuroraScrollEdges?.refresh(log.parentElement);};
  const clear=$('azoe-clear'),submit=form.querySelector('[type="submit"]');
- const lock=x=>{busy=x;submit.disabled=x;clear.disabled=x;};
+ const lock=x=>{busy=x;submit.disabled=x;clear.disabled=x;log.setAttribute('aria-busy',String(x));};
  function mostrarFecha(open){dateRow.hidden=!open;$('azoe-date-toggle').setAttribute('aria-expanded',String(open));if(open)date.focus({preventScroll:true});}
  function sugerir(list){suggestions.replaceChildren();suggestions.scrollLeft=0;for(const q of list||[]){const b=element('button','azoe-chip',q);b.type='button';b.onclick=()=>enviar(q);suggestions.append(b);}window.AuroraScrollEdges?.refresh(suggestions.parentElement);}
  function mostrar(r,activo=true){
-  const box=element('article','azoe-reply');box.append(element('strong','azoe-reply-title',r.titulo),element('p','',r.mensaje));
+  const box=element('article','azoe-reply ag-motion-message');box.append(element('strong','azoe-reply-title',r.titulo),element('p','',r.mensaje));
   if(r.datos?.length){
    const dl=element('dl','azoe-data'),rows=element('div','azoe-result-list');
    for(const d of r.datos){
-    if(r.titulo==='Lista de restauraciones'&&/^SPV [0-9]{4,50}$/.test(d.etiqueta)){
+    if((r.titulo==='Lista de restauraciones'||r.titulo==='Restauraciones con observación')&&/^SPV [0-9]{4,50}$/.test(d.etiqueta)){
       const row=element('div','azoe-result-row'),b=element('button','azoe-result-spv',d.etiqueta);
       b.type='button';b.onclick=()=>enviar(d.etiqueta.slice(4));
       row.append(b,element('small','',d.valor));rows.append(row);
@@ -27,7 +27,7 @@
   if(activo){operando=r.titulo.startsWith('Operación ·');confirmToken=r.opciones?.find(o=>/^confirmar [a-f0-9]{32}$/.test(o.valor))?.valor||null;fechaPendiente=!!r.pedirFecha;sugerir(r.sugerencias);if(fechaPendiente)mostrarFecha(true);}
   scroll();
  }
- function vista(v){log.classList.add('ag-chat-replay');fechaPendiente=false;date.value='';mostrarFecha(false);log.replaceChildren();mostrar(v.bienvenida,!v.historial.length);v.historial.forEach((t,i)=>{log.append(element('div','azoe-question-bubble',t.pregunta));mostrar(t.respuesta,i===v.historial.length-1);});scroll();requestAnimationFrame(()=>log.classList.remove('ag-chat-replay'));}
+ function vista(v){log.classList.add('ag-chat-replay');window.AzoeWorkspace?.reset();fechaPendiente=false;date.value='';mostrarFecha(false);log.replaceChildren();mostrar(v.bienvenida,!v.historial.length);v.historial.forEach((t,i)=>{log.append(element('div','azoe-question-bubble',t.pregunta));mostrar(t.respuesta,i===v.historial.length-1);});scroll();requestAnimationFrame(()=>log.classList.remove('ag-chat-replay'));}
  async function request(url,options={}){
   const resp=await fetch(url,{credentials:'same-origin',cache:'no-store',...options,headers:{Accept:'application/json',...(options.headers||{})}});
   if(!resp.ok||!resp.headers.get('content-type')?.includes('application/json'))throw Error();
@@ -46,7 +46,7 @@
  panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();cerrar();}});
  $('azoe-date-toggle').addEventListener('click',()=>mostrarFecha(dateRow.hidden));
  async function enviar(q){
-  if(busy||!loaded)return;q=q.trim();if(!q)return;
+  if(busy||!loaded)return;q=q.trim();if(!q)return;if(!operando&&/^(?:cierra|cerrar|oculta) (?:a )?azoe[.!]?$/i.test(q)){input.value='';cerrar();return;}
   const local=operando?null:window.AzoeWorkspace?.handle(q);
   if(local){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble',q));input.value='';date.value='';mostrarFecha(false);mostrar(local);status.textContent='';if(!panel.hidden)input.focus({preventScroll:true});return;}
   lock(true);status.textContent='Consultando…';
@@ -57,7 +57,7 @@
    const affirmative=/^(?:sí|si|confirmo|confirmar|sí confirmo|si confirmo|de acuerdo)$/i.test(q);const body={pregunta:confirmToken&&affirmative?confirmToken:q,periodo:root.dataset.periodo||null,fecha};
    const r=await request(root.dataset.endpoint,{method:'POST',headers:{'Content-Type':'application/json',[header]:csrf},body:JSON.stringify(body)});
    mostrar(r);if(!r.pedirFecha){date.value='';mostrarFecha(false);}status.textContent='';
-  }catch(e){status.textContent='No se pudo completar la consulta. Cierra y vuelve a abrir Azoe o recarga la página.';loaded=false;}
+  }catch(e){status.textContent='No se pudo comprobar el resultado. Revisa el registro antes de repetir una operación. Cierra y vuelve a abrir Azoe.';loaded=false;}
   finally{lock(false);if(!panel.hidden&&!fechaPendiente)input.focus({preventScroll:true});}
  }
  form.addEventListener('submit',e=>{e.preventDefault();const q=input.value.trim();if(q)enviar(q);else if(fechaPendiente&&date.value)enviar('Consultar fecha');});

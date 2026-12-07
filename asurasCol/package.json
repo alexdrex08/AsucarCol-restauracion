@@ -1,0 +1,13 @@
+{
+  "name": "asuras-aurora-build",
+  "version": "0.3.3",
+  "private": true,
+  "scripts": {
+    "build:aurora": "tailwindcss -i ./frontend/aurora-tailwind.css -o ./src/main/resources/static/css/aurora-tailwind.generated.css --minify",
+    "watch:aurora": "tailwindcss -i ./frontend/aurora-tailwind.css -o ./src/main/resources/static/css/aurora-tailwind.generated.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "4.1.18",
+    "@tailwindcss/cli": "4.1.18"
+  }
+}

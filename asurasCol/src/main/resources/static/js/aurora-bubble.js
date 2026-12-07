@@ -15,8 +15,8 @@
  function cancelAll(){for(const finish of [...active])finish();}
  function pop(layer,rect,z){
    if(!layer||!rect||!Number.isFinite(rect.width)||!Number.isFinite(rect.height)||rect.width<=0||rect.height<=0||matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)').matches)return false;
-   // A single burst at a time: rapid actions never accumulate decorative DOM.
-   cancelAll();
+   // At most two bursts (e.g. dock + window), evict oldest on rapid actions.
+   if(active.size>=2)[...active][0]();
    const wrap=document.createElement('div');wrap.className='ag-bubble-pop';wrap.inert=true;wrap.setAttribute('aria-hidden','true');
    Object.assign(wrap.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',zIndex:z||'1'});
    const skin=document.createElement('div');skin.className='ag-bubble-skin';wrap.append(skin);

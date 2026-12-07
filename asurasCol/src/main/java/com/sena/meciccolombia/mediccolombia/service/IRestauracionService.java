@@ -21,6 +21,7 @@ public interface IRestauracionService {
         List<RestauracionResumenDTO> buscarPorSufijoSpv(String sufijo);
         List<AzoeRecuento.Estado> estadosAzoe();
         AzoeRecuento.Pagina consultarAzoe(AzoeRecuento.Filtro filtro,int pagina);
+        AzoeRecuento.Pagina observacionesAzoe(int pagina);
 
         List<RestauracionResumenDTO> listarPorCliente(Long idCliente);
 

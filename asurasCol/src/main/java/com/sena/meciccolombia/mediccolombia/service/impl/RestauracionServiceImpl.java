@@ -290,6 +290,13 @@ public class RestauracionServiceImpl implements IRestauracionService {
 
         @Override
         @Transactional(readOnly = true)
+        public AzoeRecuento.Pagina observacionesAzoe(int pagina){
+            Specification<Restauracion> spec=(root,query,cb)->cb.and(cb.isNotNull(root.get("observaciones")),cb.notEqual(cb.trim(root.<String>get("observaciones")),""));
+            var p=restauracionDAO.findAll(spec,PageRequest.of(pagina,8,Sort.by(Sort.Order.desc("fechaCreacion"),Sort.Order.desc("id"))));
+            return new AzoeRecuento.Pagina(p.getTotalElements(),p.hasNext(),p.getContent().stream().map(x->new AzoeRecuento.Fila(x.getId(),x.getNumeroSpv(),x.getCliente().getNombreCliente(),x.getFechaCreacion())).toList());
+        }
+        @Override
+        @Transactional(readOnly = true)
         public List<RestauracionResumenDTO> listar() {
                 List<Restauracion> restauraciones = restauracionDAO.findAll();
                 Map<Long, String> ultimaGuia = obtenerUltimaGuiaPorRestauracion();

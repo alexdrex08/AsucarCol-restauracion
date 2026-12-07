@@ -18,7 +18,7 @@ public class AzoeConsultasSistema {
     private final ClienteMapper mapper;
     private final ConfiguracionUsuarioService preferencias;
     private final ConfiguracionSistemaService sistema;
-    private static final List<String> PERSONALES=List.of("tema","aurora_cristal_sense","aurora_workspace","items_por_pagina","filas_dashboard","idioma");
+    private static final List<String> PERSONALES=List.of("tema","aurora_cristal_sense","aurora_workspace","filas_por_pagina","filas_dashboard","idioma");
     private static final List<String> GLOBALES=List.of("nombre_sistema","nombre_empresa","version_sistema","TIENDA_CODIGO","TIENDA_REGION");
     public boolean admin(){
         var auth=SecurityContextHolder.getContext().getAuthentication();

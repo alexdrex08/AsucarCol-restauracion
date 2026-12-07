@@ -35,7 +35,7 @@ public class AzoeOperaciones {
         if(n.matches("^(?:cancelar(?: operacion)?|cancela|no|no gracias|ya no|mejor no|adios)$")&&f.paso!=null)return cancelar(f,"Cancelé el borrador. No se modificó ningún registro.");
         if(f.paso!=null){
             if("confirmar".equals(f.paso)){
-                if(!n.equals("confirmar "+f.token))return paso("Hay una operación pendiente. Utiliza el botón de confirmación del resumen o escribe cancelar. No ejecutaré otro comando mientras esté pendiente.","Cancelar operación");
+                if(!n.equals("confirmar "+f.token))return confirmar(f);
                 try{
                     // Consume antes de escribir: un segundo envío no repite la operación.
                     String tipo=f.tipo;var v=f.venta;var e=f.estado;int a=f.a,b=f.b;Long id=f.idEstado;String nombre=f.objetivo,obs=f.comentario;f.limpiar();
