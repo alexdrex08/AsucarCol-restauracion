@@ -10,6 +10,13 @@ import com.sena.meciccolombia.mediccolombia.domain.Restauracion;
 
 @Repository
 public interface RestauracionDAO extends JpaRepository<Restauracion, Long>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<Restauracion> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select r from Restauracion r where r.id = :id")
+    Optional<Restauracion> bloquearAzoe(@org.springframework.data.repository.query.Param("id") Long id);
+
+    @org.springframework.data.jpa.repository.Query("select r.id from Restauracion r where r.estadoActual.id = :id")
+    List<Long> idsPorEstado(@org.springframework.data.repository.query.Param("id") Long id);
+
     Optional<Restauracion> findByNumeroSpv(String numeroSpv);
     List<Restauracion> findByNumeroSpvEndingWithOrderByIdAsc(String sufijo);
 

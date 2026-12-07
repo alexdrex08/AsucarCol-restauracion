@@ -22,6 +22,7 @@ public class AzoeService {
     private final ClienteService clientes;
     private final IAlertaRestauracionService alertas;
     private final AzoeConsultasSistema sistema;
+    private final AzoeOperaciones operaciones;
     private static final MarcacionFormato F=new MarcacionFormato();
     private static final DateTimeFormatter FECHA=DateTimeFormatter.ofPattern("d 'de' MMMM 'de' uuuu",Locale.forLanguageTag("es-CO"));
     private static final DateTimeFormatter HORA=DateTimeFormatter.ofPattern("d 'de' MMMM 'de' uuuu, HH:mm",Locale.forLanguageTag("es-CO"));
@@ -46,7 +47,7 @@ public class AzoeService {
         private Tema tema=Tema.GENERAL;
         private int varianteSocial;
         public synchronized Tema tema(){return tema;}
-        private void cancelarConsulta(){opciones=List.of();actual=null;pendiente=null;consultaFecha=null;preguntaRecuento=null;marcacion=null;fechaMarcacion=null;filtroRest=null;paginaRest=0;dominio="";listadoEspecial=null;paginaEspecial=0;numeroPendiente=null;}
+        private void cancelarConsulta(){opciones=List.of();actual=null;pendiente=null;consultaFecha=null;preguntaRecuento=null;marcacion=null;fechaMarcacion=null;filtroRest=null;paginaRest=0;dominio="";listadoEspecial=null;paginaEspecial=0;numeroPendiente=null;flujo.limpiar();}
         private Long usuarioId;
         private String usuarioNombre;
         private AzoeRecuento.Filtro filtroRest;
@@ -55,6 +56,7 @@ public class AzoeService {
         private String listadoEspecial;
         private int paginaEspecial;
         private String numeroPendiente;
+        private final AzoeOperaciones.Flujo flujo=new AzoeOperaciones.Flujo();
         public synchronized void identificar(Long id,String nombre){usuarioId=id;usuarioNombre=nombre;}
         private Respuesta saludo(){return bienvenida(usuarioNombre);}
         public synchronized Vista vista(){return new Vista("0.6",List.copyOf(historial),saludo());}
@@ -64,7 +66,7 @@ public class AzoeService {
             while(historial.size()>30)historial.removeFirst();
         }
     }
-    private static Respuesta bienvenida(String nombre){return respuesta("Hola"+(nombre==null||nombre.isBlank()?"":", "+nombre)+". Soy Azoe","Soy tu asistente de Asuras Col, versión 0.6 (consultas ampliadas). Puedo ayudarte con marcaciones, clientes, restauraciones y Aurora Workspace. Puedo consultar información del sistema y guiarte en tus operaciones.",List.of(),INICIO,List.of(),false);}
+    private static Respuesta bienvenida(String nombre){return respuesta("Hola"+(nombre==null||nombre.isBlank()?"":", "+nombre)+". Soy Azoe","Soy tu asistente de Asuras Col, versión 0.6. Puedo ayudarte con marcaciones, clientes, restauraciones y Aurora Workspace. Puedo consultar datos y preparar cambios de estado y registros diarios, con confirmación explícita.",List.of(),INICIO,List.of(),false);}
     private static Respuesta respuesta(String t,String m,List<Dato> d,List<String> s,List<Enlace> e,boolean f){return new Respuesta(t,m,List.copyOf(d),List.of(),List.copyOf(s),List.copyOf(e),f);}
     private static Respuesta texto(String t,String m,List<String> sugerencias){return respuesta(t,m,List.of(),sugerencias,List.of(),false);}
     private static Dato dato(String k,String v){return new Dato(k,v==null||v.isBlank()?"No registrado":v);}
@@ -90,8 +92,11 @@ public class AzoeService {
         if(pregunta==null||pregunta.isBlank()||pregunta.length()>300)throw new IllegalArgumentException("Escribe una consulta de hasta 300 caracteres.");
         synchronized(c){
             c.hoyConsulta=hoy;
-            Respuesta r=resolver(c,pregunta.trim(),periodo,fechaElegida,hoy);
-            c.guardar(pregunta.trim().replaceAll("(?<![0-9])([0-9]{5,50})(?![0-9])","[identificador]"),r);return r;
+            Respuesta r=operaciones==null?null:operaciones.procesar(c.flujo,pregunta.trim(),c.usuarioId,hoy,fechaElegida);
+            if(r==null)r=resolver(c,pregunta.trim(),periodo,fechaElegida,hoy);
+            else {c.tema=r.titulo().contains("Marcaciones")?Tema.MARCACIONES:r.titulo().contains("Estado")?Tema.RESTAURACIONES:c.tema;}
+
+            c.guardar(pregunta.trim().replaceAll("(?<![0-9])([0-9]{5,50})(?![0-9])","[identificador]").replaceAll("(?i)^confirmar [a-f0-9]{32}$","Confirmar operación"),r);return r;
         }
     }
     private Respuesta resolver(Conversacion c,String pregunta,YearMonth periodo,LocalDate elegida,LocalDate hoy){
@@ -106,8 +111,8 @@ public class AzoeService {
         if(tiene(n,"ventana|ventanas|workspace|dock")&&!tiene(n,"ventana de tiempo"))
             return texto("Aurora Workspace","Las ventanas pertenecen a tu espacio de trabajo local. Consulta su capacidad y estado desde el chat de la página; no puedo deducirlos de los registros de negocio.",List.of("¿Cuántas ventanas puedo tener abiertas?","¿Qué ventanas tengo?"));
         if(tiene(n,"elimina|eliminar|borra|borrar|modifica|modificar|registra|registrar|guarda|guardar|actualiza|actualizar|cambia el estado"))
-            return texto("Solo consultas","No puedo cambiar registros. Utiliza los formularios y sus confirmaciones.",INICIO);
-        if(n.equals("ayuda")||n.equals("que puedes hacer")||AzoeComprension.esCapacidad(n))return texto("Así puedo ayudarte","Consulto datos de Asuras y relaciono preguntas sucesivas mediante reglas. Puedo conservar una fecha, un objetivo o una restauración mientras seguimos hablando. También administro ventanas si Workspace está activo. No soy IA ni modifico registros.",INICIO);
+            return texto("Solo consultas","Para operaciones compatibles usa «cambiar estado SPV 1234» o «hoy vendí 15 marcaciones». Otras acciones se hacen desde formularios.",INICIO);
+        if(n.equals("ayuda")||n.equals("que puedes hacer")||AzoeComprension.esCapacidad(n))return texto("Así puedo ayudarte","Consulto datos de Asuras y relaciono preguntas sucesivas mediante reglas. Puedo conservar una fecha, un objetivo o una restauración mientras seguimos hablando. También administro ventanas si Workspace está activo. No soy IA. Preparo operaciones con confirmación y validaciones del servidor.",INICIO);
         if(AzoeComprension.esContexto(n))return texto("Nuestro contexto", "Estamos en el tema de "+c.tema.name().toLowerCase(Locale.ROOT)+". "+(c.actual!=null?"Hay un registro seleccionado.":c.filtroRest!=null&&c.dominio.equals("recuento")?"Conservo los filtros del recuento.":c.marcacion!=null&&c.dominio.equals("marcacion")?"Conservo el alcance de la consulta de marcaciones.":"Puedes iniciar otra consulta."),INICIO);
         if(n.matches("^(?:que significa|que es|explica(?:me)?) (?:el )?(?:110 ?%|110|meta adicional)$"))return texto("Meta del 110%","El 110% corresponde al presupuesto base más un 10% adicional. El faltante se calcula contra ese objetivo, no sumando dos metas independientes.",List.of("¿Y para el 110%?","¿Cuánto me falta esta semana?"));
         if(n.matches("^(?:cuanto cuesta|cuanto vale|cual es (?:el )?precio de|precio de|tarifas? de) (?:la |las )?(?:marcacion(?:es)?|servicios?)(?: tipo [ab])?$"))return respuesta("Tarifas vigentes","Estas son las tarifas de los dos tipos de marcación.",List.of(dato("Tipo A",F.cop(MarcacionCalculos.TARIFA_A)),dato("Tipo B",F.cop(MarcacionCalculos.TARIFA_B))),List.of("¿A cuántas marcaciones equivalen $ 450.000?"),List.of(),false);

@@ -322,7 +322,7 @@ public class RestauracionServiceImpl implements IRestauracionService {
         public RestauracionDetalleDTO cambiarEstado(Long idRestauracion, CambiarEstadoRequestDTO dto,
                         Long idUsuario, List<MultipartFile> fotos) {
 
-                Restauracion r = restauracionDAO.findById(idRestauracion)
+                Restauracion r = restauracionDAO.bloquearAzoe(idRestauracion)
                                 .orElseThrow(() -> new RuntimeException("Restauración no encontrada"));
 
                 Usuario usuario = usuarioDAO.findById(idUsuario)
@@ -485,8 +485,10 @@ public class RestauracionServiceImpl implements IRestauracionService {
 
                 LocalDateTime limite = LocalDateTime.now().minusDays(7);
 
-                List<Restauracion> candidatas = restauracionDAO.findByEstadoActualId(estadoEntregado.getId());
-                for (Restauracion r : candidatas) {
+                List<Long> candidatas = restauracionDAO.idsPorEstado(estadoEntregado.getId());
+                for (Long id : candidatas) {
+                        Restauracion r=restauracionDAO.bloquearAzoe(id).orElse(null);
+                        if(r==null||!r.getEstadoActual().getId().equals(estadoEntregado.getId()))continue;
                         if (r.getFechaEntrega() == null)
                                 continue;
                         if (r.getFechaEntrega().isBefore(limite)) {
@@ -519,8 +521,10 @@ public class RestauracionServiceImpl implements IRestauracionService {
 
                 LocalDateTime limite = LocalDateTime.now().minusMonths(4);
 
-                List<Restauracion> candidatas = restauracionDAO.findByEstadoActualId(estadoTienda.getId());
-                for (Restauracion r : candidatas) {
+                List<Long> candidatas = restauracionDAO.idsPorEstado(estadoTienda.getId());
+                for (Long id : candidatas) {
+                        Restauracion r=restauracionDAO.bloquearAzoe(id).orElse(null);
+                        if(r==null||!r.getEstadoActual().getId().equals(estadoTienda.getId()))continue;
                         if (r.getFechaLlegadaTienda() == null)
                                 continue;
                         if (r.getFechaLlegadaTienda().isBefore(limite)) {
