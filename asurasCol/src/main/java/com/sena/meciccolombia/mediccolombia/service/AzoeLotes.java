@@ -25,19 +25,23 @@ final class AzoeLotes {
     }
     static final Pattern OBS=Pattern.compile("(?iu)\\b(?:sin observaci[oó]n(?:es)?|sin comentarios?|(?:con (?:la )?)?(?:observaci[oó]n(?:es)?|comentario)(?: de)?\\s+)");
     static final Pattern EX=Pattern.compile("(?iu)\\b(?:menos|excepto|salvo)\\s+(?:el\\s+)?(?:spv\\s+)?([0-9]{4,13})\\s+(?:con\\s+)?(?:observaci[oó]n(?:es)?|comentario)(?: de)?\\s+");
-    static final Pattern NUM=Pattern.compile("(?<![0-9])(?:[0-9]{13}|[0-9]{4})(?![0-9])");
+    static final Pattern NUM=Pattern.compile("(?<![0-9])(?:[0-9]{10,13}|[0-9]{4})(?![0-9])");
     static List<String> numeros(String s){
         var m=NUM.matcher(s.replaceAll("\\b\\d{4}-\\d{2}-\\d{2}\\b"," ").replaceAll("\\b\\d{1,2}/\\d{1,2}/\\d{4}\\b"," "));
         var v=new LinkedHashSet<String>();while(m.find())v.add(m.group());return new ArrayList<>(v);
     }
     static boolean exporta(String n){return tiene(n,"export\\w*|imprim\\w*|excel|xlsx|descarga\\w*|genera\\w* (?:un )?listado");}
     static boolean lote(String n){
-        return tiene(n,"cambia\\w*|cambie\\w*|pasar|pasa|mueve|actualiza\\w*|modifica\\w*|poner|pon")&&tiene(n,"estado|spv|restauraci\\w*|garantia|tienda|validacion|entregado|taller|borrador")&&(numeros(n).size()>1||tiene(n,"lote|varios|varias|todos|todas"));
+        return tiene(n,"cambia\\w*|cambie\\w*|pasar|pasa|mueve|actualiza\\w*|modifica\\w*|poner|pon")&&tiene(n,"estado|spv|restauraci\\w*|garantia|tienda|validacion|entregado|taller|borrador")&&(numeros(n).size()>1||tiene(n,"lote|varios|varias|todos|todas")||(numeros(n).size()==1&&tiene(n,"garantia|sin observaciones|sin observacion")));
     }
     static boolean abreviado(String n){return numeros(n).size()>1&&tiene(n,"datos cliente|datos del cliente|fecha|tipo producto|tipo de producto|columnas|cabeceros|spv");}
     static List<String> columnas(String n,String modulo){
         var c=new LinkedHashSet<String>();
-        if("clientes".equals(modulo)){
+        if("marcaciones".equals(modulo)){
+            if(tiene(n,"fecha|dia"))c.add("fecha");if(tiene(n,"tipo a|cantidad a|marcaciones a"))c.add("a");if(tiene(n,"tipo b|cantidad b|marcaciones b"))c.add("b");
+            if(tiene(n,"total|servicios|cantidad total"))c.add("total");if(tiene(n,"venta\\w*|ingresos|valor"))c.add("venta");
+            if(tiene(n,"tarifa a|tarifas"))c.add("tarifaA");if(tiene(n,"tarifa b|tarifas"))c.add("tarifaB");
+        }else if("clientes".equals(modulo)){
             if(tiene(n,"nombre|cliente|datos cliente|datos del cliente"))c.add("cliente");
             if(tiene(n,"activo|estado"))c.add("activo");if(tiene(n,"telefono|telefonos"))c.add("telefono");if(tiene(n,"correo|correos"))c.add("correo");
         }else{
@@ -72,9 +76,7 @@ final class AzoeLotes {
     }
     private Respuesta iniciarExport(AzoeOperaciones.Flujo f,String raw,LocalDate hoy){
         Plan p=f.plan;String n=normalizar(raw);
-        if(tiene(n,"marcaci\\w*|ventas")&&!tiene(n,"restauraci\\w*|spv")){
-            f.limpiar();return respuesta("Exportaciones de marcaciones","Usa las exportaciones existentes por periodo y formato.",List.of(),List.of(),List.of(),List.of(new Enlace("Abrir Marcaciones","/marcaciones")));
-        }
+        if(tiene(n,"marcaci\\w*|ventas")&&!tiene(n,"restauraci\\w*|spv"))p.modulo="marcaciones";
         if(tiene(n,"lista de clientes|listado de clientes|todos los clientes|export\\w* (?:los )?clientes")&&!tiene(n,"restauraci\\w*|spv"))p.modulo="clientes";
         // Separa el alcance de los cabeceros para que 'estado' como columna no sea filtro.
         var split=Pattern.compile("\\b(?:que solo muestre|que muestre|solo muestre|mostrando|con los datos|con datos|con columnas|columnas|cabeceros|que incluya|incluyendo|solo con|con el spv|con spv|con fecha|con nombre)\\b").matcher(n);
@@ -86,17 +88,31 @@ final class AzoeLotes {
         if(tiene(alcance,"mes|semana|ano|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|desde|hasta"))
             p.spvs.removeIf(x->x.matches("20[0-9]{2}|2100"));
         p.cols=columnas(campos,p.modulo);
-        p.fechaPendiente=tiene(campos,"fecha")&&p.cols.stream().noneMatch(Set.of("creacion","llegada","entrega","devolucion")::contains);
-        if("clientes".equals(p.modulo)){
+        p.fechaPendiente="restauraciones".equals(p.modulo)&&tiene(campos,"fecha")&&p.cols.stream().noneMatch(Set.of("creacion","llegada","entrega","devolucion")::contains);
+        if("marcaciones".equals(p.modulo)){
+            p.scope="Marcaciones de la tienda configurada";p.spvs.clear();
+            if(tiene(alcance,"asesor\\w*|presupuesto|cumplimiento|meta|promedio"))return fin(f,"El imprimible configurable contiene registros diarios. Para presupuesto, cumplimiento o asesores, utiliza los reportes completos de Marcaciones.");
+            var per=AzoeRecuento.interpretar(alcance,hoy,null,f.usuario,List.of(),null,null);
+            if(per.error()==null&&per.filtro()!=null&&!tiene(alcance,"desde|hasta")){p.desde=per.filtro().desde();p.hasta=per.filtro().hasta();}
+            if(p.desde==null||p.hasta==null){p.paso="periodo";return pregunta("¿Qué periodo de marcaciones? Escribe «desde AAAA-MM-DD hasta AAAA-MM-DD».");}
+        }else if("clientes".equals(p.modulo)){
             p.scope="Clientes activos";p.spvs.clear();
             if(tiene(n,"incompletos|incompleta|sin telefono|sin correo")){return fin(f,"El imprimible de clientes admite todos los clientes activos. Este filtro todavía no está disponible.");}
         }else{
+            if(AzoeRecuento.personal(alcance)||tiene(alcance,"cliente (?:llamado|de nombre)|por cliente|por guia|con guia|sin guia|por tipo|tipo rest|por usuario|observaci\\w*|registradas por"))return fin(f,"Ese filtro aún no está disponible en imprimibles. Selecciona los SPV exactos o usa un estado y periodo de creación.");
             p.fisico=tiene(alcance,"inventario fisico|fisicamente en tienda|existencias fisicas|cotejo fisico");
             p.destino=estado(alcance);
+            String alcanceFinal=alcance;
+            long estadosMencionados=rest.estadosAzoe().stream().filter(e->nombreEn(alcanceFinal,e.nombre())).count();
+            if(!p.fisico&&estadosMencionados>1){
+                if(estadosMencionados==2&&tiene(alcance,"tienda")&&tiene(alcance,"validacion"))p.fisico=true;
+                else {p.paso="alcance";return pregunta("¿Qué estado exacto quieres exportar? No ampliaré la selección sin tu confirmación.");}
+            }
             if(p.fisico){p.destino=null;p.scope="Inventario físico: Tienda y Validación";}
             else if(p.destino!=null)p.scope="Estado "+p.destino;
             else if(!p.spvs.isEmpty())p.scope="SPV seleccionados";
-            else if(tiene(alcance,"todas|todos|historico"))p.scope="Todos los estados";
+            else if(tiene(alcance,"todas|todos|historico")&&!tiene(alcance,"estado|cliente\\w*|guia|tipo|observaci\\w*"))p.scope="Todos los estados";
+            else if(tiene(alcance,"todos los estados"))p.scope="Todos los estados";
             if(tiene(alcance,"hoy|ayer|semana|mes|ano|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|desde|hasta")){
                 // No confundir fecha de corte física con fecha de registro.
                 if(!tiene(alcance,"creacion|registro|registrad\\w*|cread\\w*")){p.paso="periodo";return pregunta("¿El periodo corresponde a fecha de creación? Indica «creación desde AAAA-MM-DD hasta AAAA-MM-DD» o «sin periodo».");}
@@ -105,7 +121,7 @@ final class AzoeLotes {
                 p.desde=periodo.filtro().desde();p.hasta=periodo.filtro().hasta();
             }
         }
-        if(!p.spvs.isEmpty()&&!tiene(n,"spv|restauraci\\w*")){p.paso="spv-confirm";return pregunta("¿Estos números son SPV de restauración: "+String.join(", ",p.spvs)+"?","Son SPV","Cancelar operación");}
+        if(!p.spvs.isEmpty()&&!tiene(alcance,"spv|restauraci\\w*")){p.paso="spv-confirm";return pregunta("¿Estos números son SPV de restauración: "+String.join(", ",p.spvs)+"?","Son SPV","Cancelar operación");}
         return avanzarExport(f);
     }
     private Respuesta avanzarExport(AzoeOperaciones.Flujo f){
@@ -122,7 +138,7 @@ final class AzoeLotes {
             p.spvs=new ArrayList<>(new LinkedHashSet<>(completos));p.spvConfirmado=true;
         }
         if(p.fechaPendiente){p.paso="fecha";return pregunta("¿Qué fecha debe aparecer en la tabla?","Fecha de creación","Fecha de llegada","Fecha de entrega","Fecha de devolución");}
-        if(p.cols.isEmpty()){p.paso="columnas";return pregunta("¿Qué columnas deseas? "+String.join(", ",ImpresionService.columnas(p.modulo).stream().map(ImpresionService.Columna::nombre).toList())+".","SPV, tipo de producto, nombre del cliente, fecha de creación");}
+        if(p.cols.isEmpty()){p.paso="columnas";return pregunta("¿Qué columnas deseas? "+String.join(", ",ImpresionService.columnas(p.modulo).stream().map(ImpresionService.Columna::nombre).toList())+".",switch(p.modulo){case "marcaciones"->"Fecha, tipo A, tipo B, total, venta";case "clientes"->"Nombre del cliente, tiene teléfono, tiene correo";default->"SPV, tipo de producto, nombre del cliente, fecha de creación";});}
         p.cols=ImpresionService.validarColumnas(p.modulo,p.cols);
         if(p.destino!=null){var e=rest.estadosAzoe().stream().filter(x->x.nombre().equals(p.destino)).findFirst().orElse(null);if(e==null)return fin(f,"Estado no disponible.");p.estado=e.id();}
         String ruta="/exportaciones/xlsx?modulo="+p.modulo;
@@ -206,8 +222,8 @@ final class AzoeLotes {
             switch(p.paso){
                 case "alcance" -> {p.destino=estado(n);p.fisico=tiene(n,"inventario fisico");p.spvs=numeros(n);p.scope=p.fisico?"Inventario físico: Tienda y Validación":p.destino!=null?"Estado "+p.destino:!p.spvs.isEmpty()?"SPV seleccionados":tiene(n,"todos|todas")?"Todos los estados":null;}
                 case "fecha" -> {var c=columnas(n,p.modulo);var fs=c.stream().filter(Set.of("creacion","llegada","entrega","devolucion")::contains).toList();if(fs.isEmpty())return pregunta("Indica creación, llegada, entrega o devolución con la palabra fecha.");p.cols.addAll(fs);p.fechaPendiente=false;}
-                case "columnas" -> {p.cols=columnas(n,p.modulo);p.fechaPendiente=tiene(n,"fecha")&&p.cols.stream().noneMatch(Set.of("creacion","llegada","entrega","devolucion")::contains);}
-                case "periodo" -> {if(!n.equals("sin periodo")){var m=Pattern.compile("^creacion desde (\\d{4}-\\d{2}-\\d{2}) hasta (\\d{4}-\\d{2}-\\d{2})$").matcher(n);if(!m.matches())return pregunta("Escribe «creación desde AAAA-MM-DD hasta AAAA-MM-DD» o «sin periodo».");try{p.desde=LocalDate.parse(m.group(1));p.hasta=LocalDate.parse(m.group(2));if(p.desde.isAfter(p.hasta))throw new IllegalArgumentException();}catch(RuntimeException e){return pregunta("Fechas inválidas. Corrige el rango.");}}}
+                case "columnas" -> {p.cols=columnas(n,p.modulo);p.fechaPendiente="restauraciones".equals(p.modulo)&&tiene(n,"fecha")&&p.cols.stream().noneMatch(Set.of("creacion","llegada","entrega","devolucion")::contains);}
+                case "periodo" -> {if(n.equals("sin periodo")&&"marcaciones".equals(p.modulo))return pregunta("Marcaciones necesita un rango de fechas.");if(!n.equals("sin periodo")){var m=Pattern.compile("^(?:creacion )?desde (\\d{4}-\\d{2}-\\d{2}) hasta (\\d{4}-\\d{2}-\\d{2})$").matcher(n);if(!m.matches())return pregunta("Escribe «creación desde AAAA-MM-DD hasta AAAA-MM-DD» o «sin periodo».");try{p.desde=LocalDate.parse(m.group(1));p.hasta=LocalDate.parse(m.group(2));if(p.desde.isAfter(p.hasta))throw new IllegalArgumentException();}catch(RuntimeException e){return pregunta("Fechas inválidas. Corrige el rango.");}}}
                 default -> {return fin(f,"No pude interpretar el borrador.");}
             }return avanzarExport(f);
         }
@@ -215,10 +231,10 @@ final class AzoeLotes {
             case "spvs" -> {p.spvs=numeros(raw);if(p.spvs.isEmpty())return pregunta("Indica los SPV.");}
             case "destino" -> p.destino=estado(n);
             case "obs" -> {
-                if(n.matches("sin observaci\\w*|sin comentarios?|ninguna")){p.obsDef=true;p.obs=null;}
+                if(n.matches("sin observaci\\w*|sin comentarios?|ninguna|no")){p.obsDef=true;p.obs=null;}
                 else if(n.equals("observacion comun")){p.paso="obs-comun";return pregunta("Escribe la observación común.");}
                 else if(n.equals("observaciones individuales")){p.obs=null;p.obsDef=true;p.paso="obs-ind";return pregunta("Escribe «SPV 1234 observación texto» para cada registro. Cuando termines escribe «listo». Los demás quedarán sin observación.");}
-                else {var m=OBS.matcher(raw);if(m.find()){p.obs=limpiarTexto(raw.substring(m.end()));p.obsDef=true;}else return pregunta("Escribe «observación» seguida del texto, o elige una opción.","Sin observaciones","Observación común","Observaciones individuales");}
+                else {var m=OBS.matcher(raw);if(m.find()){p.obs=limpiarTexto(raw.substring(m.end()));p.obsDef=true;p.paso="obs-extra";return pregunta("¿Algún SPV necesita una observación diferente? Escribe «SPV 1234 observación texto» o «listo».","Listo");}else return pregunta("Escribe «observación» seguida del texto, o elige una opción.","Sin observaciones","Observación común","Observaciones individuales");}
             }
             case "obs-comun" -> {p.obs=limpiarTexto(raw);p.obsDef=true;p.paso="obs-extra";return pregunta("¿Algún SPV necesita observación diferente? Escribe «SPV 1234 observación texto» o «listo».","Listo");}
             case "obs-extra","obs-ind" -> {if(!n.equals("listo")){var m=Pattern.compile("(?iu)^(?:spv\\s+)?([0-9]{4,13})\\s+(?:con\\s+)?observaci[oó]n\\s+(.+)$").matcher(raw);if(!m.matches())return pregunta("Indica «SPV 1234 observación texto» o «listo».");p.excepciones.put(m.group(1),limpiarTexto(m.group(2)));return pregunta("Anotada. ¿Otra excepción o listo?","Listo");}}

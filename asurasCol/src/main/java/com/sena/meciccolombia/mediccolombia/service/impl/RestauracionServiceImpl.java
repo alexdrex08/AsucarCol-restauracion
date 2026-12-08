@@ -431,7 +431,7 @@ public class RestauracionServiceImpl implements IRestauracionService {
         public RestauracionDetalleDTO agregarComentario(Long idRestauracion, String comentario,
                         Long idUsuario, List<MultipartFile> fotos) {
 
-                Restauracion r = restauracionDAO.findById(idRestauracion)
+                Restauracion r = restauracionDAO.bloquearAzoe(idRestauracion)
                                 .orElseThrow(() -> new RuntimeException("Restauración no encontrada"));
 
                 Usuario usuario = usuarioDAO.findById(idUsuario)
@@ -473,8 +473,8 @@ public class RestauracionServiceImpl implements IRestauracionService {
                                                                 .usuario(usuario)
                                                                 .build()));
 
-                for (Long idRest : idsRestauraciones) {
-                        Restauracion r = restauracionDAO.findById(idRest).orElseThrow();
+                for (Long idRest : idsRestauraciones.stream().distinct().sorted().toList()) {
+                        Restauracion r = restauracionDAO.bloquearAzoe(idRest).orElseThrow();
                         boolean yaAsociada = restauracionGuiaDAO.findByRestauracionId(idRest).stream()
                                         .anyMatch(rg -> rg.getGuia().getId().equals(guia.getId()));
                         if (yaAsociada)

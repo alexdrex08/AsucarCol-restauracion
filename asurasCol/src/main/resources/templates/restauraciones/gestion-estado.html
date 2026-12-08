@@ -54,7 +54,8 @@
                                         <strong th:text="${restauracion.estadoActual}"></strong>.
                                         Cambiarla de estado reabrirá el proceso y quedará registrado en el historial.
                                     </div>
-                                    <label class="form-label small fw-bold">Nuevo estado *</label>
+                                    <div th:if="${restauracion.estadoActual == 'Validación'}" class="alert alert-info">Producto físicamente en tienda, pendiente de resolución. No se puede entregar ni marcar abandono hasta resolver la validación.</div>
+                                    <label class="form-label small fw-bold" for="selectEstadoNuevo">Nuevo estado *</label>
                                     <select id="selectEstadoNuevo" class="form-select" required>
                                         <option value="">Selecciona...</option>
                                         <option th:each="e : ${estados}" th:value="${e.id}" th:text="${e.nombre}">

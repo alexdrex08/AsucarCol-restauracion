@@ -11,7 +11,7 @@ public final class AzoeComprension {
         if("recuento".equals(dominio)){
             if(n.matches("(?:y )?(?:solo |solamente )?(?:las |los )?(?:mias|mios|mis restauraciones|que hice yo|que registre yo)"))return "y solo mis restauraciones";
             if(n.matches("(?:y )?(?:las |los )?de todos(?: los usuarios)?|(?:y )?todo el equipo"))return "y de todos los usuarios";
-            if(n.matches("(?:y )?(?:las |los )?(?:de |en )?(?:tienda|garantia|borrador|entregado|entregadas|finalizado|finalizadas|abandono|abandonadas|taller|devueltas)"))return "y "+n.replaceFirst("^y ","");
+            if(n.matches("(?:y )?(?:las |los )?(?:de |en )?(?:tienda|garantia|validacion|borrador|entregado|entregadas|finalizado|finalizadas|abandono|abandonadas|taller|devueltas)"))return "y "+n.replaceFirst("^y ","");
             if(n.matches("(?:y )?(?:hoy|ayer|anteayer|esta semana|semana pasada|este mes|mes pasado|este ano|ano pasado)"))return "y "+n.replaceFirst("^y ","");
             if(n.matches("(?:si )?(?:quiero verlas|enseñamelas|ensenamelas|muestrame todas|ver resultados|dame la lista|quiero ver la lista|muestrame los resultados)"))return "ver lista";
         }

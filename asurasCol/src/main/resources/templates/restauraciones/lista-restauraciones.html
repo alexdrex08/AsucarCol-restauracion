@@ -167,7 +167,7 @@
                                                 th:classappend="${r.estadoActual == 'Finalizado'} ? 'bg-success' :
                                                                 (${r.estadoActual == 'Entregado'} ? 'bg-primary' :
                                                                 (${r.estadoActual == 'Devuelto Taller'} ? 'bg-danger' :
-                                                                (${r.estadoActual == 'Borrador'} ? 'bg-secondary' : 'bg-warning text-dark')))"
+                                                                (${r.estadoActual == 'Validación'} ? 'bg-info text-dark' : (${r.estadoActual == 'Borrador'} ? 'bg-secondary' : 'bg-warning text-dark'))))"
                                                 th:text="${r.estadoActual}"></span>
                                         </td>
                                         <td class="small">

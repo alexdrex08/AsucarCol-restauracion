@@ -17,11 +17,14 @@ public class ImpresionService {
     private final RestauracionDAO rest;
     private final ClienteDAO clientes;
     private final EstadoRestauracionDAO estados;
+    private final MarcacionDiariaDAO dias;
+    private final MarcacionService marcaciones;
     public static final int MAX=5000;
     public record Columna(String id,String nombre){}
     public static List<Columna> columnas(String modulo){
         return switch(modulo){
             case "restauraciones" -> List.of(new Columna("spv","SPV"),new Columna("producto","Tipo de producto"),new Columna("cliente","Nombre del cliente"),new Columna("creacion","Fecha de creación"),new Columna("estado","Estado actual"),new Columna("llegada","Última llegada a tienda"),new Columna("entrega","Fecha de entrega"),new Columna("devolucion","Fecha de devolución"),new Columna("guia","Última guía"),new Columna("responsable","Registrado por"),new Columna("observacion","Observación inicial"),new Columna("verificacion","Verificación física"));
+            case "marcaciones" -> List.of(new Columna("fecha","Fecha"),new Columna("a","Tipo A"),new Columna("b","Tipo B"),new Columna("total","Total de servicios"),new Columna("venta","Venta COP"),new Columna("tarifaA","Tarifa A COP"),new Columna("tarifaB","Tarifa B COP"));
             case "clientes" -> List.of(new Columna("cliente","Nombre del cliente"),new Columna("activo","Estado"),new Columna("telefono","Tiene teléfono"),new Columna("correo","Tiene correo"));
             default -> throw new IllegalArgumentException("Módulo no compatible.");
         };
@@ -35,6 +38,7 @@ public class ImpresionService {
     @Transactional(readOnly=true)
     public byte[] generar(String modulo,List<String> columnas,Long estado,boolean fisico,String spv,LocalDate desde,LocalDate hasta)throws IOException{
         var cols=validarColumnas(modulo,columnas);
+        if((desde!=null&&(desde.getYear()<2000||desde.getYear()>2100))||(hasta!=null&&(hasta.getYear()<2000||hasta.getYear()>2100)))throw new IllegalArgumentException("Fecha fuera del rango permitido.");
         if(desde!=null&&hasta!=null&&desde.isAfter(hasta))throw new IllegalArgumentException("Rango de fechas inválido.");
         List<List<Object>> filas=new ArrayList<>();
         if("restauraciones".equals(modulo)){
@@ -84,6 +88,15 @@ public class ImpresionService {
                 });
                 filas.add(fila);
             }
+        }else if("marcaciones".equals(modulo)){
+            if(estado!=null||fisico||spv!=null&&!spv.isBlank())throw new IllegalArgumentException("Filtros no aplicables a marcaciones.");
+            var rango=new MarcacionReporte.Rango(desde,hasta);
+            for(var x:dias.findByTiendaAndFechaBetweenOrderByFechaAsc(marcaciones.tienda(),rango.desde(),rango.hasta())){
+                var fila=new ArrayList<Object>();for(String c:cols)fila.add(switch(c){
+                    case "fecha"->x.getFecha();case "a"->x.getCantidadA();case "b"->x.getCantidadB();
+                    case "total"->x.getUnidades();case "venta"->x.getVenta();case "tarifaA"->x.getTarifaA();case "tarifaB"->x.getTarifaB();default->"";
+                });filas.add(fila);
+            }
         }else{
             if(estado!=null||fisico||spv!=null&&!spv.isBlank()||desde!=null||hasta!=null)throw new IllegalArgumentException("Filtros no aplicables a clientes.");
             var page=clientes.findByActivoTrue(PageRequest.of(0,MAX,Sort.by("nombreCliente","id")));
@@ -105,10 +118,13 @@ public class ImpresionService {
             var h=wb.createCellStyle();h.setFont(font);h.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());h.setFillPattern(FillPatternType.SOLID_FOREGROUND);h.setWrapText(true);
             var body=wb.createCellStyle();body.setWrapText(true);body.setVerticalAlignment(VerticalAlignment.TOP);body.setBorderBottom(BorderStyle.THIN);
             var fecha=wb.createCellStyle();fecha.cloneStyleFrom(body);fecha.setDataFormat(wb.createDataFormat().getFormat("dd/mm/yyyy hh:mm"));
+            var dia=wb.createCellStyle();dia.cloneStyleFrom(body);dia.setDataFormat(wb.createDataFormat().getFormat("dd/mm/yyyy"));
+            var dinero=wb.createCellStyle();dinero.cloneStyleFrom(body);dinero.setDataFormat(wb.createDataFormat().getFormat("#,##0"));
+            
             var names=new LinkedHashMap<String,String>();columnas(modulo).forEach(c->names.put(c.id(),c.nombre()));
             Row header=sh.createRow(0);header.setHeightInPoints(32);
             for(int i=0;i<cols.size();i++){var c=header.createCell(i);c.setCellValue(names.get(cols.get(i)));c.setCellStyle(h);sh.setColumnWidth(i,256*(cols.get(i).equals("observacion")?42:cols.get(i).equals("cliente")?28:23));}
-            int r=1;for(var fila:filas){Row row=sh.createRow(r++);row.setHeightInPoints(36);for(int i=0;i<cols.size();i++){Cell c=row.createCell(i);Object v=fila.get(i);c.setCellStyle(body);if(v instanceof LocalDateTime d){c.setCellValue(d);c.setCellStyle(fecha);}else if(v!=null){String s=v.toString();c.setCellValue(s.length()>32767?s.substring(0,32767):s);}}}
+            int r=1;for(var fila:filas){Row row=sh.createRow(r++);row.setHeightInPoints(36);for(int i=0;i<cols.size();i++){Cell c=row.createCell(i);Object v=fila.get(i);c.setCellStyle(body);if(v instanceof LocalDateTime d){c.setCellValue(d);c.setCellStyle(fecha);}else if(v instanceof LocalDate d){c.setCellValue(d.atStartOfDay());c.setCellStyle(dia);}else if(v instanceof Number num){c.setCellValue(num.doubleValue());c.setCellStyle(dinero);}else if(v!=null){String s=v.toString();c.setCellValue(s.length()>32767?s.substring(0,32767):s);}}}
             sh.createFreezePane(0,1);sh.setAutoFilter(new CellRangeAddress(0,Math.max(0,r-1),0,cols.size()-1));sh.setRepeatingRows(new CellRangeAddress(0,0,-1,-1));
             sh.setFitToPage(true);sh.setAutobreaks(true);sh.setPrintGridlines(false);var ps=sh.getPrintSetup();ps.setLandscape(cols.size()>3);ps.setPaperSize(PrintSetup.A4_PAPERSIZE);ps.setFitWidth((short)1);ps.setFitHeight((short)0);
             sh.getFooter().setLeft("Asuras Col · "+LocalDate.now(ZoneId.of("America/Bogota")));sh.getFooter().setRight("Página &P de &N");
