@@ -42,10 +42,37 @@ public class AzoeEscrituras {
         if(!Objects.equals(v.tienda(),marcaciones.tienda()))throw new IllegalStateException("Cambió la tienda.");
         marcaciones.guardarDia(v.fecha(),a,b,usuario,v.id(),v.version());
     }
+    public record FilaLote(Estado estado,List<String> guias,String observacion,String guiaNueva){}
+    @Transactional(readOnly=true)
+    public List<String> guias(Long id){
+        var d=restauraciones.obtenerDetalle(id);
+        return d.getGuias()==null?List.of():d.getGuias().stream().map(g->g.getNumeroGuia()).filter(Objects::nonNull).sorted().toList();
+    }
+    @Transactional(propagation=Propagation.REQUIRES_NEW)
+    public void guardarLote(List<FilaLote> filas,Long destino,String nombre,Long usuario){
+        autenticar(usuario);
+        if(filas==null||filas.isEmpty()||filas.size()>50||!Set.of("Tienda","Entregado","Validación","Garantía","Devuelto Taller","Borrador").contains(nombre))
+            throw new IllegalArgumentException("Lote o destino no compatible.");
+        if(filas.stream().map(f->f.estado().id()).distinct().count()!=filas.size())throw new IllegalArgumentException("SPV duplicado.");
+        if(restauraciones.estadosAzoe().stream().noneMatch(e->Objects.equals(e.id(),destino)&&nombre.equals(e.nombre())))throw new IllegalStateException("El estado cambió.");
+        // Orden estable de bloqueos. Primero se revalida TODO el lote; después se escribe.
+        var orden=filas.stream().sorted(Comparator.comparing(f->f.estado().id())).toList();
+        for(var f:orden){
+            var e=f.estado();var r=rest.bloquearAzoe(e.id()).orElseThrow();
+            var ultimo=historial.findByRestauracionIdOrderByFechaDesc(e.id()).stream().map(x->x.getId()).max(Long::compareTo).orElse(null);
+            if(!Objects.equals(r.getNumeroSpv(),e.spv())||!Objects.equals(r.getEstadoActual().getNombre(),e.anterior())||!Objects.equals(ultimo,e.evento())||Boolean.TRUE.equals(r.getEstadoActual().getEsFinal())||nombre.equals(e.anterior()))
+                throw new IllegalStateException("Cambió el SPV "+e.spv()+".");
+            if(!Objects.equals(guias(e.id()),f.guias()))throw new IllegalStateException("Cambió la guía.");
+            if("Validación".equals(e.anterior())&&!Set.of("Tienda","Garantía","Devuelto Taller").contains(nombre))throw new IllegalStateException("Resuelve Validación primero.");
+            if("Garantía".equals(nombre)&&f.guias().isEmpty()&&(f.guiaNueva()==null||f.guiaNueva().isBlank()))throw new IllegalStateException("Falta guía.");
+            if(f.observacion()!=null&&f.observacion().length()>250)throw new IllegalArgumentException("Observación demasiado extensa.");
+        }
+        for(var f:orden)restauraciones.cambiarEstado(f.estado().id(),CambiarEstadoRequestDTO.builder().idEstadoNuevo(destino).comentario(f.observacion()).numeroGuia(f.guiaNueva()).build(),usuario,List.of());
+    }
     @Transactional(propagation=Propagation.REQUIRES_NEW)
     public void guardarEstado(Estado esperado,Long destino,String nombre,String comentario,Long usuario){
         autenticar(usuario);
-        if(!Set.of("Tienda","Entregado").contains(nombre))throw new IllegalArgumentException("Usa el formulario para ese estado.");
+        if(!Set.of("Tienda","Entregado","Validación").contains(nombre))throw new IllegalArgumentException("Usa el formulario para ese estado.");
         var r=rest.bloquearAzoe(esperado.id()).orElseThrow();
         var ultimo=historial.findByRestauracionIdOrderByFechaDesc(esperado.id()).stream().map(x->x.getId()).max(Long::compareTo).orElse(null);
         if(!Objects.equals(r.getNumeroSpv(),esperado.spv())||!Objects.equals(r.getEstadoActual().getNombre(),esperado.anterior())||!Objects.equals(ultimo,esperado.evento())||Boolean.TRUE.equals(r.getEstadoActual().getEsFinal()))

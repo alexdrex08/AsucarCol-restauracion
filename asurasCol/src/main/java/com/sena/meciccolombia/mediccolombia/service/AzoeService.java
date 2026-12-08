@@ -66,7 +66,7 @@ public class AzoeService {
             while(historial.size()>30)historial.removeFirst();
         }
     }
-    private static Respuesta bienvenida(String nombre){return respuesta("Hola"+(nombre==null||nombre.isBlank()?"":", "+nombre)+". Soy Azoe","Soy tu asistente de Asuras Col, versión 0.6. Puedo ayudarte con marcaciones, clientes, restauraciones y Aurora Workspace. Puedo consultar datos y preparar cambios de estado y registros diarios, con confirmación explícita.",List.of(),INICIO,List.of(),false);}
+    private static Respuesta bienvenida(String nombre){return respuesta("Hola"+(nombre==null||nombre.isBlank()?"":", "+nombre)+". Soy Azoe","Soy tu asistente de Asuras Col, versión 0.6. Puedo ayudarte con marcaciones, clientes, restauraciones y Aurora Workspace. Puedo consultar datos, preparar imprimibles Excel, cambios de estado por lote y registros diarios con confirmación explícita.",List.of(),INICIO,List.of(),false);}
     private static Respuesta respuesta(String t,String m,List<Dato> d,List<String> s,List<Enlace> e,boolean f){return new Respuesta(t,m,List.copyOf(d),List.of(),List.copyOf(s),List.copyOf(e),f);}
     private static Respuesta texto(String t,String m,List<String> sugerencias){return respuesta(t,m,List.of(),sugerencias,List.of(),false);}
     private static Dato dato(String k,String v){return new Dato(k,v==null||v.isBlank()?"No registrado":v);}
@@ -86,10 +86,10 @@ public class AzoeService {
     }
     private static boolean marcacion(String n){return tiene(n,"marcac\\w*|presupuesto|respuesto|venta\\w*|vend\\w*|asesor\\w*|factura\\w*|cumplimien\\w*|proye\\w*|tipo a|tipo b|110|100|ritmo|como voy|me falta|cuanto falta|pesos|cop|promedio diario|media diaria|promedio de ventas");}
     private static boolean cliente(String n){return tiene(n,"cliente\\w*|contacto|telefono|correo|identificacion");}
-    private static boolean restauracion(String n){return tiene(n,"restauraci\\w*|spv|estado|llego|llegada|entreg\\w*|devuel\\w*|devoluci\\w*|taller|tienda|garantia|historial|guia\\w*|abandono|finaliz\\w*");}
+    private static boolean restauracion(String n){return tiene(n,"restauraci\\w*|spv|estado|llego|llegada|entreg\\w*|devuel\\w*|devoluci\\w*|taller|tienda|garantia|validacion|historial|guia\\w*|abandono|finaliz\\w*");}
     @Transactional(readOnly=true)
     public Respuesta consultar(Conversacion c,String pregunta,YearMonth periodo,LocalDate fechaElegida,LocalDate hoy){
-        if(pregunta==null||pregunta.isBlank()||pregunta.length()>300)throw new IllegalArgumentException("Escribe una consulta de hasta 300 caracteres.");
+        if(pregunta==null||pregunta.isBlank()||pregunta.length()>1200)throw new IllegalArgumentException("Escribe una consulta de hasta 1200 caracteres.");
         synchronized(c){
             c.hoyConsulta=hoy;
             Respuesta r=operaciones==null?null:operaciones.procesar(c.flujo,pregunta.trim(),c.usuarioId,hoy,fechaElegida);

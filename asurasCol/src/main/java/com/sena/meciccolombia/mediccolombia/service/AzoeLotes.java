@@ -1,0 +1,233 @@
+package com.sena.meciccolombia.mediccolombia.service;
+import java.time.*;
+import java.util.*;
+import java.util.regex.*;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import static com.sena.meciccolombia.mediccolombia.service.AzoeLenguaje.*;
+import static com.sena.meciccolombia.mediccolombia.service.AzoeService.*;
+/** Borrador por conversación. No escribe hasta recibir el token de la vista previa. */
+final class AzoeLotes {
+    private final IRestauracionService rest;
+    private final AzoeEscrituras write;
+    AzoeLotes(IRestauracionService rest,AzoeEscrituras write){this.rest=rest;this.write=write;}
+    static final class Plan {
+        String tipo,modulo="restauraciones",destino,token,paso,obs,scope;
+        boolean obsDef,spvConfirmado,fisico,fechaPendiente;
+        Long estado;
+        LocalDate desde,hasta;
+        List<String> spvs=new ArrayList<>(),cols=new ArrayList<>();
+        List<AzoeEscrituras.Estado> registros=new ArrayList<>();
+        Map<String,String> excepciones=new LinkedHashMap<>(),guiasNuevas=new LinkedHashMap<>();
+        Map<String,List<String>> guias=new LinkedHashMap<>();
+        List<com.sena.meciccolombia.mediccolombia.web.dto.response.RestauracionResumenDTO> opciones=List.of();
+        String ambiguo;
+    }
+    static final Pattern OBS=Pattern.compile("(?iu)\\b(?:sin observaci[oó]n(?:es)?|sin comentarios?|(?:con (?:la )?)?(?:observaci[oó]n(?:es)?|comentario)(?: de)?\\s+)");
+    static final Pattern EX=Pattern.compile("(?iu)\\b(?:menos|excepto|salvo)\\s+(?:el\\s+)?(?:spv\\s+)?([0-9]{4,13})\\s+(?:con\\s+)?(?:observaci[oó]n(?:es)?|comentario)(?: de)?\\s+");
+    static final Pattern NUM=Pattern.compile("(?<![0-9])(?:[0-9]{13}|[0-9]{4})(?![0-9])");
+    static List<String> numeros(String s){
+        var m=NUM.matcher(s.replaceAll("\\b\\d{4}-\\d{2}-\\d{2}\\b"," ").replaceAll("\\b\\d{1,2}/\\d{1,2}/\\d{4}\\b"," "));
+        var v=new LinkedHashSet<String>();while(m.find())v.add(m.group());return new ArrayList<>(v);
+    }
+    static boolean exporta(String n){return tiene(n,"export\\w*|imprim\\w*|excel|xlsx|descarga\\w*|genera\\w* (?:un )?listado");}
+    static boolean lote(String n){
+        return tiene(n,"cambia\\w*|cambie\\w*|pasar|pasa|mueve|actualiza\\w*|modifica\\w*|poner|pon")&&tiene(n,"estado|spv|restauraci\\w*|garantia|tienda|validacion|entregado|taller|borrador")&&(numeros(n).size()>1||tiene(n,"lote|varios|varias|todos|todas"));
+    }
+    static boolean abreviado(String n){return numeros(n).size()>1&&tiene(n,"datos cliente|datos del cliente|fecha|tipo producto|tipo de producto|columnas|cabeceros|spv");}
+    static List<String> columnas(String n,String modulo){
+        var c=new LinkedHashSet<String>();
+        if("clientes".equals(modulo)){
+            if(tiene(n,"nombre|cliente|datos cliente|datos del cliente"))c.add("cliente");
+            if(tiene(n,"activo|estado"))c.add("activo");if(tiene(n,"telefono|telefonos"))c.add("telefono");if(tiene(n,"correo|correos"))c.add("correo");
+        }else{
+            if(tiene(n,"spv|codigo|numero de restauracion"))c.add("spv");
+            if(tiene(n,"tipo (?:de )?producto|tipo (?:de )?restauracion|producto|articulo"))c.add("producto");
+            if(tiene(n,"cliente|datos cliente|datos del cliente"))c.add("cliente");
+            if(tiene(n,"fecha (?:de |en la que |en que )?(?:creacion|registro|generacion|registro inicial|se registro|se creo|se genero)|fecha inicial|fecha registrada"))c.add("creacion");
+            if(tiene(n,"fecha (?:de )?llegada(?: a tienda)?|fecha en que llego"))c.add("llegada");
+            if(tiene(n,"fecha (?:de )?entrega"))c.add("entrega");if(tiene(n,"fecha (?:de )?devolucion"))c.add("devolucion");
+            if(tiene(n,"estado(?: actual)?"))c.add("estado");if(tiene(n,"guia"))c.add("guia");
+            if(tiene(n,"responsable|registrado por|usuario"))c.add("responsable");
+            if(tiene(n,"observaci\\w*"))c.add("observacion");if(tiene(n,"verificacion|cotejo|check"))c.add("verificacion");
+        }return new ArrayList<>(c);
+    }
+    private Respuesta respuesta(String t,String m,List<Dato>d,List<Opcion>o,List<String>s,List<Enlace>e){return new Respuesta(t,m,d,o,s,e,false);}
+    private Respuesta pregunta(String m,String... s){return respuesta("Operación · datos pendientes",m,List.of(),List.of(),List.of(s),List.of());}
+    private Respuesta fin(AzoeOperaciones.Flujo f,String m){f.limpiar();return respuesta("Operación no ejecutada",m,List.of(),List.of(),List.of(),List.of());}
+    Respuesta comenzar(AzoeOperaciones.Flujo f,String raw,Long uid,LocalDate hoy){
+        String n=normalizar(raw);boolean exp=exporta(n)||(!lote(n)&&abreviado(n));
+        if(!exp&&!lote(n))return null;
+        if(uid==null)return fin(f,"Necesito una sesión válida.");
+        f.iniciar(exp?"exportacion":"lote",uid);f.plan=new Plan();f.plan.tipo=f.tipo;f.paso="plan";
+        return exp?iniciarExport(f,raw,hoy):iniciarLote(f,raw);
+    }
+    private String estado(String n){
+        var encontrados=rest.estadosAzoe().stream().filter(e->nombreEn(n,e.nombre())).toList();
+        if(encontrados.size()==1)return encontrados.get(0).nombre();
+        if(encontrados.size()>1)return null;
+        if(tiene(n,"entregadas|entregados"))return "Entregado";
+        if(tiene(n,"borradores"))return "Borrador";
+        return null;
+    }
+    private Respuesta iniciarExport(AzoeOperaciones.Flujo f,String raw,LocalDate hoy){
+        Plan p=f.plan;String n=normalizar(raw);
+        if(tiene(n,"marcaci\\w*|ventas")&&!tiene(n,"restauraci\\w*|spv")){
+            f.limpiar();return respuesta("Exportaciones de marcaciones","Usa las exportaciones existentes por periodo y formato.",List.of(),List.of(),List.of(),List.of(new Enlace("Abrir Marcaciones","/marcaciones")));
+        }
+        if(tiene(n,"lista de clientes|listado de clientes|todos los clientes|export\\w* (?:los )?clientes")&&!tiene(n,"restauraci\\w*|spv"))p.modulo="clientes";
+        // Separa el alcance de los cabeceros para que 'estado' como columna no sea filtro.
+        var split=Pattern.compile("\\b(?:que solo muestre|que muestre|solo muestre|mostrando|con los datos|con datos|con columnas|columnas|cabeceros|que incluya|incluyendo|solo con|con el spv|con spv|con fecha|con nombre)\\b").matcher(n);
+        String alcance=n,campos="";
+        if(split.find()){alcance=n.substring(0,split.start());campos=n.substring(split.start());}
+        else if(abreviado(n)){campos=n;alcance=n.replaceFirst("\\b(?:fecha|datos|tipo)\\b.*$","");}
+        p.spvs=numeros(alcance);
+        // No inferir un año como SPV si se pide un periodo.
+        if(tiene(alcance,"mes|semana|ano|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|desde|hasta"))
+            p.spvs.removeIf(x->x.matches("20[0-9]{2}|2100"));
+        p.cols=columnas(campos,p.modulo);
+        p.fechaPendiente=tiene(campos,"fecha")&&p.cols.stream().noneMatch(Set.of("creacion","llegada","entrega","devolucion")::contains);
+        if("clientes".equals(p.modulo)){
+            p.scope="Clientes activos";p.spvs.clear();
+            if(tiene(n,"incompletos|incompleta|sin telefono|sin correo")){return fin(f,"El imprimible de clientes admite todos los clientes activos. Este filtro todavía no está disponible.");}
+        }else{
+            p.fisico=tiene(alcance,"inventario fisico|fisicamente en tienda|existencias fisicas|cotejo fisico");
+            p.destino=estado(alcance);
+            if(p.fisico){p.destino=null;p.scope="Inventario físico: Tienda y Validación";}
+            else if(p.destino!=null)p.scope="Estado "+p.destino;
+            else if(!p.spvs.isEmpty())p.scope="SPV seleccionados";
+            else if(tiene(alcance,"todas|todos|historico"))p.scope="Todos los estados";
+            if(tiene(alcance,"hoy|ayer|semana|mes|ano|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|desde|hasta")){
+                // No confundir fecha de corte física con fecha de registro.
+                if(!tiene(alcance,"creacion|registro|registrad\\w*|cread\\w*")){p.paso="periodo";return pregunta("¿El periodo corresponde a fecha de creación? Indica «creación desde AAAA-MM-DD hasta AAAA-MM-DD» o «sin periodo».");}
+                var periodo=AzoeRecuento.interpretar(alcance,hoy,null,f.usuario,rest.estadosAzoe(),null,null);
+                if(periodo.error()!=null||periodo.filtro()==null||tiene(alcance,"desde|hasta")){p.paso="periodo";return pregunta("Indica el rango de creación: «creación desde AAAA-MM-DD hasta AAAA-MM-DD» o «sin periodo».");}
+                p.desde=periodo.filtro().desde();p.hasta=periodo.filtro().hasta();
+            }
+        }
+        if(!p.spvs.isEmpty()&&!tiene(n,"spv|restauraci\\w*")){p.paso="spv-confirm";return pregunta("¿Estos números son SPV de restauración: "+String.join(", ",p.spvs)+"?","Son SPV","Cancelar operación");}
+        return avanzarExport(f);
+    }
+    private Respuesta avanzarExport(AzoeOperaciones.Flujo f){
+        Plan p=f.plan;
+        if(p.scope==null){p.paso="alcance";return pregunta("¿Qué restauraciones quieres exportar: todas, un estado, inventario físico o SPV específicos?","Tienda","Validación","Inventario físico","Todos los estados");}
+        if(!p.spvs.isEmpty()&&!p.spvConfirmado){
+            // Resolver cada código, sin sustituir uno ambiguo por otro.
+            var completos=new ArrayList<String>();
+            for(String s:p.spvs){var hits=s.length()==4?rest.buscarPorSufijoSpv(s):rest.buscarPorSpv(s).stream().toList();
+                if(hits.isEmpty())return fin(f,"No encontré el SPV "+s+". Repite la solicitud sin omitir registros.");
+                if(hits.size()>1){p.ambiguo=s;p.opciones=hits;p.paso="export-elegir";return opciones(p);}
+                completos.add(hits.get(0).getNumeroSpv());
+            }
+            p.spvs=new ArrayList<>(new LinkedHashSet<>(completos));p.spvConfirmado=true;
+        }
+        if(p.fechaPendiente){p.paso="fecha";return pregunta("¿Qué fecha debe aparecer en la tabla?","Fecha de creación","Fecha de llegada","Fecha de entrega","Fecha de devolución");}
+        if(p.cols.isEmpty()){p.paso="columnas";return pregunta("¿Qué columnas deseas? "+String.join(", ",ImpresionService.columnas(p.modulo).stream().map(ImpresionService.Columna::nombre).toList())+".","SPV, tipo de producto, nombre del cliente, fecha de creación");}
+        p.cols=ImpresionService.validarColumnas(p.modulo,p.cols);
+        if(p.destino!=null){var e=rest.estadosAzoe().stream().filter(x->x.nombre().equals(p.destino)).findFirst().orElse(null);if(e==null)return fin(f,"Estado no disponible.");p.estado=e.id();}
+        String ruta="/exportaciones/xlsx?modulo="+p.modulo;
+        for(String c:p.cols)ruta+="&columnas="+c;
+        if(p.estado!=null)ruta+="&estado="+p.estado;if(p.fisico)ruta+="&fisico=true";
+        if(!p.spvs.isEmpty())ruta+="&spv="+URLEncoder.encode(String.join(",",p.spvs),StandardCharsets.UTF_8);
+        if(p.desde!=null)ruta+="&desde="+p.desde;if(p.hasta!=null)ruta+="&hasta="+p.hasta;
+        var datos=new ArrayList<Dato>();datos.add(new Dato("Alcance",p.scope));
+        if(!p.spvs.isEmpty())datos.add(new Dato("SPV",String.join(", ",p.spvs)));
+        if(p.desde!=null||p.hasta!=null)datos.add(new Dato("Periodo de creación",Objects.toString(p.desde,"Sin inicio")+" — "+Objects.toString(p.hasta,"Sin fin")));
+        datos.add(new Dato("Columnas",String.join(", ",p.cols.stream().map(c->ImpresionService.columnas(p.modulo).stream().filter(x->x.id().equals(c)).findFirst().orElseThrow().nombre()).toList())));
+        f.limpiar();return respuesta("Imprimible preparado","Descarga el Excel con los registros vigentes al momento de abrir el enlace. Incluye únicamente las columnas indicadas.",datos,List.of(),List.of(),List.of(new Enlace("Descargar Excel",ruta)));
+    }
+    private Respuesta iniciarLote(AzoeOperaciones.Flujo f,String raw){
+        Plan p=f.plan;String n=normalizar(raw);
+        var obs=OBS.matcher(raw);String comando=raw;
+        if(obs.find()){comando=raw.substring(0,obs.start());p.obsDef=true;String marca=normalizar(obs.group());if(marca.startsWith("sin "))p.obs=null;else{String texto=raw.substring(obs.end());var ex=EX.matcher(texto);if(ex.find()){p.obs=limpiarTexto(texto.substring(0,ex.start()));String spv=ex.group(1);int inicio=ex.end();while(true){if(ex.find()){p.excepciones.put(spv,limpiarTexto(texto.substring(inicio,ex.start())));spv=ex.group(1);inicio=ex.end();}else{p.excepciones.put(spv,limpiarTexto(texto.substring(inicio)));break;}}}else p.obs=limpiarTexto(texto);}}
+        p.spvs=numeros(comando);p.destino=estado(normalizar(comando));
+        if(p.spvs.isEmpty()){p.paso="spvs";return pregunta("Indica los SPV completos o sus últimos cuatro dígitos, separados por coma o espacio.");}
+        if(!tiene(n,"spv|restauraci\\w*")){p.paso="spv-confirm";return pregunta("¿Confirmas que "+String.join(", ",p.spvs)+" son SPV?","Son SPV","Cancelar operación");}
+        return avanzarLote(f);
+    }
+    private static String limpiarTexto(String s){return s.trim().replaceAll("^[\\\"“]|[\\\"”]$","").trim();}
+    private Respuesta opciones(Plan p){
+        var o=new ArrayList<Opcion>();for(int i=0;i<p.opciones.size();i++){var x=p.opciones.get(i);o.add(new Opcion(i+1,x.getNumeroSpv()+" · "+x.getNombreCliente()+" · "+x.getEstadoActual(),String.valueOf(i+1)));}
+        return respuesta("Operación · elegir restauración","El SPV "+p.ambiguo+" coincide con varios registros. Selecciona el correcto.",List.of(),o,List.of("Cancelar operación"),List.of());
+    }
+    private Respuesta avanzarLote(AzoeOperaciones.Flujo f){
+        Plan p=f.plan;
+        if(p.spvs.size()>50)return fin(f,"Máximo 50 SPV por lote.");
+        if(p.registros.isEmpty()){
+            var registros=new ArrayList<AzoeEscrituras.Estado>();
+            for(String s:p.spvs){var hits=s.length()==4?rest.buscarPorSufijoSpv(s):rest.buscarPorSpv(s).stream().toList();
+                if(hits.isEmpty())return fin(f,"No encontré el SPV "+s+". No se modificó ninguno.");
+                if(hits.size()>1){p.ambiguo=s;p.opciones=hits;p.paso="lote-elegir";return opciones(p);}
+                var e=write.estado(hits.get(0).getId());if(e.fin())return fin(f,"El SPV "+e.spv()+" es final. Gestiona la reapertura en el formulario.");
+                if(registros.stream().noneMatch(x->Objects.equals(x.id(),e.id())))registros.add(e);
+            }p.registros=registros;
+            for(var e:registros)p.guias.put(e.spv(),write.guias(e.id()));
+        }
+        if(p.destino==null){p.paso="destino";return pregunta("¿A qué estado quieres cambiar los "+p.registros.size()+" SPV?","Garantía","Tienda","Validación","Entregado","Devuelto Taller","Borrador");}
+        if(!Set.of("Tienda","Entregado","Garantía","Validación","Devuelto Taller","Borrador").contains(p.destino))return fin(f,"Ese destino requiere gestión individual en el formulario (cierre, abandono o reapertura).");
+        var dest=rest.estadosAzoe().stream().filter(x->x.nombre().equals(p.destino)).findFirst().orElse(null);if(dest==null)return fin(f,"Estado no configurado.");p.estado=dest.id();
+        for(var e:p.registros){
+            if(e.anterior().equals(p.destino))return fin(f,"El SPV "+e.spv()+" ya está en "+p.destino+". Corrige la selección.");
+            if("Validación".equals(e.anterior())&&!Set.of("Tienda","Garantía","Devuelto Taller").contains(p.destino))return fin(f,"El SPV "+e.spv()+" requiere resolver Validación primero.");
+        }
+        if(!p.obsDef){p.paso="obs";return pregunta("¿Deseas una observación común, ninguna, o una diferente para cada SPV?","Sin observaciones","Observación común","Observaciones individuales");}
+        if(p.obs!=null&&(p.obs.isBlank()||p.obs.length()>250)){p.obsDef=false;p.obs=null;p.paso="obs";return pregunta("La observación debe contener entre 1 y 250 caracteres. Indica una observación o ninguna.");}
+        for(var entry:p.excepciones.entrySet()){
+            if(p.registros.stream().filter(e->e.spv().equals(entry.getKey())||e.spv().endsWith(entry.getKey())).count()!=1)return fin(f,"La excepción "+entry.getKey()+" no identifica exactamente un SPV del lote.");
+            if(entry.getValue()!=null&&(entry.getValue().isBlank()||entry.getValue().length()>250))return fin(f,"Observación individual inválida.");
+        }
+        if("Garantía".equals(p.destino)){
+            var faltan=p.registros.stream().filter(e->p.guias.get(e.spv()).isEmpty()&&!p.guiasNuevas.containsKey(e.spv())).map(AzoeEscrituras.Estado::spv).toList();
+            if(!faltan.isEmpty()){p.paso="guia";return pregunta("Falta guía para "+String.join(", ",faltan)+". Indica «guía NUMERO» para todos los pendientes o «guía SPV NUMERO» para uno. Transportadora actual: Coordinadora. Si necesitas adjuntar fotos, cancela y usa gestión individual.","Cancelar operación");}
+        }
+        p.paso="confirmar";p.token=UUID.randomUUID().toString().replace("-","");f.vence=Instant.now().plusSeconds(300);
+        var d=new ArrayList<Dato>();for(var e:p.registros){String o=observacion(p,e.spv());d.add(new Dato(e.spv(),e.anterior()+" → "+p.destino+" · "+(o==null?"Sin observación":o)+("Garantía".equals(p.destino)?" · Guía: "+(p.guiasNuevas.containsKey(e.spv())?p.guiasNuevas.get(e.spv()):String.join(", ",p.guias.get(e.spv()))):"")));}
+        return respuesta("Operación · confirmar","Confirma "+p.registros.size()+" cambios. Se guardarán juntos o ninguno. No se adjuntarán fotos; si son necesarias, cancela y usa gestión individual.",d,List.of(new Opcion(1,"Confirmar y guardar","confirmar "+p.token),new Opcion(2,"Cancelar","cancelar operacion")),List.of(),List.of());
+    }
+    private static String observacion(Plan p,String spv){for(var e:p.excepciones.entrySet())if(spv.equals(e.getKey())||spv.endsWith(e.getKey()))return e.getValue();return p.obs;}
+    Respuesta continuar(AzoeOperaciones.Flujo f,String raw,Long uid,LocalDate hoy){
+        Plan p=f.plan;String n=normalizar(raw);if(p==null)return fin(f,"No hay borrador.");
+        if("confirmar".equals(p.paso)){
+            if(!n.equals("confirmar "+p.token))return avanzarLote(f);
+            var filas=p.registros.stream().map(e->new AzoeEscrituras.FilaLote(e,p.guias.get(e.spv()),observacion(p,e.spv()),p.guiasNuevas.get(e.spv()))).toList();Long dest=p.estado;String nombre=p.destino;f.limpiar();
+            try{write.guardarLote(filas,dest,nombre,uid);return respuesta("Lote actualizado",filas.size()+" restauraciones pasaron a "+nombre+". Historial registrado por cada SPV.",List.of(),List.of(),List.of(),List.of());}
+            catch(RuntimeException e){return fin(f,"No se guardó el lote. Algún registro, guía, permiso o regla cambió; revisa y vuelve a iniciar.");}
+        }
+        if("spv-confirm".equals(p.paso)){
+            if(!n.matches("^(?:son spv|si|si son spv|correcto|confirmo)$"))return pregunta("Confirma que son SPV o cancela.","Son SPV","Cancelar operación");
+            return "lote".equals(p.tipo)?avanzarLote(f):avanzarExport(f);
+        }
+        if(p.paso!=null&&p.paso.endsWith("-elegir")){
+            Integer i=opcion(n);if(i==null||i<1||i>p.opciones.size())return opciones(p);
+            String elegido=p.opciones.get(i-1).getNumeroSpv();Collections.replaceAll(p.spvs,p.ambiguo,elegido);
+            p.opciones=List.of();p.ambiguo=null;return "lote".equals(p.tipo)?avanzarLote(f):avanzarExport(f);
+        }
+        if("exportacion".equals(p.tipo)){
+            switch(p.paso){
+                case "alcance" -> {p.destino=estado(n);p.fisico=tiene(n,"inventario fisico");p.spvs=numeros(n);p.scope=p.fisico?"Inventario físico: Tienda y Validación":p.destino!=null?"Estado "+p.destino:!p.spvs.isEmpty()?"SPV seleccionados":tiene(n,"todos|todas")?"Todos los estados":null;}
+                case "fecha" -> {var c=columnas(n,p.modulo);var fs=c.stream().filter(Set.of("creacion","llegada","entrega","devolucion")::contains).toList();if(fs.isEmpty())return pregunta("Indica creación, llegada, entrega o devolución con la palabra fecha.");p.cols.addAll(fs);p.fechaPendiente=false;}
+                case "columnas" -> {p.cols=columnas(n,p.modulo);p.fechaPendiente=tiene(n,"fecha")&&p.cols.stream().noneMatch(Set.of("creacion","llegada","entrega","devolucion")::contains);}
+                case "periodo" -> {if(!n.equals("sin periodo")){var m=Pattern.compile("^creacion desde (\\d{4}-\\d{2}-\\d{2}) hasta (\\d{4}-\\d{2}-\\d{2})$").matcher(n);if(!m.matches())return pregunta("Escribe «creación desde AAAA-MM-DD hasta AAAA-MM-DD» o «sin periodo».");try{p.desde=LocalDate.parse(m.group(1));p.hasta=LocalDate.parse(m.group(2));if(p.desde.isAfter(p.hasta))throw new IllegalArgumentException();}catch(RuntimeException e){return pregunta("Fechas inválidas. Corrige el rango.");}}}
+                default -> {return fin(f,"No pude interpretar el borrador.");}
+            }return avanzarExport(f);
+        }
+        switch(p.paso){
+            case "spvs" -> {p.spvs=numeros(raw);if(p.spvs.isEmpty())return pregunta("Indica los SPV.");}
+            case "destino" -> p.destino=estado(n);
+            case "obs" -> {
+                if(n.matches("sin observaci\\w*|sin comentarios?|ninguna")){p.obsDef=true;p.obs=null;}
+                else if(n.equals("observacion comun")){p.paso="obs-comun";return pregunta("Escribe la observación común.");}
+                else if(n.equals("observaciones individuales")){p.obs=null;p.obsDef=true;p.paso="obs-ind";return pregunta("Escribe «SPV 1234 observación texto» para cada registro. Cuando termines escribe «listo». Los demás quedarán sin observación.");}
+                else {var m=OBS.matcher(raw);if(m.find()){p.obs=limpiarTexto(raw.substring(m.end()));p.obsDef=true;}else return pregunta("Escribe «observación» seguida del texto, o elige una opción.","Sin observaciones","Observación común","Observaciones individuales");}
+            }
+            case "obs-comun" -> {p.obs=limpiarTexto(raw);p.obsDef=true;p.paso="obs-extra";return pregunta("¿Algún SPV necesita observación diferente? Escribe «SPV 1234 observación texto» o «listo».","Listo");}
+            case "obs-extra","obs-ind" -> {if(!n.equals("listo")){var m=Pattern.compile("(?iu)^(?:spv\\s+)?([0-9]{4,13})\\s+(?:con\\s+)?observaci[oó]n\\s+(.+)$").matcher(raw);if(!m.matches())return pregunta("Indica «SPV 1234 observación texto» o «listo».");p.excepciones.put(m.group(1),limpiarTexto(m.group(2)));return pregunta("Anotada. ¿Otra excepción o listo?","Listo");}}
+            case "guia" -> {
+                var m=Pattern.compile("(?iu)^gu[ií]a\\s+(?:([0-9]{4,13})\\s+)?([A-Za-z0-9-]{1,50})$").matcher(raw.trim());if(!m.matches())return pregunta("Indica «guía NUMERO» o «guía SPV NUMERO».");
+                var pendientes=p.registros.stream().filter(e->p.guias.get(e.spv()).isEmpty()&&!p.guiasNuevas.containsKey(e.spv())&&(m.group(1)==null||e.spv().endsWith(m.group(1)))).toList();
+                if(pendientes.isEmpty()||m.group(1)!=null&&pendientes.size()!=1)return pregunta("El SPV no identifica un pendiente único.");for(var e:pendientes)p.guiasNuevas.put(e.spv(),m.group(2));
+            }
+            default -> {return fin(f,"No pude interpretar el borrador.");}
+        }return avanzarLote(f);
+    }
+}

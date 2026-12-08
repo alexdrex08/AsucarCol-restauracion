@@ -22,7 +22,7 @@
    if(dl.childElementCount)box.append(dl);if(rows.childElementCount)box.append(rows);
   }
   if(r.opciones?.length){const opts=element('div','azoe-choices');for(const o of r.opciones){const b=element('button','azoe-choice',o.numero+'. '+o.etiqueta);b.type='button';b.disabled=!activo;b.onclick=()=>enviar(o.valor);opts.append(b);}box.append(opts);}
-  if(r.enlaces?.length){const links=element('div','azoe-links');for(const e of r.enlaces){if(!/^\/(?:restauraciones|clientes)\/\d+(?:\/gestion)?$|^\/marcaciones$/.test(e.ruta))continue;const a=element('a','',e.texto);a.href=root.dataset.base.replace(/\/$/,'')+e.ruta;links.append(a);}box.append(links);}
+  if(r.enlaces?.length){const links=element('div','azoe-links');for(const e of r.enlaces){if(!/^\/(?:restauraciones|clientes)\/\d+(?:\/gestion)?$|^\/marcaciones$|^\/exportaciones\/xlsx\?modulo=(?:restauraciones|clientes)(?:&(?:columnas|estado|fisico|spv|desde|hasta)=[A-Za-z0-9%,_-]+)+$/.test(e.ruta))continue;const a=element('a','',e.texto);a.href=root.dataset.base.replace(/\/$/,'')+e.ruta;links.append(a);}box.append(links);}
   log.append(box);
   if(activo){operando=r.titulo.startsWith('Operación ·');confirmToken=r.opciones?.find(o=>/^confirmar [a-f0-9]{32}$/.test(o.valor))?.valor||null;fechaPendiente=!!r.pedirFecha;sugerir(r.sugerencias);if(fechaPendiente)mostrarFecha(true);}
   scroll();
@@ -47,9 +47,10 @@
  $('azoe-date-toggle').addEventListener('click',()=>mostrarFecha(dateRow.hidden));
  async function enviar(q){
   if(busy||!loaded)return;q=q.trim();if(!q)return;if(!operando&&/^(?:cierra|cerrar|oculta) (?:a )?azoe[.!]?$/i.test(q)){input.value='';cerrar();return;}
-  const navigation=operando?null:window.AzoeNavigation?.handle(q,root.dataset.base);
+  const negocio=/\b(?:export\w*|excel|xlsx|imprim\w*|spv|garant[ií]a|validaci[oó]n)\b/i.test(q)||(/\b\d{4}\b/.test(q)&&/\b(?:cambia\w*|fecha|producto|cliente)\b/i.test(q));
+  const navigation=operando||negocio?null:window.AzoeNavigation?.handle(q,root.dataset.base);
   if(navigation)window.AzoeWorkspace?.reset();
-  const local=operando?null:(navigation||window.AzoeWorkspace?.handle(q));
+  const local=operando||negocio?null:(navigation||window.AzoeWorkspace?.handle(q));
   if(local){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(local);status.textContent='';if(!panel.hidden)input.focus({preventScroll:true});if(navigation?.navegacion)navigation.navegacion.click();return;}
   lock(true);status.textContent='Consultando…';
   const fecha=date.value||null;

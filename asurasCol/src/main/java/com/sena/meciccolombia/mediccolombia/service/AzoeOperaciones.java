@@ -17,10 +17,11 @@ public class AzoeOperaciones {
     public static final class Flujo {
         String paso,tipo,token,comentario,objetivo;Long usuario,idEstado;Instant vence;
         LocalDate fecha;int cantidad,a,b;
+        AzoeLotes.Plan plan;
         AzoeEscrituras.Venta venta;
         AzoeEscrituras.Estado estado;
         List<com.sena.meciccolombia.mediccolombia.web.dto.response.RestauracionResumenDTO> opciones=List.of();
-        void limpiar(){paso=tipo=token=comentario=objetivo=null;usuario=idEstado=null;vence=null;fecha=null;cantidad=a=b=0;venta=null;estado=null;opciones=List.of();}
+        void limpiar(){plan=null;paso=tipo=token=comentario=objetivo=null;usuario=idEstado=null;vence=null;fecha=null;cantidad=a=b=0;venta=null;estado=null;opciones=List.of();}
         void iniciar(String clase,Long uid){limpiar();tipo=clase;usuario=uid;vence=Instant.now().plusSeconds(300);}
     }
     private Respuesta r(String titulo,String mensaje,List<Dato> datos,List<Opcion> opciones,List<String> sugerencias,List<Enlace> enlaces){
@@ -33,6 +34,9 @@ public class AzoeOperaciones {
         String n=normalizar(original).replaceAll("[.,]+$","");
         if(f.paso!=null&&(!Objects.equals(f.usuario,usuario)||f.vence==null||Instant.now().isAfter(f.vence)))return cancelar(f,"La operación caducó o cambió la sesión. Iníciala nuevamente.");
         if(n.matches("^(?:cancelar(?: operacion)?|cancela|no|no gracias|ya no|mejor no|adios)$")&&f.paso!=null)return cancelar(f,"Cancelé el borrador. No se modificó ningún registro.");
+        var lotes=new AzoeLotes(restauraciones,escrituras);
+        if(f.plan!=null)return lotes.continuar(f,original,usuario,hoy);
+        if(f.paso==null){var nueva=lotes.comenzar(f,original,usuario,hoy);if(nueva!=null)return nueva;}
         if(f.paso!=null){
             if("confirmar".equals(f.paso)){
                 if(!n.equals("confirmar "+f.token))return confirmar(f);
@@ -104,7 +108,7 @@ public class AzoeOperaciones {
         String valor=destino.equals("entregada")?"entregado":destino;
         var e=restauraciones.estadosAzoe().stream().filter(x->normalizar(x.nombre()).equals(valor)).findFirst().orElse(null);
         if(e==null){f.paso="estado";return paso("Indica un estado válido.","Tienda","Entregado","Cancelar operación");}
-        if(f.estado.fin()||!Set.of("Tienda","Entregado").contains(e.nombre())){
+        if(f.estado.fin()||!Set.of("Tienda","Entregado","Validación").contains(e.nombre())){
             var enlace=new Enlace("Gestionar restauración","/restauraciones/"+f.estado.id()+"/gestion");
             f.limpiar();return r("Usa gestión de restauraciones","Esta versión del chat no adjunta fotos ni tramita garantías, devoluciones, cierres finales o reaperturas. Utiliza el formulario para guía, evidencias y validaciones adicionales.",List.of(),List.of(),List.of(),List.of(enlace));
         }
