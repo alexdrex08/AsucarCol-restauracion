@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(titulo='Imprimibles - Asuras Col')}"></head>
+<body class="toggled"><header th:replace="~{fragments/header :: header}"></header>
+<div class="d-flex" id="wrapper"><div th:replace="~{fragments/sidebar :: menu}"></div><div id="page-content-wrapper">
+<main class="container-fluid p-4 my-5">
+<div class="ag-page-title"><div><h1 class="h3">Imprimibles Excel</h1><p class="text-muted">Selecciona la información necesaria para tu revisión física o documental.</p></div></div>
+<div class="d-flex flex-wrap gap-2 mb-3"><a class="btn btn-outline-primary" th:href="@{/exportaciones(modulo='restauraciones')}">Restauraciones</a><a class="btn btn-outline-primary" th:href="@{/exportaciones(modulo='clientes')}">Clientes</a><a class="btn btn-outline-primary" th:href="@{/marcaciones}">Marcaciones · exportaciones existentes</a></div>
+<form th:action="@{/exportaciones/xlsx}" method="get" class="card p-4">
+<input type="hidden" name="modulo" th:value="${modulo}">
+<fieldset th:if="${modulo == 'restauraciones'}" class="mb-4"><legend class="h5">Alcance</legend>
+<div class="row g-3"><div class="col-md-6"><label for="estado" class="form-label">Estado exacto</label><select id="estado" name="estado" class="form-select"><option value="">Todos los estados</option><option th:each="e : ${estados}" th:value="${e.id}" th:text="${e.nombre}"></option></select></div>
+<div class="col-md-6 d-flex align-items-end"><label class="form-check"><input class="form-check-input" type="checkbox" name="fisico" value="true"> Inventario físico: Tienda + Validación (deja Estado en Todos)</label></div>
+<div class="col-12"><label for="spv" class="form-label">SPV específicos (opcional)</label><input id="spv" name="spv" class="form-control" placeholder="2947, 2803, 2943" maxlength="1400"></div>
+<div class="col-md-6"><label for="desde" class="form-label">Creación desde</label><input id="desde" name="desde" type="date" class="form-control"></div><div class="col-md-6"><label for="hasta" class="form-label">Creación hasta</label><input id="hasta" name="hasta" type="date" class="form-control"></div></div>
+</fieldset><fieldset><legend class="h5">Columnas del imprimible</legend><div class="row g-2"><div class="col-12 col-sm-6 col-lg-4" th:each="c : ${columnas}"><label class="form-check"><input type="checkbox" name="columnas" class="form-check-input" th:value="${c.id}" th:checked="${c.id == 'spv' or c.id == 'producto' or c.id == 'cliente' or c.id == 'creacion'}"><span th:text="${c.nombre}"></span></label></div></div></fieldset>
+<p class="small text-muted mt-4">Máximo 5000 filas. El archivo contiene datos de uso interno; evita compartirlo fuera de los canales autorizados.</p><button type="submit" class="btn btn-primary align-self-start">Descargar Excel para imprimir</button>
+</form></main></div></div>
+<footer th:replace="~{fragments/footer :: footer}"></footer></body></html>

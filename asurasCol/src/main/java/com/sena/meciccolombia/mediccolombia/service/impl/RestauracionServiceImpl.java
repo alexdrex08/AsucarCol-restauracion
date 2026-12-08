@@ -351,6 +351,12 @@ public class RestauracionServiceImpl implements IRestauracionService {
                         throw new IllegalStateException("La restauración ya se encuentra en ese estado");
                 }
 
+                // Validación: físicamente presente, pero no entregable ni abandonable.
+                if ("Validación".equals(estadoAnterior.getNombre()) &&
+                        !java.util.Set.of("Tienda","Garantía","Devuelto Taller").contains(estadoNuevo.getNombre())) {
+                        throw new IllegalStateException("Resuelve Validación pasando a Tienda, Garantía o Devuelto Taller antes de otro estado.");
+                }
+
                 // Validación: no se puede pasar de Borrador a Garantía sin guía asignada
                 if ("Garantía".equals(estadoNuevo.getNombre())) {
                         boolean tieneGuia = !restauracionGuiaDAO.findByRestauracionId(idRestauracion).isEmpty();
@@ -375,7 +381,10 @@ public class RestauracionServiceImpl implements IRestauracionService {
 
                 // Actualizar campos caché según el estado
                 switch (estadoNuevo.getNombre()) {
-                        case "Tienda" -> r.setFechaLlegadaTienda(LocalDateTime.now());
+                        case "Tienda", "Validación" -> {
+                                if (r.getFechaLlegadaTienda() == null || !java.util.Set.of("Tienda","Validación").contains(estadoAnterior.getNombre()))
+                                        r.setFechaLlegadaTienda(LocalDateTime.now());
+                        }
                         case "Entregado" -> {
                                 r.setFechaEntrega(LocalDateTime.now());
                                 r.setUsuarioEntrega(usuario);
