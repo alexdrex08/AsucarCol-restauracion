@@ -35,7 +35,7 @@ public final class AzoeRecuento {
             if(alias!=null)for(Estado e:estados)if(normalizar(e.nombre()).equals(alias)){estado=e;break;}
         }
         boolean todos=tiene(n,"todos los estados|cualquier estado|sin filtrar estado");
-        if(estado==null&&!todos&&tiene(n,"estado|en tienda|en garantia|en taller|en abandono|en borrador|finalizadas|abandonadas|devueltas|entregadas"))return new Interpretacion(null,"Indica un estado válido: "+String.join(", ",estados.stream().map(Estado::nombre).toList())+".",false);
+        if(estado==null&&!todos&&tiene(n,"estado|en tienda|en garantia|en validacion|en taller|en abandono|en borrador|finalizadas|abandonadas|devueltas|entregadas"))return new Interpretacion(null,"Indica un estado válido: "+String.join(", ",estados.stream().map(Estado::nombre).toList())+".",false);
         Long eid=todos?null:estado!=null?estado.id():seguir?previo.estado():null;
         String en=todos?null:estado!=null?estado.nombre():seguir?previo.nombreEstado():null;
         // Recuentos por fecha de creación y estado actual; no inferir eventos históricos.

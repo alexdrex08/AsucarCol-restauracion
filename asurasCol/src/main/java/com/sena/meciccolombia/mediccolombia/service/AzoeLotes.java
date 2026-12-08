@@ -126,6 +126,7 @@ final class AzoeLotes {
     }
     private Respuesta avanzarExport(AzoeOperaciones.Flujo f){
         Plan p=f.plan;
+        if(p.spvs.size()>100)return fin(f,"Máximo 100 SPV por imprimible.");
         if(p.scope==null){p.paso="alcance";return pregunta("¿Qué restauraciones quieres exportar: todas, un estado, inventario físico o SPV específicos?","Tienda","Validación","Inventario físico","Todos los estados");}
         if(!p.spvs.isEmpty()&&!p.spvConfirmado){
             // Resolver cada código, sin sustituir uno ambiguo por otro.
@@ -169,6 +170,7 @@ final class AzoeLotes {
     private Respuesta avanzarLote(AzoeOperaciones.Flujo f){
         Plan p=f.plan;
         if(p.spvs.size()>50)return fin(f,"Máximo 50 SPV por lote.");
+        if(p.spvs.isEmpty())return fin(f,"No hay SPV seleccionados.");
         if(p.registros.isEmpty()){
             var registros=new ArrayList<AzoeEscrituras.Estado>();
             for(String s:p.spvs){var hits=s.length()==4?rest.buscarPorSufijoSpv(s):rest.buscarPorSpv(s).stream().toList();
@@ -197,6 +199,9 @@ final class AzoeLotes {
             if(!faltan.isEmpty()){p.paso="guia";return pregunta("Falta guía para "+String.join(", ",faltan)+". Indica «guía NUMERO» para todos los pendientes o «guía SPV NUMERO» para uno. Transportadora actual: Coordinadora. Si necesitas adjuntar fotos, cancela y usa gestión individual.","Cancelar operación");}
         }
         p.paso="confirmar";p.token=UUID.randomUUID().toString().replace("-","");f.vence=Instant.now().plusSeconds(300);
+        return preguntaConfirmacion(p);
+    }
+    private Respuesta preguntaConfirmacion(Plan p){
         var d=new ArrayList<Dato>();for(var e:p.registros){String o=observacion(p,e.spv());d.add(new Dato(e.spv(),e.anterior()+" → "+p.destino+" · "+(o==null?"Sin observación":o)+("Garantía".equals(p.destino)?" · Guía: "+(p.guiasNuevas.containsKey(e.spv())?p.guiasNuevas.get(e.spv()):String.join(", ",p.guias.get(e.spv()))):"")));}
         return respuesta("Operación · confirmar","Confirma "+p.registros.size()+" cambios. Se guardarán juntos o ninguno. No se adjuntarán fotos; si son necesarias, cancela y usa gestión individual.",d,List.of(new Opcion(1,"Confirmar y guardar","confirmar "+p.token),new Opcion(2,"Cancelar","cancelar operacion")),List.of(),List.of());
     }
@@ -204,7 +209,7 @@ final class AzoeLotes {
     Respuesta continuar(AzoeOperaciones.Flujo f,String raw,Long uid,LocalDate hoy){
         Plan p=f.plan;String n=normalizar(raw);if(p==null)return fin(f,"No hay borrador.");
         if("confirmar".equals(p.paso)){
-            if(!n.equals("confirmar "+p.token))return avanzarLote(f);
+            if(!n.equals("confirmar "+p.token))return preguntaConfirmacion(p);
             var filas=p.registros.stream().map(e->new AzoeEscrituras.FilaLote(e,p.guias.get(e.spv()),observacion(p,e.spv()),p.guiasNuevas.get(e.spv()))).toList();Long dest=p.estado;String nombre=p.destino;f.limpiar();
             try{write.guardarLote(filas,dest,nombre,uid);return respuesta("Lote actualizado",filas.size()+" restauraciones pasaron a "+nombre+". Historial registrado por cada SPV.",List.of(),List.of(),List.of(),List.of());}
             catch(RuntimeException e){return fin(f,"No se guardó el lote. Algún registro, guía, permiso o regla cambió; revisa y vuelve a iniciar.");}
@@ -220,7 +225,7 @@ final class AzoeLotes {
         }
         if("exportacion".equals(p.tipo)){
             switch(p.paso){
-                case "alcance" -> {p.destino=estado(n);p.fisico=tiene(n,"inventario fisico");p.spvs=numeros(n);p.scope=p.fisico?"Inventario físico: Tienda y Validación":p.destino!=null?"Estado "+p.destino:!p.spvs.isEmpty()?"SPV seleccionados":tiene(n,"todos|todas")?"Todos los estados":null;}
+                case "alcance" -> {p.destino=estado(n);p.fisico=tiene(n,"inventario fisico");var nuevos=numeros(n);if(!nuevos.isEmpty()){p.spvs=nuevos;p.spvConfirmado=false;}if(p.fisico)p.destino=null;p.scope=p.fisico?"Inventario físico: Tienda y Validación":p.destino!=null?"Estado "+p.destino:!p.spvs.isEmpty()?"SPV seleccionados":tiene(n,"todos|todas")?"Todos los estados":null;}
                 case "fecha" -> {var c=columnas(n,p.modulo);var fs=c.stream().filter(Set.of("creacion","llegada","entrega","devolucion")::contains).toList();if(fs.isEmpty())return pregunta("Indica creación, llegada, entrega o devolución con la palabra fecha.");p.cols.addAll(fs);p.fechaPendiente=false;}
                 case "columnas" -> {p.cols=columnas(n,p.modulo);p.fechaPendiente="restauraciones".equals(p.modulo)&&tiene(n,"fecha")&&p.cols.stream().noneMatch(Set.of("creacion","llegada","entrega","devolucion")::contains);}
                 case "periodo" -> {if(n.equals("sin periodo")&&"marcaciones".equals(p.modulo))return pregunta("Marcaciones necesita un rango de fechas.");if(!n.equals("sin periodo")){var m=Pattern.compile("^(?:creacion )?desde (\\d{4}-\\d{2}-\\d{2}) hasta (\\d{4}-\\d{2}-\\d{2})$").matcher(n);if(!m.matches())return pregunta("Escribe «creación desde AAAA-MM-DD hasta AAAA-MM-DD» o «sin periodo».");try{p.desde=LocalDate.parse(m.group(1));p.hasta=LocalDate.parse(m.group(2));if(p.desde.isAfter(p.hasta))throw new IllegalArgumentException();}catch(RuntimeException e){return pregunta("Fechas inválidas. Corrige el rango.");}}}
