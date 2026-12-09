@@ -45,6 +45,10 @@ async function run(){
  await send('SPV 2790');await send('cambia estado a tienda');check(lastBody.spvActivo==='5394000002790'&&!lastBody.contextoBloqueado,'context transmitted');
  await send('ubica SPV 9999');await send('cambia estado a tienda');check(lastBody.spvActivo==='5394000002790'&&lastBody.contextoBloqueado,'blocked context transmitted');
  await send('confirmar 0123456789abcdef0123456789abcdef');check(events.at(-1).detail.change.restauraciones[0]===2,'typed event dispatched');
+ await send('SPV 2790');await send('cambiar estado a entregado con observación cliente refiere SPV 9999');
+ check(lastBody.spvActivo==='5394000002790'&&!lastBody.contextoBloqueado,'SPV inside note does not block active context');
+ await send('SPV 2790');await send('cambia estado SPV 9999 a tienda con observación cliente recibido');
+ check(lastBody.contextoBloqueado,'explicit SPV outside note blocks old context');
  console.log(checks+' comprobaciones de Azoe UI correctas (DOM y red simulados).');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

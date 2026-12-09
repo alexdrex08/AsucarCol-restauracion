@@ -5,19 +5,32 @@ import static com.sena.meciccolombia.mediccolombia.service.AzoeLenguaje.normaliz
 /** Context is a candidate, not authorization. The operation still resolves the full SPV on the server. */
 public final class AzoeContexto {
     private AzoeContexto(){}
-    private static final Pattern CAMBIO=Pattern.compile("^(?:(?:ahora|entonces|luego|por favor) )*(?:cambia|cambiar|cambiale|cambialo|actualiza|modifica) (?:el |su )?estado(?: (?:de (?:la |esta |esa |misma )?restauracion|del mismo|de ese spv))?(?: a (.+))?$");
-    public record Cambio(String destino){}
+    private static final Pattern CAMBIO=Pattern.compile("^(?:(?:ahora|entonces|luego|por favor) )*(?:cambia|cambiar|cambiale|cambialo|actualiza|actualizar|modifica|modificar|pasa|pasar) (?:el |su )?estado(?: (?:de (?:la |esta |esa |misma )?restauracion|del mismo|de ese spv))?(?: a (.+))?$");
+    private static final Pattern CORTO=Pattern.compile("^(?:(?:ahora|entonces|luego|por favor) )*(?:cambialo|cambiala|pasalo|pasala|muevelo|muevela) a (.+)$");
+    // Split the original text before normalization: digits, accents, punctuation and scope words in a note are data, not intent.
+    private static final Pattern OBS=Pattern.compile("(?iu)\\s+(?:con\\s+(?:(?:la|el)\\s+)?(?:observaci[oó]n(?:es)?|comentarios?)(?:\\s+de)?\\s+([\\s\\S]+)|sin\\s+(?:observaci[oó]n(?:es)?|comentarios?)[.!]?)\\s*\\z");
+    public record Cambio(String destino,boolean observacionDefinida,String observacion){}
     public static boolean valido(String spv){return spv!=null&&spv.matches("[0-9]{10,13}");}
     public static Cambio cambio(String pregunta){
-        String n=normalizar(pregunta).replaceAll("[.,]+$","").trim();
+        if(pregunta==null)return null;
+        String comando=pregunta.strip();
+        String observacion=null;boolean definida=false;
+        var obs=OBS.matcher(comando);
+        if(obs.find()){
+            definida=true;observacion=obs.group(1)==null?null:obs.group(1).strip();
+            if(observacion!=null&&observacion.isBlank())return null;
+            comando=comando.substring(0,obs.start()).strip();
+        }
+        String n=normalizar(comando).replaceAll("[.,]+$","").trim();
         var m=CAMBIO.matcher(n);
-        if(!m.matches())return null;
+        if(!m.matches()){m=CORTO.matcher(n);if(!m.matches())return null;}
         String d=m.group(1);
-        // A single destination only; never expand a list, another SPV or inline observation into a batch.
+        // Only a singular target and destination may use the current SPV; all other scopes keep their existing routing.
         if(d!=null&&!d.matches("[a-z]+(?: [a-z]+){0,3}"))return null;
-        if(d!=null&&d.matches(".*\\b(?:todos|todas|lote|varios|varias|spv|restauraciones|observacion|comentario|y|o)\\b.*"))return null;
-        return new Cambio(d);
+        if(d!=null&&d.matches(".*\\b(?:todos|todas|lote|varios|varias|spv|restauraciones|observacion|observaciones|comentario|comentarios|y|o|con|sin)\\b.*"))return null;
+        return new Cambio(d,definida,observacion);
     }
+    /** Canonical command only; observation is passed separately to the existing single-record workflow. */
     public static String expandir(Cambio cambio,String spv){
         if(cambio==null||!valido(spv))throw new IllegalArgumentException("SPV no confirmado");
         return "cambiar estado SPV "+spv+(cambio.destino()==null?"":" a "+cambio.destino());

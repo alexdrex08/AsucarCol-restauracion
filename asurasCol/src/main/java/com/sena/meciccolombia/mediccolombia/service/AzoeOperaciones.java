@@ -15,13 +15,13 @@ public class AzoeOperaciones {
     private static final Pattern CAMBIO=Pattern.compile("^(?:cambia|cambiar|cambiale|gestiona|gestionar) (?:el )?estado(?: de (?:la )?restauracion)?(?: con)?(?: spv)? ([0-9]{4,50})(?: a (.+))?$");
     private static final Pattern REGISTRO=Pattern.compile("^(?:(?:registra|registrar)(?: la venta de)? (?:hoy )?|hoy (?:vendi|marque|se marco|se marcaron|vendimos) |se (?:marco|marcaron|vendieron) |vendi |marque )([0-9]{1,7})(?: marcaciones?)?(?: (?:de |del )?(?:tipo )?([ab]))?(?: hoy)?$");
     public static final class Flujo {
-        String paso,tipo,token,comentario,objetivo;Long usuario,idEstado;Instant vence;
+        String paso,tipo,token,comentario,objetivo;boolean observacionDefinida;Long usuario,idEstado;Instant vence;
         LocalDate fecha;int cantidad,a,b;
         AzoeLotes.Plan plan;
         AzoeEscrituras.Venta venta;
         AzoeEscrituras.Estado estado;
         List<com.sena.meciccolombia.mediccolombia.web.dto.response.RestauracionResumenDTO> opciones=List.of();
-        void limpiar(){plan=null;paso=tipo=token=comentario=objetivo=null;usuario=idEstado=null;vence=null;fecha=null;cantidad=a=b=0;venta=null;estado=null;opciones=List.of();}
+        void limpiar(){plan=null;observacionDefinida=false;paso=tipo=token=comentario=objetivo=null;usuario=idEstado=null;vence=null;fecha=null;cantidad=a=b=0;venta=null;estado=null;opciones=List.of();}
         void iniciar(String clase,Long uid){limpiar();tipo=clase;usuario=uid;vence=Instant.now().plusSeconds(300);}
     }
     private Respuesta r(String titulo,String mensaje,List<Dato> datos,List<Opcion> opciones,List<String> sugerencias,List<Enlace> enlaces){
@@ -31,12 +31,15 @@ public class AzoeOperaciones {
     private Respuesta aviso(String mensaje){return r("Operación no ejecutada",mensaje,List.of(),List.of(),List.of(),List.of());}
     private Respuesta cancelar(Flujo f,String mensaje){f.limpiar();return aviso(mensaje);}
     public Respuesta procesar(Flujo f,String original,Long usuario,LocalDate hoy,LocalDate elegida){
+        return procesar(f,original,usuario,hoy,elegida,null);
+    }
+    Respuesta procesar(Flujo f,String original,Long usuario,LocalDate hoy,LocalDate elegida,AzoeContexto.Cambio contextual){
         String n=normalizar(original).replaceAll("[.,]+$","");
         if(f.paso!=null&&(!Objects.equals(f.usuario,usuario)||f.vence==null||Instant.now().isAfter(f.vence)))return cancelar(f,"La operación caducó o cambió la sesión. Iníciala nuevamente.");
         if(n.matches("^(?:cancelar(?: operacion)?|cancela|no|no gracias|ya no|mejor no|adios)$")&&f.paso!=null&&!(f.plan!=null&&Set.of("obs","obs-rest","obs-extra","obs-ind","obs-select","obs-listo").contains(f.plan.paso)&&n.equals("no")))return cancelar(f,"Cancelé el borrador. No se modificó ningún registro.");
         var lotes=new AzoeLotes(restauraciones,escrituras);
         if(f.plan!=null)return lotes.continuar(f,original,usuario,hoy);
-        if(f.paso==null){var nueva=lotes.comenzar(f,original,usuario,hoy);if(nueva!=null)return nueva;}
+        if(f.paso==null&&contextual==null){var nueva=lotes.comenzar(f,original,usuario,hoy);if(nueva!=null)return nueva;}
         if(f.paso!=null){
             if("confirmar".equals(f.paso)){
                 if(!n.equals("confirmar "+f.token))return confirmar(f);
@@ -57,8 +60,8 @@ public class AzoeOperaciones {
                 if(n.matches("^(?:sin observacion|sin comentario|ninguna)$"))f.comentario=null;
                 else if(n.startsWith("observacion ")||n.startsWith("comentario "))f.comentario=original.replaceFirst("(?iu)^\\s*(?:observaci[oó]n|comentario)\\s+","").trim();
                 else return paso("Escribe «observación» seguida del texto, o «sin observación».", "Sin observación","Cancelar operación");
-                if(f.comentario!=null&&f.comentario.length()>250)return paso("La observación debe tener máximo 250 caracteres.");
-                return confirmar(f);
+                if(f.comentario!=null&&(f.comentario.isBlank()||f.comentario.length()>250)){f.comentario=null;f.observacionDefinida=false;return paso("La observación debe tener entre 1 y 250 caracteres.");}
+                f.observacionDefinida=true;return confirmar(f);
             }
             if("tipo".equals(f.paso)){
                 if(!n.matches("^(?:tipo )?[ab]$"))return paso("¿Tipo A o B? Indica uno de los dos.","Tipo A","Tipo B","Cancelar operación");
@@ -80,7 +83,8 @@ public class AzoeOperaciones {
             String destino=m.group(2);
             String obs=null;
             if(destino!=null){Matcher raw=Pattern.compile("(?iu)\\bcon (?:la )?(?:observaci[oó]n|comentario)(?: de)?\\s+(.+)$").matcher(original);if(raw.find()){obs=raw.group(1).trim().replaceAll("^[\"“]|[\"”]$","");destino=destino.replaceFirst("\\s+con (?:la )?(?:observacion|comentario).*$","");}}
-            f.objetivo=destino;f.comentario=obs;
+            f.objetivo=destino;f.comentario=contextual==null?obs:contextual.observacion();
+            f.observacionDefinida=contextual==null?obs!=null:contextual.observacionDefinida();
             var encontrados=(spv.length()==4?restauraciones.buscarPorSufijoSpv(spv):restauraciones.buscarPorSpv(spv).stream().toList());
             if(encontrados.isEmpty())return cancelar(f,"No encontré ese SPV.");
             if(encontrados.size()>1){f.opciones=encontrados.stream().limit(10).toList();f.paso="elegir";return opciones(f);}
@@ -114,8 +118,8 @@ public class AzoeOperaciones {
         }
         if(e.nombre().equals(f.estado.anterior()))return cancelar(f,"La restauración ya está en ese estado.");
         f.objetivo=e.nombre();f.idEstado=e.id();
-        if(f.comentario==null){f.paso="observacion";return paso("¿Qué observación quieres registrar? Escribe «observación» seguida del texto o elige «Sin observación». No se adjuntarán fotos.","Sin observación","Cancelar operación");}
-        if(f.comentario.length()>250){f.comentario=null;f.paso="observacion";return paso("La observación supera 250 caracteres. Escríbela de nuevo.");}
+        if(!f.observacionDefinida){f.paso="observacion";return paso("¿Qué observación quieres registrar? Escribe «observación» seguida del texto o elige «Sin observación». No se adjuntarán fotos.","Sin observación","Cancelar operación");}
+        if(f.comentario!=null&&(f.comentario.isBlank()||f.comentario.length()>250)){f.comentario=null;f.observacionDefinida=false;f.paso="observacion";return paso("La observación debe tener entre 1 y 250 caracteres. Escríbela de nuevo.");}
         return confirmar(f);
     }
     private Respuesta prepararVenta(Flujo f){

@@ -67,7 +67,7 @@ public class AzoeService {
         private final AzoeOperaciones.Flujo flujo=new AzoeOperaciones.Flujo();
         public synchronized void identificar(Long id,String nombre){usuarioId=id;usuarioNombre=nombre;}
         private Respuesta saludo(){return bienvenida(nombreTrato());}
-        public synchronized Vista vista(){return new Vista("0.10",List.copyOf(historial),saludo());}
+        public synchronized Vista vista(){return new Vista("0.10.1",List.copyOf(historial),saludo());}
         public synchronized void limpiar(){historial.clear();cancelarConsulta();tema=Tema.GENERAL;varianteSocial=0;varianteTrato=0;}
         private void guardar(String pregunta,Respuesta r){
             historial.addLast(new Turno(pregunta,r));
@@ -116,7 +116,7 @@ public class AzoeService {
                 if(contextoBloqueado)r=texto("Identifica el registro","La última búsqueda no quedó resuelta. Indica el SPV que deseas consultar.",List.of("Consultar restauración por SPV"));
                 else if(AzoeContexto.valido(spvActivo))efectiva=AzoeComprension.reformular(efectiva,"restauracion")+" SPV "+spvActivo;
             }
-            if(r==null)r=operaciones==null?null:operaciones.procesar(c.flujo,efectiva,c.usuarioId,hoy,fechaElegida);
+            if(r==null)r=operaciones==null?null:operaciones.procesar(c.flujo,efectiva,c.usuarioId,hoy,fechaElegida,cambio);
             if(r==null)r=resolver(c,efectiva,periodo,fechaElegida,hoy);
             else {c.opciones=List.of();c.actual=null;c.pendiente=null;c.consultaFecha=null;c.filtroRest=null;c.preguntaRecuento=null;c.listadoEspecial=null;c.numeroPendiente=null;c.dominio="";c.tema="venta".equals(c.flujo.tipo)||r.titulo().contains("Marcaciones")?Tema.MARCACIONES:"restauracion".equals(c.flujo.tipo)||r.titulo().contains("Estado")?Tema.RESTAURACIONES:c.tema;}
 

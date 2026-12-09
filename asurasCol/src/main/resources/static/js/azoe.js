@@ -31,7 +31,12 @@
  function mostrarError(titulo,mensaje){mostrar({titulo,mensaje,tipo:'error',datos:[],opciones:[],sugerencias:[],enlaces:[],pedirFecha:false},false);}
  function recordarRespuesta(r){const m=String(r.titulo||'').match(/^Restauración ([0-9]{10,13})$/);const spv=r.datos?.find(d=>d.etiqueta==='SPV'&&/^[0-9]{10,13}$/.test(String(d.valor)));if((m&&spv&&String(spv.valor)===m[1])||(r.titulo==='Operación · confirmar'&&spv))window.AzoeRemote?.rememberRecord(String(spv.valor));else if(r.titulo==='SPV no encontrado'||r.titulo==='¿Qué identificador es?'||r.titulo==='Identifica el registro'||r.titulo==='Cliente sin restauraciones'||r.titulo.startsWith('Encontré ')&&r.opciones?.length||r.titulo==='Coincidencias del SPV'||r.titulo==='Operación · elegir restauración')window.AzoeRemote?.blockWrites?.();}
  function personalizarLocal(r){if(!trato?.nombre||r.opciones?.length||r.tipo==='error'||!/^Listo\.|^He mostrado |^Vamos a |^He cambiado |^De acuerdo/.test(r.mensaje||''))return r;if(localVariant++%3!==0)return r;return {...r,mensaje:trato.nombre+', '+r.mensaje.charAt(0).toLowerCase()+r.mensaje.slice(1)};}
- function intentoSpv(q){return /\bspv\s*\d{4,50}\b/i.test(q)||/^\d{4,50}$/.test(q.trim())||/\b(?:restauraci[oó]n|estado)\s+(?:con |n[uú]mero )?\d{4,50}\b/i.test(q)||/^consultar restauraci[oó]n por spv$/i.test(q.trim());}
+ function intentoSpv(q){
+   // A reference inside the observation is not a newly selected SPV.
+   if(/^(?:(?:ahora|entonces|luego|por favor)\s+)*(?:cambia(?:r|le|lo|la)?|actualiza(?:r)?|modifica(?:r)?|pasa(?:r|lo|la)?|mu[eé]velo|mu[eé]vela|c[aá]mbiale|c[aá]mbialo|c[aá]mbiala|p[aá]salo|p[aá]sala)\b/iu.test(q.trim())){
+     q=q.split(/\s+con\s+(?:(?:la|el)\s+)?(?:observaci[oó]n(?:es)?|comentarios?)\s+/iu,1)[0];
+   }
+   return /\bspv\s*\d{4,50}\b/i.test(q)||/^\d{4,50}$/.test(q.trim())||/\b(?:restauraci[oó]n|estado)\s+(?:con |n[uú]mero )?\d{4,50}\b/i.test(q)||/^consultar restauraci[oó]n por spv$/i.test(q.trim());}
  function vista(v,conservar=false,recuperar=false){log.classList.add('ag-chat-replay');window.AzoeWorkspace?.reset();window.AzoeNavigation?.reset();if(conservar)window.AzoeRemote?.clearPending();else window.AzoeRemote?.reset(recuperar);tratoPrompt=false;fechaPendiente=false;date.value='';mostrarFecha(false);log.replaceChildren();mostrar(v.bienvenida,!v.historial.length,false);v.historial.forEach((t,i)=>{log.append(element('div','azoe-question-bubble',t.pregunta));mostrar(t.respuesta,i===v.historial.length-1,false);});scroll();requestAnimationFrame(()=>log.classList.remove('ag-chat-replay'));}
  async function request(url,options={}){
   const resp=await fetch(url,{credentials:'same-origin',cache:'no-store',...options,headers:{Accept:'application/json',...(options.headers||{})}});

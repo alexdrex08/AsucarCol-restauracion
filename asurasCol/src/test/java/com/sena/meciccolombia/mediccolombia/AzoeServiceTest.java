@@ -81,7 +81,7 @@ class AzoeServiceTest {
 
     @Test void identidadYRecuentoPersonalPaginado(){
         chat.identificar(7L,"Ana Prueba");
-        assertEquals("0.10",chat.vista().version());
+        assertEquals("0.10.1",chat.vista().version());
         assertTrue(chat.vista().bienvenida().titulo().contains("Ana Prueba"));
         when(restauraciones.estadosAzoe()).thenReturn(List.of(new AzoeRecuento.Estado(3L,"Tienda")));
         var f=new AzoeRecuento.Filtro(7L,null,null,hoy,hoy,null);
@@ -247,4 +247,33 @@ class AzoeServiceTest {
         assertTrue(svc.consultar(chat,"Muchas gracias",mes,null,hoy,spv,false).mensaje().contains("Tivo"));
     }
 
+
+    @Test void observacionContextualLiteralYConfirmacion(){
+        var escrituras=mock(AzoeEscrituras.class);
+        var svc=new AzoeService(marcaciones,datos,restauraciones,clientes,alertas,null,new AzoeOperaciones(restauraciones,escrituras));
+        String spv="539400000002",nota="Cliente insatisfecho, aún así recibe producto. SPV 9999, todos los accesorios.";
+        var estado=new AzoeEscrituras.Estado(2L,spv,"Validación",1L,false);
+        when(restauraciones.buscarPorSpv(spv)).thenReturn(Optional.of(resumen(2,spv)));
+        when(escrituras.estado(2L)).thenReturn(estado);
+        when(restauraciones.estadosAzoe()).thenReturn(List.of(new AzoeRecuento.Estado(3L,"Tienda"),new AzoeRecuento.Estado(4L,"Entregado")));
+        chat.identificar(7L,"Ana Prueba");
+        assertEquals("Operación no ejecutada",svc.consultar(chat,"cambiar estado a entregado con observación "+nota,mes,null,hoy,spv,true).titulo());
+        assertEquals("Operación no ejecutada",svc.consultar(chat,"cambiar estado a entregado con observación "+nota,mes,null,hoy,null,false).titulo());
+        verifyNoInteractions(escrituras);
+        var preview=svc.consultar(chat,"cambiar estado a entregado con observación "+nota,mes,null,hoy,spv,false);
+        assertEquals("Operación · confirmar",preview.titulo());
+        assertEquals(nota,preview.datos().stream().filter(d->d.etiqueta().equals("Observación")).findFirst().orElseThrow().valor());
+        assertEquals(spv,preview.datos().stream().filter(d->d.etiqueta().equals("SPV")).findFirst().orElseThrow().valor());
+        verify(escrituras,never()).guardarEstado(any(),anyLong(),anyString(),nullable(String.class),anyLong());
+        assertEquals("Estado actualizado",svc.consultar(chat,preview.opciones().get(0).valor(),mes,null,hoy,spv,false).titulo());
+        verify(escrituras).guardarEstado(estado,4L,"Entregado",nota,7L);
+        verify(escrituras,never()).guardarLote(anyList(),anyLong(),anyString(),anyLong());
+        var sin=svc.consultar(chat,"Pásalo a tienda sin observación",mes,null,hoy,spv,false);
+        assertEquals("Operación · confirmar",sin.titulo());assertTrue(sin.datos().stream().anyMatch(d->d.etiqueta().equals("Observación")&&d.valor().equals("Sin observación")));
+        svc.consultar(chat,"cancelar operación",mes,null,hoy,spv,false);
+        verify(escrituras,never()).guardarEstado(eq(estado),eq(3L),eq("Tienda"),nullable(String.class),eq(7L));
+        var largo=svc.consultar(chat,"cambia estado a tienda con observación "+"x".repeat(251),mes,null,hoy,spv,false);
+        assertEquals("Operación · datos pendientes",largo.titulo());
+        assertTrue(largo.mensaje().contains("250"));
+    }
 }
