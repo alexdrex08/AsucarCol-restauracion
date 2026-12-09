@@ -1,5 +1,6 @@
 function inicializarPaginacionYBusqueda(opciones) {
     const {
+        root = document,
         tablaId,
         paginacionId,
         inputId = null,
@@ -12,7 +13,8 @@ function inicializarPaginacionYBusqueda(opciones) {
         selectorItem = 'tr'
     } = opciones;
 
-    const contenedor = document.getElementById(tablaId);
+    const by = id => root === document ? document.getElementById(id) : root.querySelector('#'+id);
+    const contenedor = by(tablaId);
     if (!contenedor) return { render: () => { }, reiniciar: () => { } };
 
     let elementos = Array.from(contenedor.querySelectorAll(selectorItem))
@@ -20,14 +22,14 @@ function inicializarPaginacionYBusqueda(opciones) {
 
     if (elementos.length === 0) return { render: () => { }, reiniciar: () => { } };
 
-    const contenedorPaginacion = document.getElementById(paginacionId);
+    const contenedorPaginacion = by(paginacionId);
     if (!contenedorPaginacion) return { render: () => { }, reiniciar: () => { } };
 
-    const input = inputId ? document.getElementById(inputId) : null;
-    const btnLimpiar = btnLimpiarId ? document.getElementById(btnLimpiarId) : null;
+    const input = inputId ? by(inputId) : null;
+    const btnLimpiar = btnLimpiarId ? by(btnLimpiarId) : null;
 
     const selects = filtrosSelect.map(f => ({
-        el: document.getElementById(f.id),
+        el: by(f.id),
         attr: f.attr
     })).filter(s => s.el !== null);
 
@@ -37,7 +39,7 @@ function inicializarPaginacionYBusqueda(opciones) {
     function elementosFiltrados() {
         const texto = input ? input.value.trim().toLowerCase() : '';
 
-        return elementos.filter(el => {
+        return Array.from(contenedor.querySelectorAll(selectorItem)).filter(el => !el.querySelector('td[colspan]')).filter(el => {
             const nombre = el.dataset.nombre || '';
             const coincideTexto = nombre.includes(texto);
 
@@ -149,7 +151,7 @@ function inicializarPaginacionYBusqueda(opciones) {
     if (input) input.addEventListener('input', reiniciar);
     for (const s of selects) s.el.addEventListener('change', reiniciar);
     for (const idInput of inputsAdicional) {
-        const el = document.getElementById(idInput);
+        const el = by(idInput);
         if (el) el.addEventListener('change', reiniciar);
     }
     if (btnLimpiar) {
@@ -157,11 +159,11 @@ function inicializarPaginacionYBusqueda(opciones) {
             if (input) input.value = '';
             for (const s of selects) s.el.value = '';
             for (const idInput of inputsLimpiar) {
-                const el = document.getElementById(idInput);
+                const el = by(idInput);
                 if (el) el.value = '';
             }
             for (const idInput of inputsAdicional) {
-                const el = document.getElementById(idInput);
+                const el = by(idInput);
                 if (el) el.value = '';
             }
             reiniciar();

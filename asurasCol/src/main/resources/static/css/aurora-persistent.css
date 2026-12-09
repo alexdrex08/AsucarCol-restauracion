@@ -1,0 +1,143 @@
+/* Aurora Workspace v3: use existing material tokens, no new palette. */
+.ag-window-heading{min-width:0;flex:1;display:flex;flex-direction:column;gap:.15rem;}
+.ag-window-heading .ag-window-title{overflow-wrap:anywhere;}
+.ag-window-origin{font-size:.72rem;color:var(--mc-text-muted);text-decoration:underline;overflow-wrap:anywhere;line-height:1.25;}
+.ag-window-origin:focus-visible{outline-offset:2px;}
+.ag-window-content .marcacion-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));}
+main[data-ag-view="restauraciones"] #tablaRestauraciones tr.guia-group-start>td{border-top:4px solid var(--ag-line)!important;padding-top:.9rem!important;}
+main[data-ag-view="restauracion-detalle"] .timeline-item,.ag-window-content .timeline-item{position:relative;}
+main[data-ag-view="restauracion-detalle"] .timeline-item:not(:last-child)::before,.ag-window-content .timeline-item:not(:last-child)::before{content:'';position:absolute;left:19px;top:44px;bottom:-1rem;width:2px;background:linear-gradient(to bottom,var(--mc-border) 50%,transparent 50%);background-size:2px 8px;}
+.ag-workspace-window .ag-business-notice{font-size:.85rem;}
+main[data-ag-view="clientes"] .supplier-section {
+    background: #f8f9fa;
+    border: 1px solid rgba(0, 0, 0, 0.055);
+    border-radius: 12px;
+    padding: 1.15rem;
+    transition:
+        background-color 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.2s ease;
+}
+
+main[data-ag-view="clientes"] .supplier-section:hover {
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.045);
+}
+
+main[data-ag-view="clientes"] .supplier-icon {
+    width: 44px;
+    height: 44px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 12px;
+
+    background: rgba(13, 110, 253, 0.08);
+    color: #0d6efd;
+
+    font-size: 1rem;
+}
+
+
+main[data-ag-view="clientes"] .min-w-0 {
+    min-width: 0;
+}
+
+main[data-ag-view="clientes"] .supplier-order {
+    display: flex;
+    flex-direction: column;
+}
+
+main[data-ag-view="clientes"] .supplier-section-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #6c757d;
+
+    padding: 0.25rem 0.5rem;
+
+    border-radius: 6px;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+main[data-ag-view="clientes"] .order-data {
+    min-width: 0;
+}
+
+main[data-ag-view="clientes"] .order-label {
+    display: block;
+
+    font-size: 0.72rem;
+    color: #6c757d;
+
+    margin-bottom: 0.15rem;
+}
+
+main[data-ag-view="clientes"] .order-value {
+    display: block;
+
+    font-size: 0.88rem;
+    font-weight: 600;
+
+    overflow-wrap: anywhere;
+}
+
+main[data-ag-view="clientes"] .empty-order {
+    display: flex;
+    align-items: center;
+
+    min-height: 70px;
+
+    color: #6c757d;
+    font-size: 0.85rem;
+    font-style: italic;
+}
+
+main[data-ag-view="clientes"] .supplier-actions {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+main[data-ag-view="clientes"] .actions-title {
+    color: #6c757d;
+
+    font-size: 0.7rem;
+    font-weight: 700;
+
+    text-transform: uppercase;
+
+    letter-spacing: 0.04em;
+
+    margin-bottom: 0.75rem;
+}
+
+
+@media (max-width: 1199.98px) {
+
+    main[data-ag-view="clientes"] .supplier-actions {
+        justify-content: flex-start;
+    }
+
+}
+
+
+/* Móviles */
+@media (max-width: 575.98px) {
+
+    main[data-ag-view="clientes"] .supplier-section {
+        padding: 1rem;
+        border-radius: 10px;
+    }
+
+    main[data-ag-view="clientes"] .supplier-actions .btn {
+        width: 100%;
+    }
+
+    main[data-ag-view="clientes"] .order-value {
+        font-size: 0.82rem;
+    }
+
+}

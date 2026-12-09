@@ -3,7 +3,7 @@
 <head th:replace="~{fragments/head :: head(titulo='Exportar a Excel - Asuras Col')}"></head>
 <body class="toggled"><header th:replace="~{fragments/header :: header}"></header>
 <div class="d-flex" id="wrapper"><div th:replace="~{fragments/sidebar :: menu}"></div><div id="page-content-wrapper">
-<main class="container-fluid p-4 my-5">
+<main data-ag-view="exportaciones" class="container-fluid p-4 my-5">
 <div class="ag-page-title"><div><h1 class="h3">Exportar a Excel</h1><p class="text-muted">Selecciona la información necesaria para tu revisión física o documental.</p></div><div class="d-flex gap-2 flex-wrap">
 <a th:if="${modulo == 'restauraciones'}" th:href="@{/restauraciones}" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Atrás</a>
 <a th:if="${modulo == 'clientes'}" th:href="@{/clientes}" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Atrás</a>

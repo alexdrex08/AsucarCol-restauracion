@@ -2,8 +2,10 @@
  'use strict';
  // Native details remain usable without script; do not clone/move any form.
  const reduce=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- const animations=new WeakMap();
- for(const details of document.querySelectorAll('details.glass-disclosure, details.analytics-detail, details.ag-analytics-note')){
+ const animations=new WeakMap(),bound=new WeakSet();
+ function mount(root=document){const nodes=s=>[...(root.matches?.(s)?[root]:[]),...root.querySelectorAll(s)];
+ for(const details of nodes('details.glass-disclosure, details.analytics-detail, details.ag-analytics-note')){
+   if(bound.has(details))continue;bound.add(details);
    const summary=details.querySelector(':scope > summary');
    const body=details.querySelector(':scope > .glass-disclosure-body, :scope > .ag-motion-body');
    if(!summary||!body||typeof body.animate!=='function')continue;
@@ -26,8 +28,9 @@
      }
    });
  }
- for(const button of document.querySelectorAll('[data-ag-step]')){
-   const input=document.getElementById(button.dataset.agTarget);
+ for(const button of nodes('[data-ag-step]')){
+   if(bound.has(button))continue;bound.add(button);
+   const input=button.closest('.ag-stepper')?.querySelector('input')||document.getElementById(button.dataset.agTarget);
    if(!(input instanceof HTMLInputElement)||input.type!=='number')continue;
    button.closest('.ag-stepper')?.classList.add('ag-ready');
    button.addEventListener('click',()=>{
@@ -40,7 +43,7 @@
    });
  }
  // Ring clamps its graphic, but actual text retains values above 100%.
- for(const ring of document.querySelectorAll('[data-ag-progress]')){
+ for(const ring of nodes('[data-ag-progress]')){
    const number=ring.dataset.agProgress;
    const fill=ring.querySelector('.ag-ring-fill');
    if(!fill||number==null||number.trim()==='')continue;
@@ -53,7 +56,8 @@
  const svgEl=(tag,attrs={},value)=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(value!=null)el.textContent=String(value);return el;};
  const num=v=>v==null||v.trim()===''?null:Number.isFinite(Number(v))?Number(v):null;
  const fmt=new Intl.NumberFormat('es-CO',{maximumFractionDigits:0});
- for(const chart of document.querySelectorAll('[data-ag-daily-chart]')){
+ for(const chart of nodes('[data-ag-daily-chart]')){
+   if(bound.has(chart))continue;bound.add(chart);
    const area=chart.closest('.ag-daily-view'),svg=chart.querySelector('svg');
    const rows=[...area.querySelectorAll('tr[data-ag-date]')].map(row=>({date:row.dataset.agDate,meta:num(row.dataset.agMeta),sale:num(row.dataset.agSale)}));
    const values=rows.flatMap(r=>[r.meta,r.sale]).filter(v=>v!==null);
@@ -90,4 +94,6 @@
    svg.append(fragment);chart.hidden=false;
    const details=area.querySelector('[data-ag-chart-details]');if(details)details.open=false;
  }
+ }
+ window.AuroraComponents=Object.freeze({mount});mount();
 })();

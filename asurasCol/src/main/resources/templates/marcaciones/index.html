@@ -6,7 +6,7 @@
 <div class="d-flex" id="wrapper">
 <div th:replace="~{fragments/sidebar :: menu}"></div>
 <div id="page-content-wrapper">
-<main class="container-fluid p-4 my-5 marcaciones-page">
+<main data-ag-view="marcaciones" class="container-fluid p-4 my-5 marcaciones-page">
     <h1 class="h2 fw-bold"><i class="fa-solid fa-tag me-2" aria-hidden="true"></i>Marcaciones</h1>
     <p class="text-muted">Periodo comercial · domingo a sábado <span th:if="${tienda}" th:text="' · Tienda ' + ${tienda}"></span></p>
     <form method="get" th:action="@{/marcaciones}" class="d-flex gap-2 flex-wrap align-items-end mb-4">
@@ -133,10 +133,4 @@
 </div></div>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 <div th:replace="~{fragments/scripts :: scripts}"></div>
-<div th:replace="~{fragments/modal-confirmacion :: modalConfirmacion}"></div>
-<div th:replace="~{fragments/modal-confirmacion :: modalScripts}"></div>
-<script th:src="@{/js/marcaciones/formato.js}"></script>
-<script th:src="@{/js/marcaciones/confirmacion.js}"></script>
-<script th:src="@{/js/marcaciones/exportaciones.js}"></script>
-<script th:src="@{/js/marcaciones/organizacion.js}"></script>
 </body></html>

@@ -8,7 +8,7 @@
     <div class="d-flex" id="wrapper">
         <div th:replace="~{fragments/sidebar :: menu}"></div>
         <div id="page-content-wrapper">
-            <main class="container-fluid p-4 my-5">
+            <main data-ag-view="restauracion-detalle" th:data-ag-label="${restauracion.numeroSpv}" class="container-fluid p-4 my-5">
 
                 <!-- ENCABEZADO -->
                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 mb-4">
@@ -221,7 +221,7 @@
                                                 <div th:if="${h.fotos != null and !h.fotos.isEmpty()}"
                                                     class="d-flex flex-wrap gap-2 mt-2">
                                                     <a th:each="f : ${h.fotos}" th:href="${f.urlFoto}" target="_blank">
-                                                        <img th:src="${f.urlFoto}" class="rounded"
+                                                        <img alt="Evidencia fotográfica de restauración" th:src="${f.urlFoto}" class="rounded"
                                                             style="width:80px; height:80px; object-fit:cover;">
                                                     </a>
                                                 </div>
@@ -240,23 +240,7 @@
 
     <footer th:replace="~{fragments/footer :: footer}"></footer>
     <script th:replace="~{fragments/scripts :: scripts}"></script>
-    <style>
-        .timeline-item {
-            position: relative;
-        }
-
-        .timeline-item:not(:last-child)::before {
-            content: '';
-            position: absolute;
-            left: 19px;
-            top: 44px;
-            bottom: -1rem;
-            width: 2px;
-            background-image: linear-gradient(to bottom, #dee2e6 50%, transparent 50%);
-            background-size: 2px 8px;
-            background-repeat: repeat-y;
-        }
-    </style>
+    
 
 </body>
 

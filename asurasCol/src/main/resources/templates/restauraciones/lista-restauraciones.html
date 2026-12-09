@@ -8,7 +8,7 @@
     <div class="d-flex" id="wrapper">
         <div th:replace="~{fragments/sidebar :: menu}"></div>
         <div id="page-content-wrapper">
-            <main class="container-fluid p-4 my-5">
+            <main data-ag-view="restauraciones" class="container-fluid p-4 my-5">
 
                 <!-- ENCABEZADO -->
                 <div class="ag-page-title">
@@ -102,7 +102,7 @@
                                     <input type="text" id="inputNumeroGuia" aria-label="Número de guía" class="form-control form-control-sm"
                                         placeholder="N° de guía" style="max-width: 200px;">
                                     <button class="btn btn-sm btn-outline-primary text-nowrap"
-                                        onclick="asignarGuiaSeleccionadas()">
+                                        data-ag-asignar-guia>
                                         <i class="fa-solid fa-truck me-1"></i>Asignar guía
                                     </button>
                                 </div>
@@ -208,19 +208,7 @@
 
     <footer th:replace="~{fragments/footer :: footer}"></footer>
     <script th:replace="~{fragments/scripts :: scripts}"></script>
-    <div th:replace="~{fragments/modal-confirmacion :: modalConfirmacion}"></div>
-    <div th:replace="~{fragments/modal-confirmacion :: modalScripts}"></div>
-    <script th:src="@{/js/general/paginacion.js}"></script>
-    <script th:src="@{/js/restauracion/lista-restauraciones.js}"></script>
-
-
-    <style>
-        /* Separación visual entre bloques de guía */
-        #tablaRestauraciones tr.guia-group-start>td {
-            border-top: 10px solid #adb5bd;
-            padding-top: 0.9rem !important;
-        }
-    </style>
+    
 
 </body>
 
