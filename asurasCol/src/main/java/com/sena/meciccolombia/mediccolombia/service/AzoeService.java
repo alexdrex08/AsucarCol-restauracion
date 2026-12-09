@@ -50,6 +50,9 @@ public class AzoeService {
         private void cancelarConsulta(){opciones=List.of();actual=null;pendiente=null;consultaFecha=null;preguntaRecuento=null;marcacion=null;fechaMarcacion=null;filtroRest=null;paginaRest=0;dominio="";listadoEspecial=null;paginaEspecial=0;numeroPendiente=null;flujo.limpiar();}
         private Long usuarioId;
         private String usuarioNombre;
+        private String tratoNombre;
+        public synchronized void trato(String nombre){tratoNombre=nombre;}
+        private String nombreTrato(){return tratoNombre==null?AzoeTrato.nombre(null,usuarioNombre):tratoNombre;}
         private AzoeRecuento.Filtro filtroRest;
         private int paginaRest;
         private String preguntaRecuento;
@@ -58,15 +61,15 @@ public class AzoeService {
         private String numeroPendiente;
         private final AzoeOperaciones.Flujo flujo=new AzoeOperaciones.Flujo();
         public synchronized void identificar(Long id,String nombre){usuarioId=id;usuarioNombre=nombre;}
-        private Respuesta saludo(){return bienvenida(usuarioNombre);}
-        public synchronized Vista vista(){return new Vista("0.7",List.copyOf(historial),saludo());}
+        private Respuesta saludo(){return bienvenida(nombreTrato());}
+        public synchronized Vista vista(){return new Vista("0.9",List.copyOf(historial),saludo());}
         public synchronized void limpiar(){historial.clear();cancelarConsulta();tema=Tema.GENERAL;varianteSocial=0;}
         private void guardar(String pregunta,Respuesta r){
             historial.addLast(new Turno(pregunta,r));
             while(historial.size()>30)historial.removeFirst();
         }
     }
-    private static Respuesta bienvenida(String nombre){return respuesta("Hola"+(nombre==null||nombre.isBlank()?"":", "+nombre)+". Soy Azoe","Soy tu asistente de Asuras Col, versión 0.7. Puedo ayudarte con marcaciones, clientes, restauraciones y Aurora Workspace. Puedo abrir ventanas compatibles de otros módulos, consultar datos, preparar imprimibles Excel, cambios de estado por lote y registros diarios con confirmación explícita.",List.of(),INICIO,List.of(),false);}
+    private static Respuesta bienvenida(String nombre){return respuesta("¡Hola"+(nombre==null||nombre.isBlank()?"":", "+nombre)+"!","¿En qué trabajamos hoy?",List.of(),INICIO,List.of(),false);}
     private static Respuesta respuesta(String t,String m,List<Dato> d,List<String> s,List<Enlace> e,boolean f){return new Respuesta(t,m,List.copyOf(d),List.of(),List.copyOf(s),List.copyOf(e),f);}
     private static Respuesta texto(String t,String m,List<String> sugerencias){return respuesta(t,m,List.of(),sugerencias,List.of(),false);}
     private static Dato dato(String k,String v){return new Dato(k,v==null||v.isBlank()?"No registrado":v);}
@@ -269,7 +272,7 @@ public class AzoeService {
     }
     private Respuesta responderSocial(Conversacion c,Social social){
         if(social==Social.IDENTIDAD&&c.tema==Tema.GENERAL)c.tema=Tema.SISTEMA;
-        var frase=AzoePersonalidad.responder(c.tema,social,c.varianteSocial++,c.usuarioNombre);
+        var frase=AzoePersonalidad.responder(c.tema,social,c.varianteSocial++,social==Social.IDENTIDAD?c.usuarioNombre:c.nombreTrato());
         if(social==Social.CANCELACION||social==Social.DESPEDIDA){
             c.cancelarConsulta();
             return texto(frase.titulo(),frase.mensaje(),INICIO);

@@ -39,7 +39,7 @@ public final class AzoePersonalidad {
             case GENERAL->"tus consultas";
         };
         return switch(social){
-            case SALUDO->new Frase("Hola"+(nombre==null||nombre.isBlank()?"":", "+nombre)+". Soy Azoe","¿Qué te gustaría consultar hoy?");
+            case SALUDO->new Frase("¡Hola"+(nombre==null||nombre.isBlank()?"":", "+nombre)+"!","¿En qué trabajamos hoy?");
             case IA->new Frase("Azoe, sin IA",alternar(variante,"¡No, no lo soy! Soy un chat con reglas de Asuras, ja, ja. Consulto datos, no adivino.","No soy una IA. Lo mío son las reglas y las cuentas; el misterio lo dejamos para otro día."));
             case IDENTIDAD->new Frase("Tu sesión",nombre==null?"No tengo disponible tu nombre de sesión.":"Estás en sesión como "+nombre+".");
             case AGRADECIMIENTO->new Frase("¡De nada!",Math.floorMod(variante,3)==2?"Me alegra que la consulta sobre "+sujeto+" te haya servido. Puedes continuar cuando quieras.":alternar(variante,
