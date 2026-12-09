@@ -54,7 +54,9 @@ class AzoeLotesTest {
     }
     @Test void ambiguedadNoEscribe(){
         var d=RestauracionResumenDTO.builder().id(9L).numeroSpv("1111000002947").nombreCliente("Otro").estadoActual("Borrador").build();
-        when(rest.buscarPorSufijoSpv("2947")).thenReturn(List.of(rest.buscarPorSpv(spv("2947")).orElseThrow(),d));
+        // Resolver el resultado del mock antes de iniciar otro stubbing.
+        var original=rest.buscarPorSpv(spv("2947")).orElseThrow();
+        when(rest.buscarPorSufijoSpv("2947")).thenReturn(List.of(original,d));
         assertTrue(q("SPV 2947 2803 cambiar a Garantía sin observaciones").titulo().contains("elegir"));
         q("cancelar");verify(write,never()).guardarLote(anyList(),anyLong(),anyString(),anyLong());
     }

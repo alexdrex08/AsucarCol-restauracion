@@ -30,3 +30,12 @@ Pendiente: adaptar los módulos de negocio restantes con sus ciclos de vida, ant
 - Modal de novedades actualizado. Refinamiento visual de portfolio sigue parcial; se planifica extender tokens, jerarquía, resúmenes y presentación al adaptar vistas de negocio en 4.2 y cerrar auditoría visual transversal en 4.5. No cambio de paleta ni rediseño completo en este parche.
 
 - Seguimiento final P1: acceso desde Marcaciones, límites en borrador, conservación de selección al aclarar alcance, token estable mientras se muestra el resumen. Pruebas Java pendientes.
+
+
+## Parche correctivo P1.1 (2026-12-09)
+- Resultado local reportado: 47 pruebas, 0 fallos de aserción y 1 error de Mockito (`UnfinishedStubbing` en `AzoeLotesTest.ambiguedadNoEscribe`). Se resuelve la consulta al mock antes de iniciar `when(...).thenReturn(...)`. Se conservan las aserciones de ambigüedad y de ausencia de escrituras; no se modifica producción ni se omiten pruebas. Pendiente repetir Maven.
+
+## Referencias metodológicas para los próximos sprints
+- [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance): consultar guías específicas de APIs nativas, compatibilidad Baseline, rendimiento, accesibilidad y alternativas antes de añadir dependencias. Aplicar a 4.2 (ciclo de vida, navegación, transiciones y ventanas), 4.3 (interacción y foco), 4.4 (recuperación y almacenamiento seguro, sin persistir datos sensibles) y 4.5 (INP, revisión de recursos, Safari/iPad/Windows). Para Asuras 4.0: container queries, subgrid y diseño adaptable.
+- [Hallmark](https://github.com/Nutlope/hallmark): adaptar su metodología de auditoría y rediseño, no imponer sus temas. Conservar paleta, materiales y jerarquía Aurora Glass/portfolio aprobada; verificar contraste, foco, movimiento reducido, móvil y conservación de enlaces, campos, acciones y permisos. Comparar capturas antes/después en datos ficticios y revisar a distintos anchos. Cualquier excepción visual se documenta. No sustituir pruebas funcionales ni validar únicamente con Chromium.
+- Ambos son referencias/skills de desarrollo, no dependencias de ejecución de Asuras. No se instalan ni ejecutan CLI externas en este parche. Revisar licencia, versión y compatibilidad de cualquier código que se incorpore; no compartir información real de clientes con servicios externos. No se inicia 4.2 ni se aprueba 4.1.
