@@ -28,7 +28,8 @@
  if(identify(new URL(location.href))!==initial.dataset.agView){window.AuroraCore=Object.freeze(api);return;}
  let current=initial,activeUrl=location.href,sequence=0,controller=null,loading=false,scheduled=0,lastScrollSave=0;
  let counters={partial:0,fallback:0,failed:0,aborted:0};
- let lastReason='';
+ let lastReason='',remoteEpoch=0,remoteRequest=null,remoteCount=0;
+ function revoke(){remoteEpoch++;remoteRequest?.abort();ws?.invalidate?.();}
  let historyIndex=0,rollbackHref=null;
  function restoreHistory(target){if(Number.isInteger(target?.agIndex)&&target.agIndex!==historyIndex&&typeof history.go==='function'){rollbackHref=activeUrl;history.go(historyIndex-target.agIndex);}else{history.replaceState({agCore:marker,agIndex:historyIndex,scrollX:window.scrollX,scrollY:window.scrollY},'',activeUrl);}}
  const status=document.createElement('div');status.className='ag-core-status visually-hidden';status.setAttribute('role','status');status.setAttribute('aria-live','polite');document.body.append(status);
@@ -87,6 +88,39 @@
    }
    return view;
  }
+ function imported(view,url){
+   const fresh=document.importNode(view,true);
+   for(const el of fresh.querySelectorAll('[href],[src],[action]'))for(const attr of ['href','src','action']){
+     const v=el.getAttribute(attr);if(v&&!v.startsWith('#'))el.setAttribute(attr,new URL(v,url.href).href);
+   }
+   return fresh;
+ }
+ async function openRemote(path,kind){
+   if(!ws?.enabled||typeof ws.openOrigin!=='function')return {ok:false,message:'Aurora Workspace está desactivado.'};
+   let url;try{url=new URL(path,origin);}catch(e){return {ok:false,message:'Ruta no válida.'};}
+   const id=identify(url),kinds=id==='marcaciones'?['cumplimiento','registro','presupuesto','estadisticas','historial','asesores','exportaciones']:id==='restauracion-detalle'?['informacion-restauracion','guias','historial-restauracion']:[];
+   if(!kinds.includes(kind))return {ok:false,message:'Apartado no compatible con apertura remota.'};
+   if(!allowed())return {ok:false,message:'Termina el diálogo o la operación actual antes de abrir otra ventana.'};
+   if(id==='marcaciones'&&!url.search)url=new URL(ws.originFor(key(url)),origin);
+   const ownerKey=key(url);
+   if(ws.sectionState(ownerKey,kind))return ws.openOrigin(ownerKey,kind);
+   if(!ws.canSwitch(ownerKey))return {ok:false,message:'No hay espacio o hay otro periodo de Marcaciones abierto.'};
+   remoteRequest?.abort();const req=new AbortController();remoteRequest=req;const epoch=remoteEpoch;
+   try{
+     const res=await fetch(url.href,{method:'GET',credentials:'same-origin',cache:'no-store',redirect:'follow',signal:req.signal,headers:{Accept:'text/html'}});
+     if(req.signal.aborted||epoch!==remoteEpoch)return {ok:false,message:'Solicitud cancelada.'};
+     if(res.redirected||res.status===401||res.status===403){revoke();return {ok:false,message:'La sesión o los permisos cambiaron. Vuelve a iniciar sesión antes de continuar.'};}
+     if(!res.ok||res.url!==url.href||!res.headers.get('content-type')?.includes('text/html'))return {ok:false,message:'No se pudo consultar el apartado. La vista actual se conserva.'};
+     const html=await res.text();if(req.signal.aborted||epoch!==remoteEpoch)return {ok:false,message:'Solicitud cancelada.'};
+     const doc=new DOMParser().parseFromString(html,'text/html');
+     if(doc.querySelector('meta[name="asuras-shell-account"]')?.content!==identity||signature(doc)!==menuSignature){revoke();return {ok:false,message:'Cambió la identidad o el menú de permisos. Recarga Asuras antes de continuar.'};}
+     const main=safeMain(doc,id);if(!main||!allowed()||!ws.canSwitch(ownerKey))return {ok:false,message:'El apartado no es compatible en este momento.'};
+     // A user may have navigated to the origin while this GET was pending.
+     const result=ws.sectionState(ownerKey,kind)?ws.openOrigin(ownerKey,kind):ws.openOrigin(ownerKey,kind,imported(main,url));
+     if(result.ok)remoteCount++;return result;
+   }catch(e){return {ok:false,message:req.signal.aborted?'Solicitud cancelada.':'No pude cargar la ventana. Revisa la conexión.'};}
+   finally{if(remoteRequest===req)remoteRequest=null;}
+ }
  function saveScroll(){
    if(history.state?.agCore!==marker||location.href!==activeUrl)return;
    try{history.replaceState({...history.state,scrollX:window.scrollX,scrollY:window.scrollY},'',activeUrl);lastScrollSave=Date.now();}catch(e){/* Safari may rate-limit history writes; navigation remains available. */}
@@ -108,19 +142,15 @@
    try{
      const response=await fetch(url.href,{method:'GET',credentials:'same-origin',cache:'no-store',redirect:'follow',signal:request.signal,headers:{Accept:'text/html'}});
      if(seq!==sequence)return false;
-     if(response.redirected||response.status===401||response.status===403){ws?.invalidate?.();full(url,pop,'authorization-or-redirect');return false;}
+     if(response.redirected||response.status===401||response.status===403){revoke();full(url,pop,'authorization-or-redirect');return false;}
      if(response.url!==url.href||!response.ok||!response.headers.get('content-type')?.includes('text/html')){if(ws?.hasWork?.()){if(pop)restoreHistory(restore);return blocked('No se pudo abrir el apartado; tus ventanas se conservan.','invalid-response');}full(url,pop,'invalid-response');return false;}
      const html=await response.text();if(seq!==sequence)return false;
      const doc=new DOMParser().parseFromString(html,'text/html');
      const next=safeMain(doc,id);
-     if(doc.querySelector('meta[name="asuras-shell-account"]')?.content!==identity){ws?.invalidate?.();full(url,pop,'account-changed');return false;}
-     if(signature(doc)!==menuSignature){ws?.invalidate?.();full(url,pop,'menu-permissions-changed');return false;}
+     if(doc.querySelector('meta[name="asuras-shell-account"]')?.content!==identity){revoke();full(url,pop,'account-changed');return false;}
+     if(signature(doc)!==menuSignature){revoke();full(url,pop,'menu-permissions-changed');return false;}
      if(!next||!allowed()||!canSwitch(url)||persistent&&!ws.canRebind(next,key(url))){if(ws?.hasWork?.()){if(pop)restoreHistory(restore);return blocked('El apartado no es compatible con las ventanas actuales. Cierra las ventanas o conserva tus borradores en su origen.','incompatible-view');}full(url,pop,'incompatible-view');return false;}
-     const fresh=document.importNode(next,true);
-     // Resolve relative resources against the destination before inserting into the live DOM.
-     for(const el of fresh.querySelectorAll('[href],[src]'))for(const attr of ['href','src']){
-       const v=el.getAttribute(attr);if(v&&!v.startsWith('#'))el.setAttribute(attr,new URL(v,url.href).href);
-     }
+     const fresh=imported(next,url);
      const incomingPeriod=doc.getElementById('azoe-root')?.dataset.periodo;
      committing=true;
      if(!pop&&url.href!==activeUrl){history.pushState({agCore:marker,agIndex:historyIndex+1,scrollX:0,scrollY:0},'',url.href);historyIndex++;}else if(pop&&Number.isInteger(restore?.agIndex))historyIndex=restore.agIndex;
@@ -160,6 +190,6 @@
  window.addEventListener('scroll',()=>{if(!scheduled)scheduled=setTimeout(()=>{scheduled=0;saveScroll();},Math.max(0,750-(Date.now()-lastScrollSave)));},{passive:true});
  window.addEventListener('popstate',e=>{if(rollbackHref===location.href){rollbackHref=null;return;}rollbackHref=null;const url=new URL(location.href);if(e.state?.agCore!==marker||!identify(url)){full(url,true);return;}navigate(url,{pop:true,restore:e.state});});
  document.addEventListener('aurora:data-changed',e=>{if(e.detail?.source==='azoe'&&allowed()&&!loading)navigate(new URL(activeUrl),{force:true});});
- window.addEventListener('pagehide',()=>{clearTimeout(scheduled);scheduled=0;stop();});
- window.AuroraCore=Object.freeze({...api,enabled:true,canPartial:url=>!!identify(url),refresh:()=>navigate(new URL(activeUrl),{force:true}),diagnostics:()=>({...counters,loading,view:current.dataset.agView,lastReason})});
+ window.addEventListener('pagehide',()=>{remoteEpoch++;remoteRequest?.abort();clearTimeout(scheduled);scheduled=0;stop();});
+ window.AuroraCore=Object.freeze({...api,enabled:true,openRemote,canPartial:url=>!!identify(url),refresh:()=>navigate(new URL(activeUrl),{force:true}),diagnostics:()=>({...counters,loading,view:current.dataset.agView,lastReason,remoteOpened:remoteCount})});
 })();

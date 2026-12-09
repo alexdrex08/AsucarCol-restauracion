@@ -70,3 +70,8 @@ html.ag-sidebar-ready body #ag-sidebar-dialog.ag-sidebar-visible #sidebar-wrappe
  #ag-sidebar-dialog #sidebar-wrapper .list-group-item.bg-dark:is(.active,.active-dad){background:Highlight!important;color:HighlightText!important;}
  #ag-sidebar-dialog #sidebar-wrapper .list-group-item.bg-dark:is(.active,.active-dad) i{color:HighlightText!important;}
  html.ag-sidebar-ready body #ag-sidebar-dialog #sidebar-wrapper.asuras-glass-sidebar{background:Canvas!important;color:CanvasText!important;border-right:2px solid CanvasText!important;}.ag-sidebar-close{background:ButtonFace;color:ButtonText;border:1px solid ButtonText;}}
+
+/* Keep the ambient blur uninterrupted while retaining native scrolling. */
+html.ag-sidebar-ready body #ag-sidebar-dialog #sidebar-wrapper.asuras-glass-sidebar{scrollbar-width:none!important;scrollbar-gutter:auto!important;-ms-overflow-style:none;}
+html.ag-sidebar-ready body #ag-sidebar-dialog #sidebar-wrapper.asuras-glass-sidebar::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;}
+@media(forced-colors:active){html.ag-sidebar-ready body #ag-sidebar-dialog #sidebar-wrapper.asuras-glass-sidebar{scrollbar-width:auto!important;scrollbar-gutter:auto!important;-ms-overflow-style:auto;}html.ag-sidebar-ready body #ag-sidebar-dialog #sidebar-wrapper.asuras-glass-sidebar::-webkit-scrollbar{display:block!important;width:auto!important;height:auto!important;}}

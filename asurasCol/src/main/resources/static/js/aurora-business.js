@@ -35,7 +35,7 @@ function marc(root){
    });
  });
  const mes=root.querySelector('#periodo'),sem=root.querySelector('#semana');once(mes,m=>m.addEventListener('change',()=>{if(sem)sem.value='';}));
- for(const a of root.querySelectorAll('[data-glass-open]'))once(a,el=>el.addEventListener('click',()=>{const d=document.getElementById(el.dataset.glassOpen);if(d)d.open=true;}));
+ for(const a of root.querySelectorAll('[data-glass-open]'))once(a,el=>el.addEventListener('click',()=>{const d=root.querySelector('#'+el.dataset.glassOpen);if(d)d.open=true;}));
  const a=root.querySelector('#cantidadA'),b=root.querySelector('#cantidadB'),out=root.querySelector('#marcacion-total-preview');
  const actualizar=()=>{if(!out)return;const x=Number(a?.value),y=Number(b?.value);out.textContent=Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x<=1000000&&y<=1000000?'$ '+fmt.format(x*15000+y*27000):'—';};
  if(a&&b&&out){once(a,x=>x.addEventListener('input',actualizar));once(b,x=>x.addEventListener('input',actualizar));actualizar();}

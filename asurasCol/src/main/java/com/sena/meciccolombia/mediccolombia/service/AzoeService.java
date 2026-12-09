@@ -59,14 +59,14 @@ public class AzoeService {
         private final AzoeOperaciones.Flujo flujo=new AzoeOperaciones.Flujo();
         public synchronized void identificar(Long id,String nombre){usuarioId=id;usuarioNombre=nombre;}
         private Respuesta saludo(){return bienvenida(usuarioNombre);}
-        public synchronized Vista vista(){return new Vista("0.6",List.copyOf(historial),saludo());}
+        public synchronized Vista vista(){return new Vista("0.7",List.copyOf(historial),saludo());}
         public synchronized void limpiar(){historial.clear();cancelarConsulta();tema=Tema.GENERAL;varianteSocial=0;}
         private void guardar(String pregunta,Respuesta r){
             historial.addLast(new Turno(pregunta,r));
             while(historial.size()>30)historial.removeFirst();
         }
     }
-    private static Respuesta bienvenida(String nombre){return respuesta("Hola"+(nombre==null||nombre.isBlank()?"":", "+nombre)+". Soy Azoe","Soy tu asistente de Asuras Col, versión 0.6. Puedo ayudarte con marcaciones, clientes, restauraciones y Aurora Workspace. Puedo consultar datos, preparar imprimibles Excel, cambios de estado por lote y registros diarios con confirmación explícita.",List.of(),INICIO,List.of(),false);}
+    private static Respuesta bienvenida(String nombre){return respuesta("Hola"+(nombre==null||nombre.isBlank()?"":", "+nombre)+". Soy Azoe","Soy tu asistente de Asuras Col, versión 0.7. Puedo ayudarte con marcaciones, clientes, restauraciones y Aurora Workspace. Puedo abrir ventanas compatibles de otros módulos, consultar datos, preparar imprimibles Excel, cambios de estado por lote y registros diarios con confirmación explícita.",List.of(),INICIO,List.of(),false);}
     private static Respuesta respuesta(String t,String m,List<Dato> d,List<String> s,List<Enlace> e,boolean f){return new Respuesta(t,m,List.copyOf(d),List.of(),List.copyOf(s),List.copyOf(e),f);}
     private static Respuesta texto(String t,String m,List<String> sugerencias){return respuesta(t,m,List.of(),sugerencias,List.of(),false);}
     private static Dato dato(String k,String v){return new Dato(k,v==null||v.isBlank()?"No registrado":v);}
