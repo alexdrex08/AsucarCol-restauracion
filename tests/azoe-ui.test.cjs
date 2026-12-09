@@ -17,16 +17,16 @@ const nodes=Object.fromEntries(ids.map(x=>[x,new Element()]));
 const $=id=>nodes[id];
 $('azoe-panel').hidden=true;$('azoe-date-row').hidden=true;$('azoe-root').dataset={endpoint:'/azoe',base:'/'};
 $('azoe-form').querySelector=()=>$('submit');
-const document={getElementById:$,createElement:()=>new Element(),addEventListener(){},body:new Element()};
-let record=null,fail=false,requests=0;
-const window={AzoeRemote:{async handle(){return null},reset(){record=null},clearPending(){},rememberRecord(spv){record=spv}}};
+const document={getElementById:$,createElement:()=>new Element(),addEventListener(){},dispatchEvent(e){events.push(e)},body:new Element()};
+let record=null,fail=false,requests=0,blocked=false,lastBody=null,events=[];
+const window={AzoeRemote:{async handle(){return null},reset(){record=null;blocked=false},clearPending(){},rememberRecord(spv){record=spv;blocked=false},blockWrites(){blocked=true},context(){return {record,writeBlocked:blocked}}}};
 const make=(titulo,mensaje,datos=[])=>({titulo,mensaje,datos,opciones:[],sugerencias:[],enlaces:[],pedirFecha:false});
 const welcome={bienvenida:make('Azoe','Bienvenido'),historial:[]};
 const response=async(url,options)=>{
- if(options?.method==='POST'&&url==='/azoe'){requests++;if(fail)throw Error('network');return {ok:true,headers:{get:()=> 'application/json'},json:async()=>make('Restauración 5394000002790','Encontrada',[{etiqueta:'SPV',valor:'5394000002790'}])};}
+ if(options?.method==='POST'&&url==='/azoe'){requests++;lastBody=JSON.parse(options.body);if(fail)throw Error('network');return {ok:true,headers:{get:()=> 'application/json'},json:async()=>lastBody.pregunta==='confirmar 0123456789abcdef0123456789abcdef'?{...make('Estado actualizado','Guardado'),cambio:{modulo:'restauraciones',restauraciones:[2]}}:lastBody.pregunta==='ubica SPV 9999'?make('SPV no encontrado','No encontrado'):lastBody.pregunta==='cambia estado a tienda'?make('Operación no ejecutada','Prueba'):make('Restauración 5394000002790','Encontrada',[{etiqueta:'SPV',valor:'5394000002790'}])};}
  return {ok:true,headers:{get:()=> 'application/json'},json:async()=>url.endsWith('/limpiar')?welcome:{csrf:'token',csrfHeader:'X-CSRF-TOKEN',conversacion:welcome}};
 };
-vm.runInNewContext(src,{window,document,fetch:response,requestAnimationFrame:f=>f()});
+vm.runInNewContext(src,{window,document,fetch:response,requestAnimationFrame:f=>f(),CustomEvent:class{constructor(type,opt){this.type=type;this.detail=opt.detail}}});
 async function flush(){for(let i=0;i<40;i++)await Promise.resolve();}
 async function send(q){$('azoe-question').value=q;$('azoe-form').events.submit({preventDefault(){}});await flush();}
 async function run(){
@@ -42,6 +42,9 @@ async function run(){
  $('azoe-close').events.click();fail=false;await $('azoe-launch').events.click();
  check(record==='5394000002790','same mounted conversation retains anchor on reconnect');
  await $('azoe-clear').events.click();check(record===null,'new conversation resets anchor');
+ await send('SPV 2790');await send('cambia estado a tienda');check(lastBody.spvActivo==='5394000002790'&&!lastBody.contextoBloqueado,'context transmitted');
+ await send('ubica SPV 9999');await send('cambia estado a tienda');check(lastBody.spvActivo==='5394000002790'&&lastBody.contextoBloqueado,'blocked context transmitted');
+ await send('confirmar 0123456789abcdef0123456789abcdef');check(events.at(-1).detail.change.restauraciones[0]===2,'typed event dispatched');
  console.log(checks+' comprobaciones de Azoe UI correctas (DOM y red simulados).');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

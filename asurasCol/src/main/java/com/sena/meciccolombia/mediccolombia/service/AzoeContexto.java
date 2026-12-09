@@ -26,6 +26,6 @@ public final class AzoeContexto {
         String n=normalizar(pregunta).replaceAll("[?¿!.,]+","").trim();
         if(n.matches(".*\\b[0-9]{4,50}\\b.*"))return false;
         // Deliberately limited singular follow-ups; never capture totals, dates or customer searches.
-        return n.matches("(?:(?:y|ahora|entonces) )?(?:(?:cual es )?(?:su |el )?estado(?: actual)?|(?:donde esta|como va|en que va)(?: la restauracion)?|(?:ver|muestra|muestrame|consulta|dime) (?:su |sus |el |las )?(?:historial|guias?|estado(?: actual)?|informacion|detalle)|(?:quien (?:la )?(?:registro|subio|creo|entrego|realizo el ultimo cambio de estado)|cuando (?:se |la )?(?:registro|creo|entrego|llego a tienda))|cuantos dias lleva en tienda)(?: (?:de la misma restauracion|del mismo|de ese spv))?");
+        return n.matches("(?:(?:y|ahora|entonces) )?(?:(?:cual es )?(?:su |el )?estado(?: actual)?|(?:donde esta|como va|como esta|en que va|en que estado esta|donde anda)(?: la restauracion)?|(?:ver|muestra|muestrame|consulta|dime) (?:su |sus |el |las )?(?:historial|guias?|estado(?: actual)?|informacion|detalle)|(?:quien (?:la )?(?:registro|subio|creo|entrego|realizo el ultimo cambio de estado|hizo|cargo|ingreso)|cuando (?:se |la )?(?:registro|creo|entrego|llego(?: a tienda)?|recibieron(?: en tienda)?|registraron|entregaron))|cuantos dias lleva en tienda)(?: (?:de la misma restauracion|del mismo|de ese spv))?");
     }
 }

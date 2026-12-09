@@ -217,4 +217,34 @@ class AzoeServiceTest {
         assertEquals("Aurora Workspace",preguntar("Cuantas ventanas puedo tener abiertas al mismo tiempo").titulo());
         verifyNoInteractions(marcaciones,datos,restauraciones,clientes);
     }
+
+    @Test void contextoUnificadoPreparaPeroNoEscribeSinToken(){
+        var escrituras=mock(AzoeEscrituras.class);
+        var operaciones=new AzoeOperaciones(restauraciones,escrituras);
+        var svc=new AzoeService(marcaciones,datos,restauraciones,clientes,alertas,null,operaciones);
+        String spv="539400000002";
+        var estado=new AzoeEscrituras.Estado(2L,spv,"Validación",1L,false);
+        when(restauraciones.buscarPorSpv(spv)).thenReturn(Optional.of(resumen(2,spv)));
+        when(restauraciones.obtenerDetalle(2L)).thenReturn(detalle(2,spv));
+        when(escrituras.estado(2L)).thenReturn(estado);
+        when(restauraciones.estadosAzoe()).thenReturn(List.of(new AzoeRecuento.Estado(3L,"Tienda")));
+        chat.identificar(7L,"Ana Prueba");chat.trato("Tivo");
+        assertEquals("Restauración "+spv,svc.consultar(chat,"¿Cuál es su estado actual?",mes,null,hoy,spv,false).titulo());
+        assertEquals("Operación no ejecutada",svc.consultar(chat,"cambia estado a tienda",mes,null,hoy,spv,true).titulo());
+        verifyNoInteractions(escrituras);
+        assertEquals("Operación no ejecutada",svc.consultar(chat,"cambia estado a tienda",mes,null,hoy,null,false).titulo());
+        var paso=svc.consultar(chat,"cambia estado a tienda",mes,null,hoy,spv,false);
+        assertEquals("Operación · datos pendientes",paso.titulo());
+        var preview=svc.consultar(chat,"sin observación",mes,null,hoy,spv,false);
+        assertEquals("Operación · confirmar",preview.titulo());assertTrue(preview.mensaje().contains("Tivo"));
+        assertTrue(preview.datos().stream().anyMatch(d->d.etiqueta().equals("SPV")&&d.valor().equals(spv)));
+        verify(escrituras,never()).guardarEstado(any(),anyLong(),anyString(),nullable(String.class),anyLong());
+        String token=preview.opciones().get(0).valor();
+        var fin=svc.consultar(chat,token,mes,null,hoy,spv,false);
+        assertEquals("Estado actualizado",fin.titulo());assertEquals(List.of(2L),fin.cambio().restauraciones());
+        svc.consultar(chat,token,mes,null,hoy,spv,false);
+        verify(escrituras,times(1)).guardarEstado(estado,3L,"Tienda",null,7L);
+        assertTrue(svc.consultar(chat,"Muchas gracias",mes,null,hoy,spv,false).mensaje().contains("Tivo"));
+    }
+
 }

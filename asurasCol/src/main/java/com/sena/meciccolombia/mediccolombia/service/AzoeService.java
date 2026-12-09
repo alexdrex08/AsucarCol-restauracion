@@ -114,7 +114,7 @@ public class AzoeService {
                 else efectiva=AzoeContexto.expandir(cambio,spvActivo);
             }else if(libre&&c.opciones.isEmpty()&&c.consultaFecha==null&&c.preguntaRecuento==null&&AzoeContexto.lectura(efectiva)){
                 if(contextoBloqueado)r=texto("Identifica el registro","La última búsqueda no quedó resuelta. Indica el SPV que deseas consultar.",List.of("Consultar restauración por SPV"));
-                else if(AzoeContexto.valido(spvActivo))efectiva=efectiva+" SPV "+spvActivo;
+                else if(AzoeContexto.valido(spvActivo))efectiva=AzoeComprension.reformular(efectiva,"restauracion")+" SPV "+spvActivo;
             }
             if(r==null)r=operaciones==null?null:operaciones.procesar(c.flujo,efectiva,c.usuarioId,hoy,fechaElegida);
             if(r==null)r=resolver(c,efectiva,periodo,fechaElegida,hoy);
@@ -131,12 +131,15 @@ public class AzoeService {
         if(social==Social.SALUDO||social==Social.IDENTIDAD||social==Social.IA)return r;
         boolean conversacional=social==Social.AGRADECIMIENTO||social==Social.DESPEDIDA||social==Social.AFIRMACION||social==Social.CANCELACION;
         boolean hito=r.cambio()!=null||r.titulo().equals("Operación · confirmar");
-        boolean consulta=r.titulo().startsWith("Restauración ")||c.tema==Tema.MARCACIONES||c.tema==Tema.VENTAS;
+        boolean consulta=r.titulo().startsWith("Restauración ")||r.enlaces().stream().anyMatch(e->"/marcaciones".equals(e.ruta()));
         if(!conversacional&&!hito&&!consulta)return r;
         if(r.titulo().equals("Operación no ejecutada")||r.titulo().equals("SPV no encontrado")||r.titulo().equals("No pude identificar la consulta")||r.pedirFecha()||(!hito&&!r.opciones().isEmpty()))return r;
         if(!conversacional&&!hito&&Math.floorMod(c.varianteTrato++,3)!=0)return r;
         if(conversacional||hito)c.varianteTrato++;
-        return r.conMensaje(nombre+", te cuento: "+r.mensaje());
+        String prefijo=hito?(r.cambio()!=null?"Listo, ":"De acuerdo, ")+nombre+". ":conversacional?nombre+", ":""+nombre+", te cuento: ";
+        String mensaje=r.mensaje();
+        if(conversacional&&!mensaje.isBlank())mensaje=Character.toLowerCase(mensaje.charAt(0))+mensaje.substring(1);
+        return r.conMensaje(prefijo+mensaje);
     }
     private Respuesta resolver(Conversacion c,String pregunta,YearMonth periodo,LocalDate elegida,LocalDate hoy){
         String n=normalizar(pregunta);

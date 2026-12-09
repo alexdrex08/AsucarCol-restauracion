@@ -11,7 +11,8 @@ check(a.sanitize([entry(1,'open',1),entry(1,'open',1),{...entry(3,'static',2)},{
 check(!a.rect({x:0,y:0,w:-1,h:10}),'bad rect');check(!a.rect({x:Infinity,y:0,w:1,h:10}),'nonfinite');
 const plan=a.recoveryPlan([entry(1,'open',1),entry(2,'open',2),entry(3,'open',3),entry(4,'minimized',4)],1,5);
 check(plan.filter(x=>x.state==='open').length===1&&plan.at(-1).origin==='/restauraciones/3','mobile latest');check(plan.filter(x=>x.state==='minimized').length===3,'mobile dock');check(a.recoveryPlan(Array.from({length:8},(_,i)=>entry(i+1,i<5?'minimized':'open',i)),1,5).length===6,'dock cap');
-a.setSpv(null);check(a.spv()===null&&a.readWindows().length===2,'new conversation preserves windows');
+a.blockWrites();check(a.writesBlocked(),'block persisted');a=load();check(a.writesBlocked(),'reload retains write block');a.setSpv('5394000002790');check(!a.writesBlocked(),'explicit SPV clears block');
+ a.setSpv(null);check(a.spv()===null&&a.readWindows().length===2,'new conversation preserves windows');
 a.setSpv('5394000002790');scope='login-2';a=load();check(!a.spv()&&!a.readWindows().length,'new login isolates');a.saveWindows([entry(1,'open',1)]);account='2:USER';a=load();check(!a.readWindows().length,'account isolates');
 a.saveWindows([entry(1,'open',1)]);scope='';a=load();check(!a.readWindows().length,'anonymous purges');check(!a.saveWindows([]),'anonymous cannot write');
 console.log(checks+' comprobaciones de Aurora Continuity correctas (almacenamiento simulado).');
