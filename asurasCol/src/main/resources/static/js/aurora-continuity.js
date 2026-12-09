@@ -14,7 +14,9 @@
  function write(values){try{if(!scope()||!account())return false;sessionStorage.setItem(KEY,JSON.stringify({...read(),...values,scope:scope(),account:account()}));return true;}catch(e){return false;}}
  function clear(){try{sessionStorage.removeItem(KEY);}catch(e){}}
  function spv(){const x=read().spv;return typeof x==='string'&&/^\d{10,13}$/.test(x)?x:null;}
- function setSpv(x){return write({spv:typeof x==='string'&&/^\d{10,13}$/.test(x)?x:null});}
+ function setSpv(x){return write({spv:typeof x==='string'&&/^\d{10,13}$/.test(x)?x:null,writeBlocked:false});}
+ function blockWrites(){return write({writeBlocked:true});}
+ function writesBlocked(){return read().writeBlocked===true;}
  function rect(x){return x&&['x','y','w','h'].every(k=>typeof x[k]==='number'&&Number.isFinite(x[k])&&Math.abs(x[k])<=100000)&&x.w>0&&x.h>0?{x:x.x,y:x.y,w:x.w,h:x.h}:null;}
  function sanitize(items){
    if(!Array.isArray(items))return [];
@@ -34,5 +36,5 @@
  read(); // purge a previous scope on a new page
  let historyReload=false;
  window.addEventListener?.('pageshow',e=>{if(e.persisted){historyReload=true;window.location.reload();}});
- window.AuroraContinuity=Object.freeze({scope,isHistoryReload:()=>historyReload,readWindows:()=>sanitize(read().windows),saveWindows:items=>write({windows:sanitize(items)}),spv,setSpv,clear,rect,sanitize,recoveryPlan});
+ window.AuroraContinuity=Object.freeze({scope,isHistoryReload:()=>historyReload,readWindows:()=>sanitize(read().windows),saveWindows:items=>write({windows:sanitize(items)}),spv,setSpv,blockWrites,writesBlocked,clear,rect,sanitize,recoveryPlan});
 })();

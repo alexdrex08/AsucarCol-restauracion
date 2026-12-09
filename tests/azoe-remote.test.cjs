@@ -32,6 +32,13 @@ async function run(){
  await q('abre historial del SPV 2947 y sus guías');check(calls.at(-1)[0]==='/asuras/restauraciones/1','compound context follows explicit SPV');
  a.rememberRecord('1234000002803');state=[];await q('abre su historial');check(calls.at(-1)[0]==='/asuras/restauraciones/3','confirmed server response anchor');
  a.clearPending();check(a.context().record==='1234000002803','clear pending retains anchor');a.reset();check(a.context().record===null,'new conversation resets');
+  state=[];fail=false;await q('abre historial del SPV 2947');check(!a.context().writeBlocked,'explicit anchor eligible');
+ await q('abre historial del SPV 9999');check(a.context().record==='5394000002947'&&a.context().writeBlocked,'failed new SPV blocks contextual writes');
+ await q('cancelar');await q('abre su historial');check(a.context().writeBlocked,'old implicit read does not unblock writes');
+ await q('abre guías del SPV 2947');check(!a.context().writeBlocked,'explicit reselect unblocks writes');
+ await q('abre historial del SPV 2803');check(a.context().writeBlocked,'ambiguous blocks writes');
+ await q('Elegir SPV 5394000002803');check(!a.context().writeBlocked&&a.context().record==='5394000002803','selection unblocks writes');
+ a.reset();check(!a.context().writeBlocked&&!a.context().record,'clear resets both');
  console.log(checks+' comprobaciones Azoe remoto correctas (servicios simulados).');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

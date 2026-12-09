@@ -17,7 +17,8 @@ const rest=[
  ['guias','Guías de restauración',/^guias?(?: restauracion)?$/],
  ['informacion-restauracion','Información de restauración',/^(?:informacion|detalle|ficha)(?: restauracion)?$|^restauracion$/]
 ];
-let pending=null,lastRecord=null,lastWindow=null;
+let pending=null,lastRecord=null,lastWindow=null,writeBlocked=false;
+function blockWrites(){writeBlocked=true;window.AuroraContinuity?.blockWrites?.();}
 const ws=()=>window.AuroraWorkspace;
 const reply=(mensaje,opciones=[],datos=[],titulo='Azoe · Workspace')=>({titulo,mensaje,datos,opciones:opciones.map((o,i)=>({numero:i+1,etiqueta:o.label,valor:o.value})),sugerencias:[],enlaces:[],pedirFecha:false});
 function target(s){
@@ -43,9 +44,9 @@ function parse(question){
  if(parts.length>1&&parts.some(x=>target(x)))return {action,items:[],ambiguous:true};
  return null;
 }
-function reset(recover=false){pending=null;lastRecord=null;lastWindow=null;if(recover){const s=window.AuroraContinuity?.spv();if(s)lastRecord={spv:s};}else window.AuroraContinuity?.setSpv(null);}
+function reset(recover=false){pending=null;lastRecord=null;lastWindow=null;writeBlocked=false;if(recover){const s=window.AuroraContinuity?.spv();if(s)lastRecord={spv:s};writeBlocked=window.AuroraContinuity?.writesBlocked?.()===true;}else window.AuroraContinuity?.setSpv(null);}
 function clearPending(){pending=null;}
-function rememberRecord(spv){if(typeof spv==='string'&&/^[0-9]{10,13}$/.test(spv)){lastRecord={spv};window.AuroraContinuity?.setSpv(spv);}}
+function rememberRecord(spv){if(typeof spv==='string'&&/^[0-9]{10,13}$/.test(spv)){lastRecord={spv};writeBlocked=false;window.AuroraContinuity?.setSpv(spv);}}
 const validCode=s=>new RegExp('^'+codePattern+'$').test(s);
 async function lookup(code,base){
  const res=await fetch(base+'/azoe/workspace/spv?codigo='+encodeURIComponent(code),{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
@@ -59,18 +60,20 @@ function selectRecord(plan,item,rows){
  pending={plan,type:'record',item,rows};return reply('Hay varias restauraciones con ese sufijo. Selecciona el SPV completo.',rows.map(x=>({label:'SPV '+x.spv+' · '+(x.estado||'Estado no indicado'),value:'Elegir SPV '+x.spv})),[],'Azoe · elegir SPV');
 }
 async function advance(plan,base){
- let anchor=lastRecord;
+ let anchor=lastRecord,explicitResolved=false;
  for(const item of plan.items){
    if(item.module!=='restauracion')continue;
-   if(item.record){anchor=item.record;continue;}
-   if(item.contextual&&!item.code&&anchor)item.code=anchor.spv;
-   if(!item.code){pending={plan,type:'code',item};return reply('¿De qué SPV necesitas '+item.label.toLowerCase()+'? Escribe el código completo o sus últimas cuatro cifras.');}
+   if(item.record){anchor=item.record;if(!item.inferred||item.selected)explicitResolved=true;continue;}
+   const explicit=!!item.code&&!item.inferred;
+   if(explicit)blockWrites();
+   if(item.contextual&&!item.code&&anchor){item.code=anchor.spv;item.inferred=true;}
+   if(!item.code){blockWrites();pending={plan,type:'code',item};return reply('¿De qué SPV necesitas '+item.label.toLowerCase()+'? Escribe el código completo o sus últimas cuatro cifras.');}
    const result=await lookup(item.code,base);
-   if(result.tooMany||!result.rows.length){pending={plan,type:'code',item};return reply(result.tooMany?'Hay demasiadas coincidencias. Escribe el SPV completo.':'No encontré ese SPV. Revisa el número e inténtalo nuevamente.');}
-   if(result.rows.length>1)return selectRecord(plan,item,result.rows);item.record=result.rows[0];anchor=item.record;
+   if(result.tooMany||!result.rows.length){blockWrites();pending={plan,type:'code',item};return reply(result.tooMany?'Hay demasiadas coincidencias. Escribe el SPV completo.':'No encontré ese SPV. Revisa el número e inténtalo nuevamente.');}
+   if(result.rows.length>1){blockWrites();return selectRecord(plan,item,result.rows);}item.record=result.rows[0];anchor=item.record;if(explicit)explicitResolved=true;
  }
  // Only confirmed records replace the anchor; capacity errors do not invalidate a resolved SPV.
- lastRecord=anchor;if(anchor?.spv)window.AuroraContinuity?.setSpv(anchor.spv);
+ lastRecord=anchor;if(anchor?.spv&&explicitResolved)rememberRecord(anchor.spv);
  const datos=[];let succeeded=0;
  for(const item of plan.items){
    let result;
@@ -99,20 +102,21 @@ async function handle(question,rawBase){
      if(p.type==='record'){
        const s=n.match(/^(?:elegir spv |spv )?([0-9]{4,13})$/),i=n.match(/^(?:opcion |la |el )?([1-9]|1[0-9]|20)$/);
        const selected=s?p.rows.find(x=>x.spv===s[1]):i?p.rows[Number(i[1])-1]:null;
-       if(selected){p.item.record=selected;pending=null;return await advance(p.plan,base);}
+       if(selected){p.item.record=selected;p.item.selected=true;pending=null;return await advance(p.plan,base);}
        if(s||i||n.startsWith('elegir spv'))return selectRecord(p.plan,p.item,p.rows);
      }else{
-       const s=n.match(/^(?:spv )?([0-9]{4,13})$/);if(s&&validCode(s[1])){p.item.code=s[1];pending=null;return await advance(p.plan,base);}
+       const s=n.match(/^(?:spv )?([0-9]{4,13})$/);if(s&&validCode(s[1])){p.item.code=s[1];p.item.inferred=false;pending=null;return await advance(p.plan,base);}
      }
      pending=null;
    }
    if(/^elegir spv\b/.test(n))return reply('Esa selección ya no está activa. Indica nuevamente el SPV.');
    const plan=parse(question);if(!plan)return null;
-   if(plan.ambiguous)return reply('No identifiqué todos los apartados. Pide las ventanas por separado para no abrir una equivocada.');
+   if(plan.ambiguous){blockWrites();return reply('No identifiqué todos los apartados. Pide las ventanas por separado para no abrir una equivocada.');}
+   if(plan.items.some(x=>x.module==='restauracion'&&x.code))blockWrites();
    if(!ws()?.enabled)return reply('Activa Aurora Workspace en Personaliza Aurora Glass antes de abrir ventanas.');
    if(!window.AuroraCore?.enabled||!window.AuroraCore.openRemote)return null;
    window.AzoeWorkspace?.clearPending?.();return await advance(plan,base);
- }catch(e){pending=null;return reply('No pude comprobar la solicitud de ventanas. Revisa la sesión o la conexión. No se realizó ninguna escritura de datos.');}
+ }catch(e){pending=null;blockWrites();return reply('No pude comprobar la solicitud de ventanas. Revisa la sesión o la conexión. No se realizó ninguna escritura de datos.');}
 }
-window.AzoeRemote=Object.freeze({handle,parse,target,reset,clearPending,rememberRecord,context:()=>({record:lastRecord?.spv||null,window:lastWindow})});
+window.AzoeRemote=Object.freeze({handle,parse,target,reset,clearPending,rememberRecord,blockWrites,context:()=>({record:lastRecord?.spv||null,window:lastWindow,writeBlocked})});
 })();

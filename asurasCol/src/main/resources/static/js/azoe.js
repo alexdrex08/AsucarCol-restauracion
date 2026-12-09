@@ -1,7 +1,7 @@
 (() => {
  const root=document.getElementById('azoe-root');if(!root)return;
  const $=id=>document.getElementById(id),panel=$('azoe-panel'),launch=$('azoe-launch'),log=$('azoe-log'),form=$('azoe-form'),input=$('azoe-question'),date=$('azoe-date'),dateRow=$('azoe-date-row'),status=$('azoe-status'),suggestions=$('azoe-suggestions');
- let trato=null,tratoPrompt=false,tratoOffered=false,selectionPending=false;
+ let trato=null,tratoPrompt=false,tratoOffered=false,selectionPending=false,localVariant=0;
  let csrf=null,header='X-CSRF-TOKEN',initialized=false,loaded=false,busy=false,fechaPendiente=false,operando=false,confirmToken=null;
  const element=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el;};
  const scroll=()=>{log.scrollTop=log.scrollHeight;window.AuroraScrollEdges?.refresh(log.parentElement);};
@@ -29,7 +29,9 @@
   scroll();
  }
  function mostrarError(titulo,mensaje){mostrar({titulo,mensaje,tipo:'error',datos:[],opciones:[],sugerencias:[],enlaces:[],pedirFecha:false},false);}
- function recordarRespuesta(r){const m=String(r.titulo||'').match(/^Restauración ([0-9]{10,13})$/);if(m&&r.datos?.some(d=>d.etiqueta==='SPV'&&String(d.valor)===m[1]))window.AzoeRemote?.rememberRecord(m[1]);}
+ function recordarRespuesta(r){const m=String(r.titulo||'').match(/^Restauración ([0-9]{10,13})$/);const spv=r.datos?.find(d=>d.etiqueta==='SPV'&&/^[0-9]{10,13}$/.test(String(d.valor)));if((m&&spv&&String(spv.valor)===m[1])||(r.titulo==='Operación · confirmar'&&spv))window.AzoeRemote?.rememberRecord(String(spv.valor));else if(r.titulo==='SPV no encontrado'||r.titulo==='Identifica el registro'||r.titulo==='Cliente sin restauraciones'||r.titulo.startsWith('Encontré ')&&r.opciones?.length||r.titulo==='Coincidencias del SPV'||r.titulo==='Operación · elegir restauración')window.AzoeRemote?.blockWrites?.();}
+ function personalizarLocal(r){if(!trato?.nombre||r.opciones?.length||r.tipo==='error'||!/^Listo\.|^He mostrado |^Vamos a |^He cambiado |^De acuerdo/.test(r.mensaje||''))return r;if(localVariant++%3!==0)return r;return {...r,mensaje:trato.nombre+', '+r.mensaje.charAt(0).toLowerCase()+r.mensaje.slice(1)};}
+ function intentoSpv(q){return /\bspv\s*\d{4,50}\b/i.test(q)||/^\d{4,50}$/.test(q.trim())||/\b(?:restauraci[oó]n|estado)\s+(?:con |n[uú]mero )?\d{4,50}\b/i.test(q)||/^consultar restauraci[oó]n por spv$/i.test(q.trim());}
  function vista(v,conservar=false,recuperar=false){log.classList.add('ag-chat-replay');window.AzoeWorkspace?.reset();window.AzoeNavigation?.reset();if(conservar)window.AzoeRemote?.clearPending();else window.AzoeRemote?.reset(recuperar);tratoPrompt=false;fechaPendiente=false;date.value='';mostrarFecha(false);log.replaceChildren();mostrar(v.bienvenida,!v.historial.length,false);v.historial.forEach((t,i)=>{log.append(element('div','azoe-question-bubble',t.pregunta));mostrar(t.respuesta,i===v.historial.length-1,false);});scroll();requestAnimationFrame(()=>log.classList.remove('ag-chat-replay'));}
  async function request(url,options={}){
   const resp=await fetch(url,{credentials:'same-origin',cache:'no-store',...options,headers:{Accept:'application/json',...(options.headers||{})}});
@@ -90,21 +92,23 @@
   if(!operando&&!fechaPendiente&&window.AzoeRemote){
    lock(true);status.textContent='Comprobando ventanas…';
    let remote=null;try{remote=await window.AzoeRemote.handle(q,root.dataset.base);}finally{lock(false);status.textContent='';}
-   if(remote){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(remote);maybeTrato(remote);if(!panel.hidden)input.focus({preventScroll:true});return;}
+   if(remote){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(personalizarLocal(remote));maybeTrato(remote);if(!panel.hidden)input.focus({preventScroll:true});return;}
   }
   const negocio=/\b(?:export\w*|excel|xlsx|imprim\w*|spv)\b/i.test(q)||(/\b\d{4}\b/.test(q)&&/\b(?:cambia\w*|fecha|producto|cliente)\b/i.test(q));
   const navigation=operando||negocio?null:window.AzoeNavigation?.handle(q,root.dataset.base);
   if(navigation){window.AzoeWorkspace?.clearPending?.();window.AzoeRemote?.clearPending();}
   const local=operando||negocio?null:(navigation||window.AzoeWorkspace?.handle(q));
-  if(local){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(local);maybeTrato(local);status.textContent='';if(!panel.hidden)input.focus({preventScroll:true});if(navigation?.navegacion)navigation.navegacion.click();return;}
+  if(local){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(personalizarLocal(local));maybeTrato(local);status.textContent='';if(!panel.hidden)input.focus({preventScroll:true});if(navigation?.navegacion)navigation.navegacion.click();return;}
   lock(true);status.textContent='Consultando…';
   const fecha=date.value||null;
   log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);
   log.append(element('div','azoe-question-bubble ag-motion-question',(/^confirmar [a-f0-9]{32}$/.test(q)?'Confirmar operación':q)+(fecha?' · '+fecha:'')));scroll();input.value='';
   try{
-   const affirmative=/^(?:sí|si|confirmo|confirmar|sí confirmo|si confirmo|de acuerdo)$/i.test(q);const body={pregunta:confirmToken&&affirmative?confirmToken:q,periodo:root.dataset.periodo||null,fecha};
+   if(!operando&&intentoSpv(q))window.AzoeRemote?.blockWrites?.();
+   const ctx=window.AzoeRemote?.context?.();
+   const affirmative=/^(?:sí|si|confirmo|confirmar|sí confirmo|si confirmo|de acuerdo)$/i.test(q);const body={pregunta:confirmToken&&affirmative?confirmToken:q,periodo:root.dataset.periodo||null,fecha,spvActivo:ctx?.record||null,contextoBloqueado:ctx?.writeBlocked===true};
    const r=await request(root.dataset.endpoint,{method:'POST',headers:{'Content-Type':'application/json',[header]:csrf},body:JSON.stringify(body)});
-   recordarRespuesta(r);mostrar(r);maybeTrato(r);if(['Lote actualizado','Estado actualizado','Marcaciones guardadas'].includes(r.titulo))document.dispatchEvent(new CustomEvent('aurora:data-changed',{detail:{source:'azoe'}}));if(!r.pedirFecha){date.value='';mostrarFecha(false);}status.textContent='';
+   recordarRespuesta(r);mostrar(r);maybeTrato(r);if(['Lote actualizado','Estado actualizado','Marcaciones guardadas'].includes(r.titulo))document.dispatchEvent(new CustomEvent('aurora:data-changed',{detail:{source:'azoe',change:r.cambio||null}}));if(!r.pedirFecha){date.value='';mostrarFecha(false);}status.textContent='';
   }catch(e){status.textContent='';mostrarError('Azoe · no se pudo comprobar el resultado',operando||confirmToken?'Revisa el registro antes de repetir la operación. Cierra y vuelve a abrir Azoe para recuperar la conversación.':'Comprueba la conexión. Cierra y vuelve a abrir Azoe antes de continuar. Si solicitaste un cambio, verifica el registro antes de repetirlo.');loaded=false;}
   finally{lock(false);if(!panel.hidden&&!fechaPendiente)input.focus({preventScroll:true});}
  }
