@@ -40,12 +40,25 @@
  function vista(v,conservar=false,recuperar=false){log.classList.add('ag-chat-replay');window.AzoeWorkspace?.reset();window.AzoeNavigation?.reset();if(conservar)window.AzoeRemote?.clearPending();else window.AzoeRemote?.reset(recuperar);tratoPrompt=false;fechaPendiente=false;date.value='';mostrarFecha(false);log.replaceChildren();mostrar(v.bienvenida,!v.historial.length,false);v.historial.forEach((t,i)=>{log.append(element('div','azoe-question-bubble',t.pregunta));mostrar(t.respuesta,i===v.historial.length-1,false);});scroll();requestAnimationFrame(()=>log.classList.remove('ag-chat-replay'));}
  async function request(url,options={}){
   const resp=await fetch(url,{credentials:'same-origin',cache:'no-store',...options,headers:{Accept:'application/json',...(options.headers||{})}});
+  if(window.AuroraContinuity?.handleResponse?.(resp,root.dataset.base.replace(/\/$/,'')))throw Error('reauth');
   if(!resp.ok||!resp.headers.get('content-type')?.includes('application/json'))throw Error();
   return resp.json();
  }
+  function mostrarRecuperacion(){
+   const info=window.AuroraCore?.recoveryOffer?.();if(!info)return;
+   const card=element('article','azoe-reply azoe-recovery');card.append(element('strong','azoe-reply-title','¡Bienvenido de nuevo'+(trato?.nombre?', '+trato.nombre:'')+'!'),element('p','','Podemos recuperar '+info.open+' ventana(s) abierta(s) y '+info.minimized+' minimizada(s) de tu espacio anterior.'));
+   const actions=element('div','azoe-choices');
+   for(const [restore,label] of [[true,'Recuperar espacio de trabajo'],[false,'Comenzar de nuevo']]){
+     const b=element('button','azoe-choice',label);b.type='button';b.onclick=async()=>{
+       if(busy||operando||selectionPending||fechaPendiente)return;
+       lock(true);try{const r=await window.AuroraCore.decideRecovery(restore);if(r.ok){card.replaceChildren(element('strong','azoe-reply-title',r.discarded?'De acuerdo':'Recuperación finalizada'),element('p','',r.message));}else{card.append(element('p','',r.message));}}finally{lock(false);scroll();}
+     };actions.append(b);
+   }
+   card.append(actions);log.append(card);scroll();
+ }
  async function iniciar(){
   if(loaded)return;lock(true);status.textContent='Abriendo conversación…';
-  try{const s=await request(root.dataset.endpoint);csrf=s.csrf;header=s.csrfHeader;trato=s.trato||null;vista(s.conversacion,initialized,true);initialized=true;loaded=true;status.textContent='';}
+  try{const s=await request(root.dataset.endpoint);csrf=s.csrf;header=s.csrfHeader;trato=s.trato||null;vista(s.conversacion,initialized,true);initialized=true;loaded=true;status.textContent='';mostrarRecuperacion();}
   catch(e){status.textContent='';mostrarError('Azoe · conexión','No se pudo iniciar Azoe. Comprueba tu sesión y vuelve a abrir el asistente.');}
   finally{lock(false);}
  }

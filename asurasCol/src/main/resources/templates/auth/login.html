@@ -8,6 +8,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link th:href="@{/css/login.css}" rel="stylesheet">
     <title>Iniciar Sesión - Asuras Col</title>
+    <meta name="asuras-login-mode" th:content="${param.logout != null ? 'logout' : (param.reauth != null ? 'reauth' : (param.error != null ? 'error' : 'normal'))}">
+    <script th:src="@{/js/aurora-continuity.js}" defer></script>
     <link rel="stylesheet" th:href="@{/css/temas.css}">
     <link rel="stylesheet" th:href="@{/css/liquid-glass.css}">
     <link rel="stylesheet" th:href="@{/css/aurora-components.css}">
@@ -41,6 +43,9 @@
 
                 </div>
 
+                <div th:if="${param.reauth}" class="alert alert-info py-2 mb-3" role="status">
+                    Vuelve a iniciar sesión para continuar. Los cambios sin guardar no se recuperarán.
+                </div>
                 <form th:action="@{/login}" method="post">
 
                     <div class="mb-3">

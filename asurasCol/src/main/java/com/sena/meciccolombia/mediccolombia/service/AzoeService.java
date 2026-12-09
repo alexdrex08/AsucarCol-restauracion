@@ -67,7 +67,7 @@ public class AzoeService {
         private final AzoeOperaciones.Flujo flujo=new AzoeOperaciones.Flujo();
         public synchronized void identificar(Long id,String nombre){usuarioId=id;usuarioNombre=nombre;}
         private Respuesta saludo(){return bienvenida(nombreTrato());}
-        public synchronized Vista vista(){return new Vista("0.10.1",List.copyOf(historial),saludo());}
+        public synchronized Vista vista(){return new Vista("0.11",List.copyOf(historial),saludo());}
         public synchronized void limpiar(){historial.clear();cancelarConsulta();tema=Tema.GENERAL;varianteSocial=0;varianteTrato=0;}
         private void guardar(String pregunta,Respuesta r){
             historial.addLast(new Turno(pregunta,r));

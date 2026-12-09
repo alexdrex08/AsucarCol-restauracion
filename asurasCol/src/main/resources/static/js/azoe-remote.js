@@ -50,6 +50,7 @@ function rememberRecord(spv){if(typeof spv==='string'&&/^[0-9]{10,13}$/.test(spv
 const validCode=s=>new RegExp('^'+codePattern+'$').test(s);
 async function lookup(code,base){
  const res=await fetch(base+'/azoe/workspace/spv?codigo='+encodeURIComponent(code),{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+ if(window.AuroraContinuity?.handleResponse?.(res,base))throw Error('reauth');
  if(!res.ok||res.redirected||!res.headers.get('content-type')?.includes('application/json'))throw Error('lookup');
  const json=await res.json();if(!Array.isArray(json.coincidencias))throw Error('lookup');
  if(json.demasiadas)return {tooMany:true,rows:[]};
