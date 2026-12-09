@@ -13,7 +13,7 @@ function node(tag='div'){
  setAttribute(k,v){attrs.set(k,String(v));},getAttribute:k=>attrs.get(k)??null,hasAttribute:k=>attrs.has(k),removeAttribute:k=>attrs.delete(k),
  append(...a){this.children.push(...a);},prepend(a){this.children.unshift(a);},replaceChildren(...a){this.children=a;},remove(){this.removed=true;},focus(){this.focused=true;},querySelector(){return null;},querySelectorAll(){return [];},classList:{toggle(){},contains(){return false;}},getContext(){return {};}};
 }
-function setup(){
+function setup({persistent=false,role='ADMIN'}={}){
  const origin='https://asuras.test',base='/shop',start=origin+base+'/principal';
  const loc={origin,href:start,pathname:base+'/principal',full:[]};
  function at(href){loc.href=href;loc.pathname=new URL(href).pathname;}
@@ -21,32 +21,36 @@ function setup(){
  let current=node('main');current.dataset.agView='inicio';let swaps=0,disposed=0,mounted=0,dirty=false,modal=false,windows=[];
  const azoe=node();azoe.dataset={base:base+'/',periodo:'anterior'};const panel=node();panel.hidden=false;
  const menu=node('a');menu.setAttribute('href',base+'/principal');menu.pathname=base+'/principal';menu.search=menu.hash='';
+ const admin=node('a');admin.setAttribute('href',base+'/usuarios/nuevo');admin.pathname=base+'/usuarios/nuevo';admin.search=admin.hash='';
+ const links=role==='ADMIN'?[menu,admin]:[menu];
+ let invalidated=0;
  const events={},wevents={},requests=[],custom=[],shell=[azoe,panel,menu],docs={};
  const body=node('body');
  function wire(n){n.replaceWith=f=>{current=f;wire(f);swaps++;};return n;}
  wire(current);
  const doc={body,title:'Inicio',getElementById:id=>id==='azoe-root'?azoe:id==='azoe-panel'?panel:null,
- querySelector:s=>s.startsWith('meta[')?{content:'42:ADMIN'}:s.startsWith('#page-content-wrapper')?current:s.startsWith('.modal.show')?(modal?{}:null):null,
- querySelectorAll:s=>s==='.asuras-glass-nav a[href],#sidebar-wrapper a[href]'?[menu]:s==='.asuras-glass-nav a[href]'?[menu]:[],
+ querySelector:s=>s.startsWith('meta[')?{content:'42:'+role}:s.startsWith('#page-content-wrapper')?current:s.startsWith('.modal.show')?(modal?{}:null):null,
+ querySelectorAll:s=>s==='.asuras-glass-nav a[href],#sidebar-wrapper a[href]'?links:s==='.asuras-glass-nav a[href]'?[menu]:s==='#sidebar-wrapper a[href]'?links.slice(1):[],
  createElement:node,importNode:n=>n,addEventListener:(k,f)=>events[k]=f,dispatchEvent:e=>custom.push(e.type)};
  const history={state:null,entries:[],replaceState(s,t,u){this.state=s;at(u);},pushState(s,t,u){this.state=s;at(u);this.entries.push(u);}};
  const fetch=(url,options)=>new Promise((resolve,reject)=>requests.push({url,options,resolve,reject}));
  class DOMParser{parseFromString(k){return docs[k];}}
  const win={fetch,DOMParser,history,location:loc,scrollX:0,scrollY:0,scrollTo(x,y){this.scrollX=x;this.scrollY=y;},addEventListener:(k,f)=>wevents[k]=f,
- AuroraWorkspace:{state:()=>windows},AuroraConfirm:{hasDirty:()=>dirty},AuroraDashboard:{mount(){mounted++;},dispose(){disposed++;}},AuroraSidebar:{close(){}}};
+ AuroraWorkspace:{state:()=>windows,...(persistent?{mountView(){},suspend(){},canSwitch:()=>true,canRebind:()=>true,hasWork:()=>dirty||windows.length>0,invalidate(){invalidated++;windows=[];}}:{})},AuroraConfirm:{hasDirty:()=>dirty},AuroraDashboard:{mount(){mounted++;},dispose(){disposed++;}},AuroraSidebar:{close(){}}};
  vm.runInNewContext(core,{window:win,document:doc,location:loc,history,fetch,DOMParser,URL,URLSearchParams,AbortController,CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts.detail;}},matchMedia:()=>({matches:true}),setTimeout,clearTimeout,Date});
  function click(path,extra={}){
    const a=node('a');a.href=origin+base+path;a.target='';a.closest=()=>a;
    const e={button:0,target:a,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;},...extra};events.click(e);return e;
  }
- function result(req,id,{identity='42:ADMIN',unsafe=false,changedMenu=false,redirect=false,code=200}={}){
+ function result(req,id,{identity='42:'+role,unsafe=false,changedMenu=false,redirect=false,code=200}={}){
    const n=node('main');n.dataset.agView=id;n.querySelector=s=>unsafe?{}:null;
    const key='doc'+requests.indexOf(req),other=node('a');other.setAttribute('href',changedMenu?'/changed':base+'/principal');
+   const freshLinks=role==='ADMIN'?[other,admin]:[other];
    docs[key]={title:id,getElementById:id=>id==='azoe-root'?{dataset:{periodo:'nuevo'}}:null,querySelector:s=>s.startsWith('meta[')?{content:identity}:null,
-   querySelectorAll:s=>s.startsWith('#page-content-wrapper')?[n]:s==='.asuras-glass-nav a[href],#sidebar-wrapper a[href]'?[other]:s==='.asuras-glass-nav a[href]'?[other]:[]};
+   querySelectorAll:s=>s.startsWith('#page-content-wrapper')?[n]:s==='.asuras-glass-nav a[href],#sidebar-wrapper a[href]'?freshLinks:s==='.asuras-glass-nav a[href]'?[other]:s==='#sidebar-wrapper a[href]'?freshLinks.slice(1):[]};
    req.resolve({ok:code===200,redirected:redirect,url:redirect?origin+base+'/login':req.url,headers:{get:()=> 'text/html'},text:async()=>key});
  }
- return {origin,base,loc,win,doc,history,requests,click,result,shell,custom,at,back(s,p){at(origin+base+p);history.state=s;wevents.popstate({state:s});},get current(){return current;},get swaps(){return swaps;},get disposed(){return disposed;},get mounted(){return mounted;},setDirty:v=>dirty=v,setModal:v=>modal=v,setWindows:v=>windows=v};
+ return {origin,base,loc,win,doc,history,requests,click,result,shell,custom,at,back(s,p){at(origin+base+p);history.state=s;wevents.popstate({state:s});},get current(){return current;},get invalidated(){return invalidated;},get swaps(){return swaps;},get disposed(){return disposed;},get mounted(){return mounted;},setDirty:v=>dirty=v,setModal:v=>modal=v,setWindows:v=>windows=v};
 }
 async function run(){
  const t=setup(),api=t.win.AuroraCore;
@@ -89,6 +93,22 @@ async function run(){
  t.click('/dashboard');t.result(t.requests.at(-1),'dashboard',{changedMenu:true});await tick();check(t.loc.full.length===3,'menu permission change fallback');
  t.click('/dashboard');t.result(t.requests.at(-1),'dashboard',{redirect:true});await tick();check(t.loc.full.length===4,'expired session or redirect fallback');
  t.click('/dashboard');t.result(t.requests.at(-1),'dashboard',{code:403});await tick();check(t.loc.full.length===5,'server permission rejection fallback');
+ // The common shell preserves identity/menu across details and exports for both roles.
+ for(const role of ['ADMIN','USER']){
+   const p=setup({persistent:true,role}),a=p.win.AuroraCore;
+   p.setWindows([{id:'registro',state:'open'},{id:'guias',state:'minimized'}]);p.setDirty(true);
+   for(const [url,id] of [['/marcaciones','marcaciones'],['/restauraciones','restauraciones'],['/restauraciones/123','restauracion-detalle'],['/restauraciones','restauraciones'],['/restauraciones/456','restauracion-detalle'],['/exportaciones?modulo=restauraciones','exportaciones'],['/exportaciones?modulo=clientes','exportaciones']]){
+     check(p.click(url).defaultPrevented,'partial '+role+' '+url);
+     p.result(p.requests.at(-1),id);await tick();
+     check(p.current.dataset.agView===id&&p.loc.full.length===0&&p.invalidated===0,'no fallback '+role+' '+url);
+     check(p.win.AuroraWorkspace.state().length===2,'windows remain '+role+' '+url);
+   }
+   p.click('/dashboard');p.result(p.requests.at(-1),'dashboard',{changedMenu:true});await tick();
+   check(p.invalidated===1&&a.diagnostics().lastReason==='menu-permissions-changed','actual menu mismatch still invalidates');
+ }
+ const p=setup({persistent:true});p.setWindows([{state:'open'}]);
+ p.click('/restauraciones/123');p.result(p.requests.at(-1),'restauracion-detalle',{unsafe:true});await tick();
+ check(p.loc.full.length===0&&p.win.AuroraWorkspace.state().length===1&&p.win.AuroraCore.diagnostics().lastReason==='incompatible-view','incompatible response preserves work');
  // Dashboard mounts exactly once, releases Chart instances and aborts on disposal.
  const els=new Map(),events={},reqs=[],charts=[];
  const dash={dataset:{agView:'dashboard'},querySelector:s=>{if(!els.has(s))els.set(s,node());return els.get(s);},addEventListener:(k,f)=>events[k]=f,removeEventListener:k=>delete events[k]};
