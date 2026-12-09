@@ -141,7 +141,7 @@
    if(x.state==='open'){genie?.cancel(x.win);raise(x);if(focus)x.header.focus({preventScroll:true});return true;}
    const b=view(),small=b.w<620,plan=planOpen(state(),id,small);
    if(!plan.ok)return inform(plan.reason==='dock'?'El Dock está lleno (5 de 5). Restaura una ventana del Dock y ciérrala, o cierra la ventana abierta.':'Ya tienes 3 ventanas abiertas. Minimiza o cierra una antes de abrir otra.');
-   const source=x.state==='minimized'?dockTarget(id):rectOf(x.launch);
+   const source=x.state==='minimized'?dockTarget(id):x.launch.isConnected?rectOf(x.launch):null;
    if(x.win){x.motion?.cancel();genie?.cancel(x.win);}
    // Restoring frees a dock slot before a mobile swap. No content is destroyed.
    if(plan.swap){if(x.state==='minimized')x.state='open';for(const other of registry.values())if(other.id!==id&&other.state==='open')minimize(other.id,false,true);}
@@ -182,7 +182,7 @@
  function init(){if(!enabled)return;
    shell=make('div','ag-workspace-layer');dock=make('nav','ag-workspace-dock');dock.setAttribute('aria-label','Ventanas minimizadas');dock.hidden=true;notice=make('div','visually-hidden');notice.setAttribute('role','status');warning=make('div','ag-workspace-warning');warning.hidden=true;warning.setAttribute('aria-hidden','true');document.body.append(shell,dock,notice,warning);genie?.magnify(dock);
    mountView(document.querySelector('main'));
-   document.addEventListener('click',e=>{const a=e.target.closest('[data-glass-open]');if(!a)return;const x=[...registry.values()].find(v=>v.owner===currentOwner&&v.node.id===a.dataset.glassOpen);if(x&&x.state!=='static'){e.preventDefault();open(x.id);}});
+   document.addEventListener('click',e=>{const a=e.target.closest('[data-glass-open]');if(!a)return;const source=[...registry.values()].find(v=>v.node.contains(a));const owner=source?.owner||currentOwner;const x=[...registry.values()].find(v=>v.owner===owner&&v.node.id===a.dataset.glassOpen);if(!x)return;if(x.state!=='static'||x.owner!==currentOwner){e.preventDefault();open(x.id);}else if(x.node instanceof HTMLDetailsElement)x.node.open=true;});
    const schedule=()=>{for(const x of registry.values())x.motion?.cancel();genie?.cancelAll();window.AuroraBubble?.cancelAll();if(!resizeRaf)resizeRaf=requestAnimationFrame(()=>{resizeRaf=0;layout();});};
    window.addEventListener('resize',schedule,{passive:true});window.addEventListener('scroll',schedule,{passive:true});window.visualViewport?.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('scroll',schedule,{passive:true});
    document.addEventListener('submit',e=>{if(tracked.has(e.target)&&e.target.method.toLowerCase()==='post')queueMicrotask(()=>{if(!e.defaultPrevented)submittedForm=e.target;});});

@@ -62,8 +62,8 @@ function restauraciones(root){once(root,()=>{
 function clientes(root){once(root,()=>{
  const by=id=>root.querySelector('#'+id);
  inicializarPaginacionYBusqueda({root,tablaId:'contenedorClientes',paginacionId:'paginacionClientes',inputId:'filtroBuscar',selectorItem:'.cliente-card',filasPorPagina:window.MC_CONFIG?.itemsPorPagina||5,filtroAdicional:tarjeta=>{const s=by('filtroBuscar')?.value.trim().toLowerCase()||'';return !s||(tarjeta.dataset.nombre||'').includes(s)||(tarjeta.dataset.identificacion||'').includes(s);}});
- root.querySelectorAll('[data-ag-delete-url]').forEach(b=>b.addEventListener('click',async()=>{if(pending)return;pending++;try{if(!await ask('Eliminar cliente','¿Eliminar a '+b.dataset.agDeleteName+'? Esta acción no se puede deshacer.','Eliminar'))return;
-   const f=document.createElement('form');f.method='post';f.action=b.dataset.agDeleteUrl;root.append(f);HTMLFormElement.prototype.submit.call(f);
+ root.querySelectorAll('[data-ag-delete-name]').forEach(b=>b.addEventListener('click',async()=>{if(pending)return;pending++;try{if(!await ask('Eliminar cliente','¿Eliminar a '+b.dataset.agDeleteName+'? Esta acción no se puede deshacer.','Eliminar'))return;
+   const f=b.closest('form');if(f?.isConnected)HTMLFormElement.prototype.submit.call(f);
  }finally{pending--;}}));
 });}
 function mount(root){if(!root)return;if(root.dataset.agView==='marcaciones')marc(root);if(root.dataset.agView==='restauraciones')restauraciones(root);if(root.dataset.agView==='clientes')clientes(root);}

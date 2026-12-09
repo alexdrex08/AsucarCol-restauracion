@@ -59,7 +59,7 @@
   try{
    const affirmative=/^(?:sí|si|confirmo|confirmar|sí confirmo|si confirmo|de acuerdo)$/i.test(q);const body={pregunta:confirmToken&&affirmative?confirmToken:q,periodo:root.dataset.periodo||null,fecha};
    const r=await request(root.dataset.endpoint,{method:'POST',headers:{'Content-Type':'application/json',[header]:csrf},body:JSON.stringify(body)});
-   mostrar(r);if(['Lote actualizado','Estado actualizado','Marcaciones guardadas'].includes(r.titulo))document.dispatchEvent(new CustomEvent('aurora:data-changed'));if(!r.pedirFecha){date.value='';mostrarFecha(false);}status.textContent='';
+   mostrar(r);if(['Lote actualizado','Estado actualizado','Marcaciones guardadas'].includes(r.titulo))document.dispatchEvent(new CustomEvent('aurora:data-changed',{detail:{source:'azoe'}}));if(!r.pedirFecha){date.value='';mostrarFecha(false);}status.textContent='';
   }catch(e){status.textContent='No se pudo comprobar el resultado. Revisa el registro antes de repetir una operación. Cierra y vuelve a abrir Azoe.';loaded=false;}
   finally{lock(false);if(!panel.hidden&&!fechaPendiente)input.focus({preventScroll:true});}
  }

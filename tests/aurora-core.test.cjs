@@ -34,7 +34,7 @@ function setup(){
  class DOMParser{parseFromString(k){return docs[k];}}
  const win={fetch,DOMParser,history,location:loc,scrollX:0,scrollY:0,scrollTo(x,y){this.scrollX=x;this.scrollY=y;},addEventListener:(k,f)=>wevents[k]=f,
  AuroraWorkspace:{state:()=>windows},AuroraConfirm:{hasDirty:()=>dirty},AuroraDashboard:{mount(){mounted++;},dispose(){disposed++;}},AuroraSidebar:{close(){}}};
- vm.runInNewContext(core,{window:win,document:doc,location:loc,history,fetch,DOMParser,URL,AbortController,CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts.detail;}},matchMedia:()=>({matches:true}),setTimeout,clearTimeout,Date});
+ vm.runInNewContext(core,{window:win,document:doc,location:loc,history,fetch,DOMParser,URL,URLSearchParams,AbortController,CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts.detail;}},matchMedia:()=>({matches:true}),setTimeout,clearTimeout,Date});
  function click(path,extra={}){
    const a=node('a');a.href=origin+base+path;a.target='';a.closest=()=>a;
    const e={button:0,target:a,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;},...extra};events.click(e);return e;
@@ -52,10 +52,13 @@ async function run(){
  const t=setup(),api=t.win.AuroraCore;
  check(api.enabled,'pilot enabled');
  for(const [p,id] of Object.entries(api.routes))check(api.route(new URL(t.origin+t.base+p),t.base,t.origin)===id,p);
- for(const p of ['/marcaciones','/logout','/dashboard?x=1','/dashboard#x','/shop-other/dashboard','/restauraciones/1','/constructor'])check(api.route(new URL(t.origin+t.base+p),t.base,t.origin)===null,'excluded '+p);
+ for(const p of ['/logout','/dashboard?x=1','/dashboard#x','/shop-other/dashboard','/restauraciones/1/gestion','/constructor','/exportaciones/xlsx','/marcaciones?periodo=invalid','/marcaciones?x=1'])check(api.route(new URL(t.origin+t.base+p),t.base,t.origin)===null,'excluded '+p);
  check(api.route(new URL('https://other.test/shop/dashboard'),t.base,t.origin)===null,'external origin');
  check(t.click('/dashboard',{ctrlKey:true}).defaultPrevented===false&&t.requests.length===0,'modified link native');
- check(!t.click('/marcaciones').defaultPrevented,'legacy route native');
+ check(!t.click('/restauraciones/nueva').defaultPrevented,'legacy route native');
+ check(api.route(new URL(t.origin+t.base+'/restauraciones/123'),t.base,t.origin)==='restauracion-detalle','record route');
+ check(api.route(new URL(t.origin+t.base+'/marcaciones?periodo=2026-12&semana=2'),t.base,t.origin)==='marcaciones','period route');
+ check(api.route(new URL(t.origin+t.base+'/exportaciones?modulo=clientes'),t.base,t.origin)==='exportaciones','export route');
  t.setDirty(true);check(!t.click('/dashboard').defaultPrevented,'dirty guard gets normal path');t.setDirty(false);
  t.setWindows([{state:'open'}]);check(!t.click('/dashboard').defaultPrevented,'no unsupported window migration');t.setWindows([]);
  t.setModal(true);check(!t.click('/dashboard').defaultPrevented,'modal blocks partial');t.setModal(false);

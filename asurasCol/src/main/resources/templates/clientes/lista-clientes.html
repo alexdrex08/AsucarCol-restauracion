@@ -235,11 +235,11 @@
                                                     <i class="fa-solid fa-pen me-1"></i>Editar
                                                 </a>
                                                 <!-- Eliminar — solo ADMIN -->
-                                                <button th:if="${esAdmin}" type="button"
-                                                    class="btn btn-sm btn-outline-danger flex-fill"
-                                                    th:data-ag-delete-url="@{'/clientes/' + ${cliente.id} + '/eliminar'}" th:data-ag-delete-name="${cliente.nombreCliente}">
-                                                    <i class="fa-solid fa-trash"></i> Eliminar
-                                                </button>
+                                                <form th:if="${esAdmin}" method="post" th:action="@{'/clientes/' + ${cliente.id} + '/eliminar'}" class="d-grid flex-fill">
+                                                    <button type="button" class="btn btn-sm btn-outline-danger flex-fill" th:data-ag-delete-name="${cliente.nombreCliente}">
+                                                        <i class="fa-solid fa-trash" aria-hidden="true"></i> Eliminar
+                                                    </button>
+                                                </form>
                                             </div>
                                         </div>
                                     </div>
