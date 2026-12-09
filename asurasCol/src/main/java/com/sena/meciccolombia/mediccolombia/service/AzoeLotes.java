@@ -21,7 +21,7 @@ final class AzoeLotes {
         Map<String,String> excepciones=new LinkedHashMap<>(),guiasNuevas=new LinkedHashMap<>();
         Map<String,List<String>> guias=new LinkedHashMap<>();
         List<com.sena.meciccolombia.mediccolombia.web.dto.response.RestauracionResumenDTO> opciones=List.of();
-        String ambiguo;
+        String ambiguo,obsSeleccion;
     }
     static final Pattern OBS=Pattern.compile("(?iu)\\b(?:sin observaci[oó]n(?:es)?|sin comentarios?|(?:con (?:la )?)?(?:observaci[oó]n(?:es)?|comentario)(?: de)?\\s+)");
     static final Pattern EX=Pattern.compile("(?iu)\\b(?:menos|excepto|salvo)\\s+(?:el\\s+)?(?:spv\\s+)?([0-9]{4,13})\\s+(?:con\\s+)?(?:observaci[oó]n(?:es)?|comentario)(?: de)?\\s+");
@@ -188,8 +188,8 @@ final class AzoeLotes {
             if(e.anterior().equals(p.destino))return fin(f,"El SPV "+e.spv()+" ya está en "+p.destino+". Corrige la selección.");
             if("Validación".equals(e.anterior())&&!Set.of("Tienda","Garantía","Devuelto Taller").contains(p.destino))return fin(f,"El SPV "+e.spv()+" requiere resolver Validación primero.");
         }
-        if(!p.obsDef){p.paso="obs";return pregunta("¿Deseas una observación común, ninguna, o una diferente para cada SPV?","Sin observaciones","Observación común","Observaciones individuales");}
-        if(p.obs!=null&&(p.obs.isBlank()||p.obs.length()>250)){p.obsDef=false;p.obs=null;p.paso="obs";return pregunta("La observación debe contener entre 1 y 250 caracteres. Indica una observación o ninguna.");}
+        if(!p.obsDef){p.paso="obs";return elegirModoObservaciones(p,false);}
+        if(p.obs!=null&&(p.obs.isBlank()||p.obs.length()>250)){p.obsDef=false;p.obs=null;p.paso="obs";return elegirModoObservaciones(p,false);}
         for(var entry:p.excepciones.entrySet()){
             if(p.registros.stream().filter(e->e.spv().equals(entry.getKey())||e.spv().endsWith(entry.getKey())).count()!=1)return fin(f,"La excepción "+entry.getKey()+" no identifica exactamente un SPV del lote.");
             if(entry.getValue()!=null&&(entry.getValue().isBlank()||entry.getValue().length()>250))return fin(f,"Observación individual inválida.");
@@ -201,6 +201,57 @@ final class AzoeLotes {
         p.paso="confirmar";p.token=UUID.randomUUID().toString().replace("-","");f.vence=Instant.now().plusSeconds(300);
         return preguntaConfirmacion(p);
     }
+    private List<AzoeEscrituras.Estado> pendientesObs(Plan p){
+        return p.registros.stream().filter(e->p.excepciones.keySet().stream().noneMatch(k->e.spv().equals(k)||e.spv().endsWith(k))).toList();
+    }
+    private Respuesta tarjetas(String titulo,String mensaje,List<Opcion> opciones){
+        return respuesta(titulo,mensaje,List.of(),opciones,List.of(),List.of());
+    }
+    private Respuesta elegirModoObservaciones(Plan p,boolean restantes){
+        var opciones=new ArrayList<Opcion>();
+        opciones.add(new Opcion(1,"Sin observaciones","sin observaciones"));
+        opciones.add(new Opcion(2,"Observación común","observacion comun"));
+        opciones.add(new Opcion(3,restantes?"Otra específica":"Observación específica","observacion especifica"));
+        if(restantes&&p.obsDef)opciones.add(new Opcion(opciones.size()+1,p.obs==null?"Mantener sin observación":"Mantener observación común","mantener observacion"));
+        opciones.add(new Opcion(opciones.size()+1,"Cancelar operación","cancelar operacion"));
+        return tarjetas("Operación · observaciones",restantes?"Observación específica anotada. Quedan "+pendientesObs(p).size()+" SPV sin una observación individual. ¿Cómo quieres tratar los restantes?":"¿Deseas una observación común, ninguna, o una específica para uno o varios SPV?",opciones);
+    }
+    private Respuesta elegirSpvObservacion(Plan p){
+        var opciones=new ArrayList<Opcion>();
+        for(var e:pendientesObs(p))opciones.add(new Opcion(opciones.size()+1,"SPV "+e.spv()+" · "+e.anterior(),"observacion spv "+e.spv()));
+        if(p.obsDef||pendientesObs(p).isEmpty())opciones.add(new Opcion(opciones.size()+1,"Listo","listo"));
+        opciones.add(new Opcion(opciones.size()+1,"Cancelar operación","cancelar operacion"));
+        p.paso="obs-select";
+        return tarjetas("Operación · elegir SPV para observación","Selecciona la restauración que tendrá una observación diferente, o escribe «SPV 1234 observación texto».",opciones);
+    }
+    private Respuesta terminarObservaciones(Plan p){
+        p.paso="obs-listo";
+        var opciones=new ArrayList<Opcion>();
+        opciones.add(new Opcion(1,"Listo · revisar cambios","listo"));
+        if(!pendientesObs(p).isEmpty())opciones.add(new Opcion(opciones.size()+1,"Añadir observación específica","observacion especifica"));
+        opciones.add(new Opcion(opciones.size()+1,"Cancelar operación","cancelar operacion"));
+        var datos=new ArrayList<Dato>();for(var e:p.registros)datos.add(new Dato(e.spv(),Objects.toString(observacion(p,e.spv()),"Sin observación")));
+        return respuesta("Operación · observaciones listas","Revisa las observaciones. Pulsa Listo para comprobar los requisitos restantes y preparar la confirmación; aún no se guardará nada.",datos,opciones,List.of(),List.of());
+    }
+    private Respuesta despuesEspecifica(Plan p){
+        if(pendientesObs(p).isEmpty()){p.obsDef=true;return terminarObservaciones(p);}
+        p.paso="obs-rest";return elegirModoObservaciones(p,true);
+    }
+    private AzoeEscrituras.Estado identificarObs(Plan p,String codigo){
+        var hits=p.registros.stream().filter(e->e.spv().equals(codigo)||e.spv().endsWith(codigo)).toList();
+        return hits.size()==1?hits.get(0):null;
+    }
+    private Respuesta guardarEspecifica(Plan p,String codigo,String texto){
+        var e=identificarObs(p,codigo);
+        if(e==null)return pregunta("Ese SPV no identifica un registro único del lote. Usa el código completo.");
+        String obs=limpiarTexto(texto);
+        if(normalizar(obs).matches("sin observaci\\w*|sin comentarios?|ninguna"))obs=null;
+        if(obs!=null&&(obs.isBlank()||obs.length()>250))return pregunta("La observación debe tener entre 1 y 250 caracteres. Inténtalo nuevamente.");
+        p.excepciones.keySet().removeIf(k->e.spv().equals(k)||e.spv().endsWith(k));
+        p.excepciones.put(e.spv(),obs);p.obsSeleccion=null;
+        return despuesEspecifica(p);
+    }
+    private static final Pattern OBS_DIRECTA=Pattern.compile("(?iu)^(?:spv\\s+)?([0-9]{4,13})\\s+(?:con\\s+)?(?:observaci[oó]n(?: de)?\\s+)(.+)$");
     private Respuesta preguntaConfirmacion(Plan p){
         var d=new ArrayList<Dato>();for(var e:p.registros){String o=observacion(p,e.spv());d.add(new Dato(e.spv(),e.anterior()+" → "+p.destino+" · "+(o==null?"Sin observación":o)+("Garantía".equals(p.destino)?" · Guía: "+(p.guiasNuevas.containsKey(e.spv())?p.guiasNuevas.get(e.spv()):String.join(", ",p.guias.get(e.spv()))):"")));}
         return respuesta("Operación · confirmar","Confirma "+p.registros.size()+" cambios. Se guardarán juntos o ninguno. No se adjuntarán fotos; si son necesarias, cancela y usa gestión individual.",d,List.of(new Opcion(1,"Confirmar y guardar","confirmar "+p.token),new Opcion(2,"Cancelar","cancelar operacion")),List.of(),List.of());
@@ -235,14 +286,49 @@ final class AzoeLotes {
         switch(p.paso){
             case "spvs" -> {p.spvs=numeros(raw);if(p.spvs.isEmpty())return pregunta("Indica los SPV.");}
             case "destino" -> p.destino=estado(n);
-            case "obs" -> {
-                if(n.matches("sin observaci\\w*|sin comentarios?|ninguna|no")){p.obsDef=true;p.obs=null;}
-                else if(n.equals("observacion comun")){p.paso="obs-comun";return pregunta("Escribe la observación común.");}
-                else if(n.equals("observaciones individuales")){p.obs=null;p.obsDef=true;p.paso="obs-ind";return pregunta("Escribe «SPV 1234 observación texto» para cada registro. Cuando termines escribe «listo». Los demás quedarán sin observación.");}
-                else {var m=OBS.matcher(raw);if(m.find()){p.obs=limpiarTexto(raw.substring(m.end()));p.obsDef=true;p.paso="obs-extra";return pregunta("¿Algún SPV necesita una observación diferente? Escribe «SPV 1234 observación texto» o «listo».","Listo");}else return pregunta("Escribe «observación» seguida del texto, o elige una opción.","Sin observaciones","Observación común","Observaciones individuales");}
+            case "obs","obs-rest","obs-extra","obs-ind","obs-select","obs-listo" -> {
+                boolean restante="obs-rest".equals(p.paso);
+                // Typed commands and selectable cards use the same server-side resolver.
+                var directa=OBS_DIRECTA.matcher(raw.trim());
+                if(directa.matches())return guardarEspecifica(p,directa.group(1),directa.group(2));
+                var seleccion=Pattern.compile("^(?:observacion )?(?:spv )?([0-9]{4,13})$").matcher(n);
+                if(seleccion.matches()){
+                    var e=identificarObs(p,seleccion.group(1));
+                    if(e==null)return elegirSpvObservacion(p);
+                    p.obsSeleccion=e.spv();p.paso="obs-text";
+                    return pregunta("Escribe la observación del SPV "+e.spv()+". Puedes escribir «sin observaciones» si no necesita ninguna.");
+                }
+                if(n.matches("sin observaci\\w*|sin comentarios?|ninguna|no")){
+                    p.obs=null;p.obsDef=true;return terminarObservaciones(p);
+                }
+                if(n.matches("observacion comun|comun")){
+                    p.paso="obs-comun";return pregunta("Escribe la observación común para los SPV restantes.");
+                }
+                if(n.matches("observaciones individuales|observacion individual|observacion especifica|especifica|otra especifica|otra observacion|individual")){
+                    if(pendientesObs(p).isEmpty())return terminarObservaciones(p);
+                    return elegirSpvObservacion(p);
+                }
+                if(n.equals("mantener observacion")&&p.obsDef)return terminarObservaciones(p);
+                if(n.equals("listo")){
+                    if(!p.obsDef&&!pendientesObs(p).isEmpty()){p.paso=p.excepciones.isEmpty()?"obs":"obs-rest";return elegirModoObservaciones(p,!p.excepciones.isEmpty());}
+                    p.obsDef=true;break;
+                }
+                var m=OBS.matcher(raw);
+                if(m.find()&&!normalizar(m.group()).startsWith("sin ")){
+                    String texto=limpiarTexto(raw.substring(m.end()));
+                    if(texto.isBlank()||texto.length()>250)return pregunta("Escribe una observación de 1 a 250 caracteres.");
+                    p.obs=texto;p.obsDef=true;return elegirSpvObservacion(p);
+                }
+                if("obs-select".equals(p.paso)||"obs-extra".equals(p.paso)||"obs-ind".equals(p.paso))return elegirSpvObservacion(p);
+                if("obs-listo".equals(p.paso))return terminarObservaciones(p);
+                return elegirModoObservaciones(p,restante);
             }
-            case "obs-comun" -> {p.obs=limpiarTexto(raw);p.obsDef=true;p.paso="obs-extra";return pregunta("¿Algún SPV necesita observación diferente? Escribe «SPV 1234 observación texto» o «listo».","Listo");}
-            case "obs-extra","obs-ind" -> {if(!n.equals("listo")){var m=Pattern.compile("(?iu)^(?:spv\\s+)?([0-9]{4,13})\\s+(?:con\\s+)?observaci[oó]n\\s+(.+)$").matcher(raw);if(!m.matches())return pregunta("Indica «SPV 1234 observación texto» o «listo».");p.excepciones.put(m.group(1),limpiarTexto(m.group(2)));return pregunta("Anotada. ¿Otra excepción o listo?","Listo");}}
+            case "obs-comun" -> {
+                String texto=limpiarTexto(raw);
+                if(texto.isBlank()||texto.length()>250)return pregunta("La observación debe tener entre 1 y 250 caracteres.");
+                p.obs=texto;p.obsDef=true;return elegirSpvObservacion(p);
+            }
+            case "obs-text" -> {return guardarEspecifica(p,p.obsSeleccion,raw);}
             case "guia" -> {
                 var m=Pattern.compile("(?iu)^gu[ií]a\\s+(?:([0-9]{4,13})\\s+)?([A-Za-z0-9-]{1,50})$").matcher(raw.trim());if(!m.matches())return pregunta("Indica «guía NUMERO» o «guía SPV NUMERO».");
                 var pendientes=p.registros.stream().filter(e->p.guias.get(e.spv()).isEmpty()&&!p.guiasNuevas.containsKey(e.spv())&&(m.group(1)==null||e.spv().endsWith(m.group(1)))).toList();

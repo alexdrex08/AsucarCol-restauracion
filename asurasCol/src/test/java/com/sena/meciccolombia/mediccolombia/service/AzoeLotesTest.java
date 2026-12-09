@@ -69,4 +69,63 @@ class AzoeLotesTest {
         var r=q("exporta marcaciones de hoy con columnas fecha, tipo A y venta");
         assertEquals("Imprimible preparado",r.titulo());assertTrue(r.enlaces().get(0).ruta().contains("modulo=marcaciones"));
     }
+    @Test void observacionesPorTarjetasYComunesRestantes(){
+        var r=q("SPV 2947 2803 2943 cambiar a Garantía");
+        assertEquals("Operación · observaciones",r.titulo());
+        r=q("observacion especifica");
+        assertEquals("Operación · elegir SPV para observación",r.titulo());
+        assertEquals(3,r.opciones().stream().filter(o->o.valor().startsWith("observacion spv ")).count());
+        r=q(r.opciones().get(1).valor());
+        assertTrue(r.mensaje().contains(spv("2803")));
+        r=q("Reenvío interno");
+        assertTrue(r.mensaje().contains("2 SPV"));
+        r=q("observacion comun");r=q("Producto enviado");
+        assertTrue(r.opciones().stream().anyMatch(o->o.valor().equals("listo")));
+        r=q("listo");
+        assertEquals("Operación · confirmar",r.titulo());
+        assertTrue(r.datos().stream().anyMatch(d->d.etiqueta().equals(spv("2803"))&&d.valor().contains("Reenvío interno")));
+        assertTrue(r.datos().stream().filter(d->!d.etiqueta().equals(spv("2803"))).allMatch(d->d.valor().contains("Producto enviado")));
+        verify(write,never()).guardarLote(anyList(),anyLong(),anyString(),anyLong());
+        q(r.opciones().get(0).valor());
+        verify(write).guardarLote(argThat(xs->xs.stream().filter(x->x.estado().spv().equals(spv("2803"))).allMatch(x->"Reenvío interno".equals(x.observacion()))),eq(2L),eq("Garantía"),eq(7L));
+    }
+    @Test void dosEspecificasYSinObservacionRestante(){
+        q("SPV 2947 2803 2943 cambiar a Garantía");
+        q("observacion especifica");
+        q("SPV 2947 observación Primera");
+        var r=q("otra específica");
+        assertFalse(r.opciones().stream().anyMatch(o->o.valor().endsWith(spv("2947"))));
+        q("observacion spv "+spv("2803"));r=q("Segunda");
+        assertTrue(r.mensaje().contains("1 SPV"));
+        r=q("sin observaciones");assertEquals("Operación · observaciones listas",r.titulo());
+        r=q("listo");assertEquals("Operación · confirmar",r.titulo());
+        assertTrue(r.datos().stream().anyMatch(d->d.etiqueta().equals(spv("2943"))&&d.valor().contains("Sin observación")));
+        q("cancelar");verify(write,never()).guardarLote(anyList(),anyLong(),anyString(),anyLong());
+    }
+    @Test void todasEspecificasNoSuponeObservaciones(){
+        q("SPV 2947 2803 2943 cambiar a Garantía");
+        q("observacion especifica");
+        q("SPV 2947 observación Primera");
+        q("otra específica");q("SPV 2803 observación Segunda");
+        q("otra específica");
+        var r=q("SPV 2943 observación Tercera");
+        assertEquals("Operación · observaciones listas",r.titulo());
+        r=q("listo");assertEquals("Operación · confirmar",r.titulo());
+        verify(write,never()).guardarLote(anyList(),anyLong(),anyString(),anyLong());
+    }
+    @Test void listoSinDecidirRestantesNoConfirma(){
+        q("SPV 2947 2803 2943 cambiar a Garantía");
+        q("observacion especifica");q("SPV 2947 observación Primera");
+        var r=q("listo");assertEquals("Operación · observaciones",r.titulo());
+        verify(write,never()).guardarLote(anyList(),anyLong(),anyString(),anyLong());
+    }
+    @Test void observacionComunConExcepcionEscrita(){
+        q("SPV 2947 2803 2943 cambiar a Garantía");
+        q("observacion comun");q("Enviado");
+        var r=q("SPV 2947 observación Reenvío");
+        assertTrue(r.opciones().stream().anyMatch(o->o.valor().equals("mantener observacion")));
+        q("mantener observacion");r=q("listo");
+        assertEquals("Operación · confirmar",r.titulo());
+        verify(write,never()).guardarLote(anyList(),anyLong(),anyString(),anyLong());
+    }
 }

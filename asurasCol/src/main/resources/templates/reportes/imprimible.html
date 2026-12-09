@@ -1,20 +1,24 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head(titulo='Imprimibles - Asuras Col')}"></head>
+<head th:replace="~{fragments/head :: head(titulo='Exportar a Excel - Asuras Col')}"></head>
 <body class="toggled"><header th:replace="~{fragments/header :: header}"></header>
 <div class="d-flex" id="wrapper"><div th:replace="~{fragments/sidebar :: menu}"></div><div id="page-content-wrapper">
 <main class="container-fluid p-4 my-5">
-<div class="ag-page-title"><div><h1 class="h3">Imprimibles Excel</h1><p class="text-muted">Selecciona la información necesaria para tu revisión física o documental.</p></div></div>
+<div class="ag-page-title"><div><h1 class="h3">Exportar a Excel</h1><p class="text-muted">Selecciona la información necesaria para tu revisión física o documental.</p></div><div class="d-flex gap-2 flex-wrap">
+<a th:if="${modulo == 'restauraciones'}" th:href="@{/restauraciones}" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Atrás</a>
+<a th:if="${modulo == 'clientes'}" th:href="@{/clientes}" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Atrás</a>
+<a th:if="${modulo == 'marcaciones'}" th:href="@{/marcaciones}" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Atrás</a>
+</div></div>
 <div class="d-flex flex-wrap gap-2 mb-3"><a class="btn btn-outline-primary" th:href="@{/exportaciones(modulo='restauraciones')}">Restauraciones</a><a class="btn btn-outline-primary" th:href="@{/exportaciones(modulo='clientes')}">Clientes</a><a class="btn btn-outline-primary" th:href="@{/exportaciones(modulo='marcaciones')}">Marcaciones</a><a class="btn btn-outline-secondary" th:href="@{/marcaciones}">Reportes completos de marcaciones</a></div>
 <form th:action="@{/exportaciones/xlsx}" method="get" class="card p-4">
 <input type="hidden" name="modulo" th:value="${modulo}">
 <fieldset th:if="${modulo == 'restauraciones'}" class="mb-4"><legend class="h5">Alcance</legend>
 <div class="row g-3"><div class="col-md-6"><label for="estado" class="form-label">Estado exacto</label><select id="estado" name="estado" class="form-select"><option value="">Todos los estados</option><option th:each="e : ${estados}" th:value="${e.id}" th:text="${e.nombre}"></option></select></div>
 <div class="col-md-6 d-flex align-items-end"><label class="form-check"><input class="form-check-input" type="checkbox" name="fisico" value="true"> Inventario físico: Tienda + Validación (deja Estado en Todos)</label></div>
-<div class="col-12"><label for="spv" class="form-label">SPV específicos (opcional)</label><input id="spv" name="spv" class="form-control" placeholder="2947, 2803, 2943" maxlength="1400"></div>
+<div class="col-12"><label for="spv" class="form-label">SPV específicos (opcional)</label><input id="spv" name="spv" class="form-control" maxlength="1400" aria-describedby="spv-ayuda"><small id="spv-ayuda" class="form-text">Separa los códigos por coma o espacio.</small></div>
 <div class="col-md-6"><label for="desde" class="form-label">Creación desde</label><input id="desde" name="desde" type="date" class="form-control"></div><div class="col-md-6"><label for="hasta" class="form-label">Creación hasta</label><input id="hasta" name="hasta" type="date" class="form-control"></div></div>
 </fieldset>
-<fieldset th:if="${modulo == 'marcaciones'}" class="mb-4"><legend class="h5">Periodo de registro</legend><div class="row g-3"><div class="col-md-6"><label for="marcDesde" class="form-label">Desde</label><input id="marcDesde" name="desde" type="date" required class="form-control"></div><div class="col-md-6"><label for="marcHasta" class="form-label">Hasta</label><input id="marcHasta" name="hasta" type="date" required class="form-control"></div></div></fieldset><fieldset><legend class="h5">Columnas del imprimible</legend><div class="row g-2"><div class="col-12 col-sm-6 col-lg-4" th:each="c : ${columnas}"><label class="form-check"><input type="checkbox" name="columnas" class="form-check-input" th:value="${c.id}" th:checked="${c.id == 'spv' or c.id == 'producto' or c.id == 'cliente' or c.id == 'creacion' or c.id == 'fecha' or c.id == 'total' or c.id == 'venta'}"><span th:text="${c.nombre}"></span></label></div></div></fieldset>
+<fieldset th:if="${modulo == 'marcaciones'}" class="mb-4"><legend class="h5">Periodo de registro</legend><div class="row g-3"><div class="col-md-6"><label for="marcDesde" class="form-label">Desde</label><input id="marcDesde" name="desde" type="date" required class="form-control"></div><div class="col-md-6"><label for="marcHasta" class="form-label">Hasta</label><input id="marcHasta" name="hasta" type="date" required class="form-control"></div></div></fieldset><fieldset><legend class="h5">Columnas del archivo</legend><div class="row g-2"><div class="col-12 col-sm-6 col-lg-4" th:each="c : ${columnas}"><label class="form-check"><input type="checkbox" name="columnas" class="form-check-input" th:value="${c.id}" th:checked="${c.id == 'spv' or c.id == 'producto' or c.id == 'cliente' or c.id == 'creacion' or c.id == 'fecha' or c.id == 'total' or c.id == 'venta'}"><span th:text="${c.nombre}"></span></label></div></div></fieldset>
 <p class="small text-muted mt-4">Máximo 5000 filas. El archivo contiene datos de uso interno; evita compartirlo fuera de los canales autorizados.</p><button type="submit" class="btn btn-primary align-self-start">Descargar Excel para imprimir</button>
 </form></main></div></div>
 <footer th:replace="~{fragments/footer :: footer}"></footer><script th:replace="~{fragments/scripts :: scripts}"></script></body></html>

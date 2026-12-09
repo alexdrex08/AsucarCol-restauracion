@@ -33,7 +33,7 @@ public class AzoeOperaciones {
     public Respuesta procesar(Flujo f,String original,Long usuario,LocalDate hoy,LocalDate elegida){
         String n=normalizar(original).replaceAll("[.,]+$","");
         if(f.paso!=null&&(!Objects.equals(f.usuario,usuario)||f.vence==null||Instant.now().isAfter(f.vence)))return cancelar(f,"La operación caducó o cambió la sesión. Iníciala nuevamente.");
-        if(n.matches("^(?:cancelar(?: operacion)?|cancela|no|no gracias|ya no|mejor no|adios)$")&&f.paso!=null&&!(f.plan!=null&&"obs".equals(f.plan.paso)&&n.equals("no")))return cancelar(f,"Cancelé el borrador. No se modificó ningún registro.");
+        if(n.matches("^(?:cancelar(?: operacion)?|cancela|no|no gracias|ya no|mejor no|adios)$")&&f.paso!=null&&!(f.plan!=null&&Set.of("obs","obs-rest","obs-extra","obs-ind","obs-select","obs-listo").contains(f.plan.paso)&&n.equals("no")))return cancelar(f,"Cancelé el borrador. No se modificó ningún registro.");
         var lotes=new AzoeLotes(restauraciones,escrituras);
         if(f.plan!=null)return lotes.continuar(f,original,usuario,hoy);
         if(f.paso==null){var nueva=lotes.comenzar(f,original,usuario,hoy);if(nueva!=null)return nueva;}

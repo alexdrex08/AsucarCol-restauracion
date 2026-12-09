@@ -1,6 +1,6 @@
     /* Estilos de los tabs mejorados */
     main[data-ag-view="dashboard"] .nav-tabs .nav-link {
-        color: #6c757d;
+        color: var(--mc-text-heading);
         font-weight: 500;
         border: none;
         border-radius: 8px;
@@ -10,16 +10,16 @@
     }
 
     main[data-ag-view="dashboard"] .nav-tabs .nav-link:hover {
-        background-color: rgba(0, 0, 0, 0.05);
-        color: #212529;
+        background-color: var(--mc-surface-hover);
+        color: var(--mc-text-heading);
         transform: translateY(-1px);
     }
 
     main[data-ag-view="dashboard"] .nav-tabs .nav-link.active {
-        color: #0d6efd;
-        background-color: #e7f1ff;
+        color: var(--ag-on-primary) !important;
+        background-color: var(--ag-primary) !important;
         border: none;
-        box-shadow: 0 2px 8px rgba(13, 110, 253, 0.12);
+        box-shadow: 0 2px 8px var(--mc-shadow-md);
     }
 
     main[data-ag-view="dashboard"] .nav-tabs .nav-link.active::after {
@@ -30,7 +30,7 @@
         transform: translateX(-50%);
         width: 30px;
         height: 3px;
-        background-color: #0d6efd;
+        background-color: var(--ag-on-primary);
         border-radius: 3px 3px 0 0;
     }
 
@@ -92,7 +92,7 @@
 
 
     main[data-ag-view="dashboard"] .bg-light.rounded-top {
-        background-color: #f8f9fa !important;
+        background-color: var(--mc-surface-alt) !important;
         border-radius: 0.5rem 0.5rem 0 0 !important;
     }
 
@@ -101,7 +101,7 @@
     }
 
     main[data-ag-view="dashboard"] .card-body.p-0 .tab-content {
-        background-color: #ffffff;
+        background-color: transparent;
         border-radius: 0 0 0.5rem 0.5rem;
     }
 /* Aurora Core: loading signal without hiding the current page. */
@@ -110,3 +110,15 @@
 .ag-core-progress::after{content:"";display:block;width:38%;height:100%;background:var(--mc-text-heading);animation:ag-core-load 1s ease-in-out infinite;}
 @keyframes ag-core-load{from{transform:translateX(-100%)}to{transform:translateX(365%)}}
 @media(prefers-reduced-motion:reduce){.ag-core-progress::after{animation:none;width:100%;}}
+
+/* Dashboard: themed tab strip, including icon contrast in both themes. */
+main[data-ag-view="dashboard"] .bg-light.rounded-top{border-bottom-color:var(--ag-line)!important;}
+main[data-ag-view="dashboard"] .nav-tabs .nav-link:not(.active){color:var(--mc-text-heading)!important;}
+main[data-ag-view="dashboard"] .nav-tabs .nav-link i{color:inherit!important;}
+main[data-ag-view="dashboard"] .nav-tabs .nav-link:focus-visible{outline-offset:-3px;}
+@media(prefers-reduced-motion:reduce){main[data-ag-view="dashboard"] .nav-tabs .nav-link{transition:none;transform:none;}main[data-ag-view="dashboard"] .tab-pane{animation:none;}}
+/* SPV selection cards, scoped to Azoe's observation editor. */
+.azoe-observation-choices{display:grid;grid-template-columns:minmax(0,1fr);gap:.45rem;}
+.azoe-observation-choices .azoe-choice{display:flex;align-items:center;gap:.6rem;min-height:44px;padding:.75rem;white-space:normal;overflow-wrap:anywhere;color:var(--mc-text-heading);background:var(--mc-surface-alt);border-color:var(--ag-line);}
+.azoe-observation-choices .azoe-choice:not(:disabled):hover{background:var(--mc-surface-hover);border-color:var(--glass-accent);}
+.azoe-observation-choices .azoe-choice:focus-visible{outline-offset:1px;}
