@@ -56,7 +56,7 @@ function restauraciones(root){once(root,()=>{
      const base=document.getElementById('azoe-root')?.dataset.base?.replace(/\/$/,'')||'';
      const res=await fetch(base+'/api/restauraciones/asignar-guia',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids,numeroGuia})});if(!res.ok||res.redirected)throw Error();ok=true;
    }catch(e){notice(root,'No se pudo comprobar la asignación. Revisa las guías antes de repetir.');}finally{pending--;}
-   if(ok){document.dispatchEvent(new CustomEvent('aurora:data-changed'));if(window.AuroraCore?.enabled)window.AuroraCore.refresh();else location.reload();}
+   if(ok){document.dispatchEvent(new CustomEvent('aurora:data-changed',{detail:{source:'business',change:{modulo:'restauraciones',restauraciones:ids}}}));if(window.AuroraCore?.enabled)window.AuroraCore.refresh();else location.reload();}
  });
 });}
 function clientes(root){once(root,()=>{

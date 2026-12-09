@@ -71,4 +71,23 @@ const reopened=view('marcaciones','Marcaciones',['registro','historial']);a.susp
 check(remoteForm.isConnected&&remoteForm.values[0][1]==='29','remote draft survives navigating to origin');
 check(a.state().find(x=>x.id==='registro').remote===false,'remote becomes current');
 a.invalidate();check(a.state().length===0,'revoke remote records');
-console.log(n+' comprobaciones de persistencia correctas (DOM simulado).');
+ // Live Sync: targeted refresh while window shells and dirty drafts remain intact.
+ a.invalidate();a.mountView(r1new,'/app/restauraciones/1');
+ const live1=a.openOrigin('/app/restauraciones/1','guias');check(live1.ok,'live first record');
+ const other=view('restauracion-detalle','SPV 2222',['guias']);const live2=a.openOrigin('/app/restauraciones/2','guias',other);check(live2.ok,'live second record');
+ a.minimize(live1.id,false);a.markStale({detail:{change:{modulo:'restauraciones',restauraciones:[1]}}});
+ check(a.state().find(x=>x.id===live1.id).stale&&!a.state().find(x=>x.id===live2.id).stale,'targeted stale');
+ check(a.syncOrigins({modulo:'restauraciones',restauraciones:[1]}).join()==='/app/restauraciones/1','targeted origin list');
+ const before=a.snapshot().find(x=>x.origin==='/app/restauraciones/1');
+ const newView=view('restauracion-detalle','SPV 1111',['guias','historial-restauracion']);
+ check(a.refreshOrigin('/app/restauraciones/1',newView).updated===2,'refresh window and static section');
+ const after=a.snapshot().find(x=>x.origin==='/app/restauraciones/1');
+ check(after.state==='minimized'&&JSON.stringify(after.rect)===JSON.stringify(before.rect),'dock and geometry retained');
+ check(!a.state().find(x=>x.id===live1.id).stale,'fresh badge');
+ a.close(live2.id,false);const formRoot=view('marcaciones','Marcaciones',['registro','historial']);
+ const fm=formRoot.querySelector('form');check(a.openOrigin('/app/marcaciones','registro',formRoot).ok,'open sync form');
+ fm.values=[['cantidadA','99']];a.markStale({detail:{change:{modulo:'marcaciones',restauraciones:[]}}});
+ const fnew=view('marcaciones','Marcaciones',['registro','historial']);
+ check(a.refreshOrigin('/app/marcaciones',fnew).deferred===1,'dirty form deferred');
+ check(fm.isConnected&&fm.values[0][1]==='99'&&a.state().find(x=>x.id==='registro').stale,'draft retained and stale');
+ console.log(n+' comprobaciones de persistencia correctas (DOM simulado).');

@@ -63,7 +63,37 @@
    node.querySelectorAll('[data-bs-toggle="tab"],.collapse,[data-bs-toggle="dropdown"]').forEach(el=>{for(const type of ['Tab','Collapse','Dropdown'])window.bootstrap?.[type]?.getInstance(el)?.dispose();});
  }
  function mountEffects(node){window.AuroraComponents?.mount(node);window.AuroraScrollEdges?.scan(node);window.AuroraOptics?.scan(node);window.AuroraLenses?.scan(node);}
- function markStale(){for(const x of registry.values())if(x.win){x.stale=true;updateOrigin(x);}}
+ function affectedOrigin(key,change){
+   if(!change)return true;
+   if(change.modulo==='marcaciones')return /\/marcaciones(?:\?|$)/.test(key);
+   if(change.modulo==='restauraciones'){const m=key.match(/\/restauraciones\/([1-9]\d*)$/);return !!m&&Array.isArray(change.restauraciones)&&change.restauraciones.some(id=>String(id)===m[1]);}
+   return false;
+ }
+ function markStale(event){const change=event?.detail?.change;for(const x of registry.values())if(affectedOrigin(x.owner.key,change)){x.stale=true;updateOrigin(x);}}
+ function syncOrigins(change){return [...new Set([...registry.values()].filter(x=>x.state!=='static'&&affectedOrigin(x.owner.key,change)).map(x=>x.owner.key))];}
+ function refreshOrigin(key,root){
+   const owner=owners.get(key);if(!owner||!root)return {updated:0,deferred:0};
+   const incoming=[...root.querySelectorAll('[data-ag-window]')],items=[...registry.values()].filter(x=>x.owner===owner);
+   if(items.some(x=>incoming.filter(n=>n.dataset.agWindow===x.kind).length!==1))return {updated:0,deferred:items.length};
+   window.AuroraBusiness?.mount(root);
+   let updated=0,deferred=0;
+   for(const x of items){
+     const fresh=incoming.find(n=>n.dataset.agWindow===x.kind);
+     const focused=x.node.contains(document.activeElement);
+     if(dirtyItem(x)||focused&&x.node.querySelector('form')||window.AuroraBusiness?.busy?.()){x.stale=true;updateOrigin(x);deferred++;continue;}
+     const pos=x.content?.scrollTop||0,left=x.content?.scrollLeft||0,wasOpen=x.node instanceof HTMLDetailsElement?x.node.open:null;
+     disposeEffects(x.node);untrack(x);
+     if(x.win)fresh.classList.add('ag-window-detached');
+     if(fresh instanceof HTMLDetailsElement)fresh.open=x.win?true:!!wasOpen;
+     x.node.replaceWith(fresh);x.node=fresh;track(x);
+     if(x.win||owner===currentOwner)mountEffects(fresh);
+     if(x.content){x.content.scrollTop=pos;x.content.scrollLeft=left;window.AuroraScrollEdges?.refresh(x.frame);}
+     if(focused&&x.win)x.content.focus({preventScroll:true});
+     x.stale=false;updateOrigin(x);updated++;
+   }
+   emit(deferred?'Hay ventanas con datos pendientes; se conservaron los formularios activos.':'Datos de Workspace actualizados.');
+   return {updated,deferred};
+ }
  function updateOrigin(x){if(!x.originLabel)return;x.originLabel.textContent=x.stale?'Datos pendientes de actualizar · '+x.owner.label:'Origen: '+x.owner.label;}
  function suspend(view){if(!enabled)return;const owner=currentOwner;if(!owner||owner.root!==view)return;currentOwner=null;prune();}
  function mountView(root,key=location.pathname+location.search){
@@ -214,6 +244,6 @@
    window.AuroraConfirm?.registerDirty(dirty);document.addEventListener('aurora:data-changed',markStale);
    window.addEventListener('beforeunload',e=>{if(hasWork()&&!window.AuroraConfirm?.leaving()){e.preventDefault();e.returnValue='';}setTimeout(()=>{submittedForm=null;},0);});
  }
- window.AuroraWorkspace=Object.freeze({enabled,state,open,minimize,close:closeWindow,maximize,center,move,resizeBy,all,fit,limits:stats,planOpen,capacity,canMinimize,lastIssue:()=>issue,diagnostics,mountView,suspend,canSwitch,canRebind,hasWork,hasOrigin,originFor,sectionState,openOrigin,markStale,invalidate,keyOf,windowId,snapshot,recoverGeometry});
+ window.AuroraWorkspace=Object.freeze({enabled,state,affectedOrigin,syncOrigins,refreshOrigin,open,minimize,close:closeWindow,maximize,center,move,resizeBy,all,fit,limits:stats,planOpen,capacity,canMinimize,lastIssue:()=>issue,diagnostics,mountView,suspend,canSwitch,canRebind,hasWork,hasOrigin,originFor,sectionState,openOrigin,markStale,invalidate,keyOf,windowId,snapshot,recoverGeometry});
  init();
 })();
