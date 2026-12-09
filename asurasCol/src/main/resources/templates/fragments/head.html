@@ -3,6 +3,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="asuras-shell-account" th:if="${#authentication != null and #authentication.principal != null and #authentication.principal != 'anonymousUser'}" th:content="|${#authentication.principal.id}:${#authentication.principal.rol}|">
 
+    <meta name="asuras-continuity-scope" th:if="${auroraContinuityScope != null}" th:content="${auroraContinuityScope}">
+    <script th:src="@{/js/aurora-continuity.js}" defer></script>
     <script th:inline="javascript">
         window.MC_USER_ID = /*[[${#authentication != null
             and #authentication.principal != null

@@ -29,7 +29,7 @@
  let current=initial,activeUrl=location.href,sequence=0,controller=null,loading=false,scheduled=0,lastScrollSave=0;
  let counters={partial:0,fallback:0,failed:0,aborted:0};
  let lastReason='',remoteEpoch=0,remoteRequest=null,remoteCount=0,remoteRevoked=false;
- function revoke(){remoteRevoked=true;remoteEpoch++;remoteRequest?.abort();ws?.invalidate?.();}
+ function revoke(){window.AuroraContinuity?.clear();remoteRevoked=true;remoteEpoch++;remoteRequest?.abort();ws?.invalidate?.();}
  let historyIndex=0,rollbackHref=null;
  function restoreHistory(target){if(Number.isInteger(target?.agIndex)&&target.agIndex!==historyIndex&&typeof history.go==='function'){rollbackHref=activeUrl;history.go(historyIndex-target.agIndex);}else{history.replaceState({agCore:marker,agIndex:historyIndex,scrollX:window.scrollX,scrollY:window.scrollY},'',activeUrl);}}
  const status=document.createElement('div');status.className='ag-core-status visually-hidden';status.setAttribute('role','status');status.setAttribute('aria-live','polite');document.body.append(status);
@@ -43,7 +43,10 @@
  const canSwitch=url=>!persistent||ws.canSwitch(key(url));
  function blocked(message,reason='blocked'){lastReason=reason;report(message);const n=document.createElement('div');n.className='alert alert-warning ag-core-error';n.setAttribute('role','alert');n.textContent=message;current.querySelector('.ag-core-error')?.remove();current.prepend(n);return false;}
  const signature=doc=>Array.from(doc.querySelectorAll('.asuras-glass-nav a[href],#sidebar-wrapper a[href]')).map(a=>a.getAttribute('href')).join('\n');
- const identity=account(),menuSignature=signature(document);
+ const identity=account(),menuSignature=signature(document),continuity=window.AuroraContinuity,loginScope=continuity?.scope();
+ const sameSession=doc=>!loginScope||doc.querySelector('meta[name="asuras-continuity-scope"]')?.content===loginScope;
+ let recovering=false,recoveryCancelled=false,logoutPending=false;
+ function cancelRecovery(){if(recovering){recoveryCancelled=true;remoteRequest?.abort();}}
  function syncMenu(doc){
    for(const selector of ['.asuras-glass-nav a[href]','#sidebar-wrapper a[href]']){
      const old=Array.from(document.querySelectorAll(selector)),fresh=Array.from(doc.querySelectorAll(selector));
@@ -95,7 +98,8 @@
    }
    return fresh;
  }
- async function openRemote(path,kind){
+ async function openRemote(path,kind,fromRecovery=false){
+   if(!fromRecovery)cancelRecovery();
    if(remoteRevoked)return {ok:false,message:'La sesión cambió. Recarga Asuras antes de continuar.'};
    if(!ws?.enabled||typeof ws.openOrigin!=='function')return {ok:false,message:'Aurora Workspace está desactivado.'};
    let url;try{url=new URL(path,origin);}catch(e){return {ok:false,message:'Ruta no válida.'};}
@@ -114,7 +118,7 @@
      if(!res.ok||res.url!==url.href||!res.headers.get('content-type')?.includes('text/html'))return {ok:false,message:'No se pudo consultar el apartado. La vista actual se conserva.'};
      const html=await res.text();if(req.signal.aborted||epoch!==remoteEpoch)return {ok:false,message:'Solicitud cancelada.'};
      const doc=new DOMParser().parseFromString(html,'text/html');
-     if(doc.querySelector('meta[name="asuras-shell-account"]')?.content!==identity||signature(doc)!==menuSignature){revoke();return {ok:false,message:'Cambió la identidad o el menú de permisos. Recarga Asuras antes de continuar.'};}
+     if(doc.querySelector('meta[name="asuras-shell-account"]')?.content!==identity||!sameSession(doc)||signature(doc)!==menuSignature){revoke();return {ok:false,message:'Cambió la identidad o el menú de permisos. Recarga Asuras antes de continuar.'};}
      const main=safeMain(doc,id);if(!main||!allowed()||!ws.canSwitch(ownerKey))return {ok:false,message:'El apartado no es compatible en este momento.'};
      // A user may have navigated to the origin while this GET was pending.
      const result=ws.sectionState(ownerKey,kind)?ws.openOrigin(ownerKey,kind):ws.openOrigin(ownerKey,kind,imported(main,url));
@@ -135,6 +139,7 @@
    if(document.getElementById('azoe-panel')?.hidden!==false)heading.focus({preventScroll:true});
  }
  async function navigate(url,{pop=false,restore=null,force=false}={}){
+   cancelRecovery();
    const id=identify(url);if(!id){full(url,pop);return false;}
    if(!allowed()||!canSwitch(url)){if(pop)restoreHistory(restore);return blocked('Cierra el diálogo o las ventanas del otro periodo antes de continuar. Los borradores se conservan.');}
    if(!force&&!pop&&url.href===activeUrl){stop();return true;}
@@ -148,7 +153,7 @@
      const html=await response.text();if(seq!==sequence)return false;
      const doc=new DOMParser().parseFromString(html,'text/html');
      const next=safeMain(doc,id);
-     if(doc.querySelector('meta[name="asuras-shell-account"]')?.content!==identity){revoke();full(url,pop,'account-changed');return false;}
+     if(doc.querySelector('meta[name="asuras-shell-account"]')?.content!==identity||!sameSession(doc)){revoke();full(url,pop,'account-changed');return false;}
      if(signature(doc)!==menuSignature){revoke();full(url,pop,'menu-permissions-changed');return false;}
      if(!next||!allowed()||!canSwitch(url)||persistent&&!ws.canRebind(next,key(url))){if(ws?.hasWork?.()){if(pop)restoreHistory(restore);return blocked('El apartado no es compatible con las ventanas actuales. Cierra las ventanas o conserva tus borradores en su origen.','incompatible-view');}full(url,pop,'incompatible-view');return false;}
      const fresh=imported(next,url);
@@ -191,6 +196,30 @@
  window.addEventListener('scroll',()=>{if(!scheduled)scheduled=setTimeout(()=>{scheduled=0;saveScroll();},Math.max(0,750-(Date.now()-lastScrollSave)));},{passive:true});
  window.addEventListener('popstate',e=>{if(rollbackHref===location.href){rollbackHref=null;return;}rollbackHref=null;const url=new URL(location.href);if(e.state?.agCore!==marker||!identify(url)){full(url,true);return;}navigate(url,{pop:true,restore:e.state});});
  document.addEventListener('aurora:data-changed',e=>{if(e.detail?.source==='azoe'&&allowed()&&!loading)navigate(new URL(activeUrl),{force:true});});
- window.addEventListener('pagehide',()=>{remoteEpoch++;remoteRequest?.abort();clearTimeout(scheduled);scheduled=0;stop();});
- window.AuroraCore=Object.freeze({...api,enabled:true,openRemote,canPartial:url=>!!identify(url),refresh:()=>navigate(new URL(activeUrl),{force:true}),diagnostics:()=>({...counters,loading,view:current.dataset.agView,lastReason,remoteOpened:remoteCount})});
+ async function recover(){
+   if(!continuity||!loginScope||!ws?.enabled||!ws.recoverGeometry||!ws.snapshot)return;
+   const saved=continuity.readWindows();if(!saved.length)return;
+   const limits=ws.limits(),plan=continuity.recoveryPlan(saved,limits.openMax,limits.dockMax);
+   recovering=true;let restored=0;
+   try{
+     for(const x of plan){
+       if(recoveryCancelled||remoteRevoked)break;
+       let url;try{url=new URL(x.origin,origin);}catch(e){continue;}
+       if(url.origin!==origin||key(url)!==x.origin||!['marcaciones','restauracion-detalle'].includes(identify(url)))continue;
+       const result=await openRemote(x.origin,x.kind,true);
+       if(recoveryCancelled||remoteRevoked)break;
+       if(result.ok&&ws.recoverGeometry(result.id,x))restored++;
+     }
+     if(!recoveryCancelled&&!remoteRevoked)report(restored+' de '+saved.length+' ventanas recuperadas. Las demás no estaban disponibles o superaban los límites.');
+   }finally{recovering=false;}
+ }
+ if(continuity&&loginScope){
+   document.addEventListener('pointerdown',cancelRecovery,{capture:true});
+   document.addEventListener('keydown',cancelRecovery,{capture:true});
+   document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(a){try{const u=new URL(a.href,origin);if(u.origin===origin&&u.pathname===base+'/logout')logoutPending=true;}catch(err){}}},{capture:true});
+   document.addEventListener('submit',e=>{try{const u=new URL(e.target.action,origin);if(u.origin===origin&&u.pathname===base+'/logout')logoutPending=true;}catch(err){}},{capture:true});
+ }
+ window.addEventListener('pagehide',()=>{if(logoutPending)continuity?.clear();else if(!recovering&&!remoteRevoked&&ws?.enabled&&ws.snapshot)continuity?.saveWindows(ws.snapshot());remoteEpoch++;remoteRequest?.abort();clearTimeout(scheduled);scheduled=0;stop();});
+ window.AuroraCore=Object.freeze({...api,enabled:true,openRemote,canPartial:url=>!!identify(url),refresh:()=>navigate(new URL(activeUrl),{force:true}),diagnostics:()=>({...counters,loading,view:current.dataset.agView,lastReason,remoteOpened:remoteCount,recovering})});
+ if(continuity&&loginScope){if(ws?.enabled)void recover();else continuity.saveWindows([]);}
 })();

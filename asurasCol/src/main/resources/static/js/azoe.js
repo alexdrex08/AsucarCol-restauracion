@@ -30,7 +30,7 @@
  }
  function mostrarError(titulo,mensaje){mostrar({titulo,mensaje,tipo:'error',datos:[],opciones:[],sugerencias:[],enlaces:[],pedirFecha:false},false);}
  function recordarRespuesta(r){const m=String(r.titulo||'').match(/^Restauración ([0-9]{10,13})$/);if(m&&r.datos?.some(d=>d.etiqueta==='SPV'&&String(d.valor)===m[1]))window.AzoeRemote?.rememberRecord(m[1]);}
- function vista(v,conservar=false){log.classList.add('ag-chat-replay');window.AzoeWorkspace?.reset();window.AzoeNavigation?.reset();if(conservar)window.AzoeRemote?.clearPending();else window.AzoeRemote?.reset();tratoPrompt=false;fechaPendiente=false;date.value='';mostrarFecha(false);log.replaceChildren();mostrar(v.bienvenida,!v.historial.length,false);v.historial.forEach((t,i)=>{log.append(element('div','azoe-question-bubble',t.pregunta));mostrar(t.respuesta,i===v.historial.length-1,false);});scroll();requestAnimationFrame(()=>log.classList.remove('ag-chat-replay'));}
+ function vista(v,conservar=false,recuperar=false){log.classList.add('ag-chat-replay');window.AzoeWorkspace?.reset();window.AzoeNavigation?.reset();if(conservar)window.AzoeRemote?.clearPending();else window.AzoeRemote?.reset(recuperar);tratoPrompt=false;fechaPendiente=false;date.value='';mostrarFecha(false);log.replaceChildren();mostrar(v.bienvenida,!v.historial.length,false);v.historial.forEach((t,i)=>{log.append(element('div','azoe-question-bubble',t.pregunta));mostrar(t.respuesta,i===v.historial.length-1,false);});scroll();requestAnimationFrame(()=>log.classList.remove('ag-chat-replay'));}
  async function request(url,options={}){
   const resp=await fetch(url,{credentials:'same-origin',cache:'no-store',...options,headers:{Accept:'application/json',...(options.headers||{})}});
   if(!resp.ok||!resp.headers.get('content-type')?.includes('application/json'))throw Error();
@@ -38,7 +38,7 @@
  }
  async function iniciar(){
   if(loaded)return;lock(true);status.textContent='Abriendo conversación…';
-  try{const s=await request(root.dataset.endpoint);csrf=s.csrf;header=s.csrfHeader;trato=s.trato||null;vista(s.conversacion,initialized);initialized=true;loaded=true;status.textContent='';}
+  try{const s=await request(root.dataset.endpoint);csrf=s.csrf;header=s.csrfHeader;trato=s.trato||null;vista(s.conversacion,initialized,true);initialized=true;loaded=true;status.textContent='';}
   catch(e){status.textContent='';mostrarError('Azoe · conexión','No se pudo iniciar Azoe. Comprueba tu sesión y vuelve a abrir el asistente.');}
   finally{lock(false);}
  }

@@ -112,6 +112,8 @@
      mountEffects(x.node);return {ok:true,id:x.id,title:x.title};
    }catch(e){prune();return {ok:false,message:'No se pudo preparar la ventana. Abre el módulo e inténtalo nuevamente.'};}
  }
+ function snapshot(){return [...registry.values()].filter(x=>x.state!=='static').map(x=>({origin:x.owner.key,kind:x.kind,state:x.state,rect:x.maximized?(x.savedRect||x.desktopRect||x.rect):(x.desktopRect||x.rect),maximized:!!x.maximized,order:x.order}));}
+ function recoverGeometry(id,entry){const x=registry.get(id);if(!x||x.state!=='open')return false;const b=view(),r=window.AuroraContinuity?.rect(entry.rect);if(r){if(b.w<620)x.desktopRect={...r};else x.rect=fit(r,b);x.savedRect={...r};}x.maximized=entry.maximized===true&&b.w>=620;layout();if(entry.state==='minimized'){if(!minimize(id,false,true))return false;updateDock();}emit('Ventana recuperada.');return true;}
  function invalidate(){for(const x of [...registry.values()]){x.motion?.cancel();if(x.win){genie?.cancel(x.win);window.AuroraScrollEdges?.destroy(x.frame);disposeEffects(x.node);x.win.remove();}untrack(x);}registry.clear();owners.clear();tracked.clear();currentOwner=null;updateDock();}
 
  function emit(message){if(notice)notice.textContent=message;document.dispatchEvent(new CustomEvent('aurora:workspace-change'));}
@@ -212,6 +214,6 @@
    window.AuroraConfirm?.registerDirty(dirty);document.addEventListener('aurora:data-changed',markStale);
    window.addEventListener('beforeunload',e=>{if(hasWork()&&!window.AuroraConfirm?.leaving()){e.preventDefault();e.returnValue='';}setTimeout(()=>{submittedForm=null;},0);});
  }
- window.AuroraWorkspace=Object.freeze({enabled,state,open,minimize,close:closeWindow,maximize,center,move,resizeBy,all,fit,limits:stats,planOpen,capacity,canMinimize,lastIssue:()=>issue,diagnostics,mountView,suspend,canSwitch,canRebind,hasWork,hasOrigin,originFor,sectionState,openOrigin,markStale,invalidate,keyOf,windowId});
+ window.AuroraWorkspace=Object.freeze({enabled,state,open,minimize,close:closeWindow,maximize,center,move,resizeBy,all,fit,limits:stats,planOpen,capacity,canMinimize,lastIssue:()=>issue,diagnostics,mountView,suspend,canSwitch,canRebind,hasWork,hasOrigin,originFor,sectionState,openOrigin,markStale,invalidate,keyOf,windowId,snapshot,recoverGeometry});
  init();
 })();

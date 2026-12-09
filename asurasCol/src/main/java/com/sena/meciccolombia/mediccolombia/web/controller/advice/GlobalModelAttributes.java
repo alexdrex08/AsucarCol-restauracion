@@ -30,6 +30,22 @@ public class GlobalModelAttributes {
             && "ADMIN".equals(user.getRol());
     }
 
+    // Non-secret namespace, distinct from the HTTP session ID.
+    @ModelAttribute("auroraContinuityScope")
+    public String auroraContinuityScope(HttpSession session){
+        var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if(auth==null||!(auth.getPrincipal() instanceof com.sena.meciccolombia.mediccolombia.security.MyUserDetails u))return null;
+        synchronized(session){
+            String key="aurora.continuity.scope";
+            String owner=u.getId()+":"+u.getRol();
+            if(!owner.equals(session.getAttribute(key+".owner"))||!(session.getAttribute(key) instanceof String)){
+                session.setAttribute(key,java.util.UUID.randomUUID().toString());
+                session.setAttribute(key+".owner",owner);
+            }
+            return (String)session.getAttribute(key);
+        }
+    }
+
     @ModelAttribute("temaAurora")
     public String temaAurora(){
         var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();

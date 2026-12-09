@@ -43,9 +43,9 @@ function parse(question){
  if(parts.length>1&&parts.some(x=>target(x)))return {action,items:[],ambiguous:true};
  return null;
 }
-function reset(){pending=null;lastRecord=null;lastWindow=null;}
+function reset(recover=false){pending=null;lastRecord=null;lastWindow=null;if(recover){const s=window.AuroraContinuity?.spv();if(s)lastRecord={spv:s};}else window.AuroraContinuity?.setSpv(null);}
 function clearPending(){pending=null;}
-function rememberRecord(spv){if(typeof spv==='string'&&/^[0-9]{10,13}$/.test(spv))lastRecord={spv};}
+function rememberRecord(spv){if(typeof spv==='string'&&/^[0-9]{10,13}$/.test(spv)){lastRecord={spv};window.AuroraContinuity?.setSpv(spv);}}
 const validCode=s=>new RegExp('^'+codePattern+'$').test(s);
 async function lookup(code,base){
  const res=await fetch(base+'/azoe/workspace/spv?codigo='+encodeURIComponent(code),{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
@@ -70,7 +70,7 @@ async function advance(plan,base){
    if(result.rows.length>1)return selectRecord(plan,item,result.rows);item.record=result.rows[0];anchor=item.record;
  }
  // Only confirmed records replace the anchor; capacity errors do not invalidate a resolved SPV.
- lastRecord=anchor;
+ lastRecord=anchor;if(anchor?.spv)window.AuroraContinuity?.setSpv(anchor.spv);
  const datos=[];let succeeded=0;
  for(const item of plan.items){
    let result;
