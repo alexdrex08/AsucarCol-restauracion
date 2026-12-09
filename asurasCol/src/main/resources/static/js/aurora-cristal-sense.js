@@ -20,7 +20,7 @@
    return 1;
  }
  const palettes={
-   light:{surface:'#f8fafc',text:'#26394a',muted:'#34495b',roles:{primary:['#376b89','#ffffff','#2d5872'],success:['#28664f','#ffffff','#215440'],danger:['#9c394b','#ffffff','#822c3d'],warning:['#f0d2a1','#473017','#e5bf85'],info:['#d1e6f1','#20445b','#bddbe9'],secondary:['#e4edf3','#26394a','#dce6ee']}},
+   light:{surface:'#f1f0ed',text:'#26394a',muted:'#34495b',roles:{primary:['#376b89','#ffffff','#2d5872'],success:['#28664f','#ffffff','#215440'],danger:['#9c394b','#ffffff','#822c3d'],warning:['#f0d2a1','#473017','#e5bf85'],info:['#d1e6f1','#20445b','#bddbe9'],secondary:['#e4edf3','#26394a','#dce6ee']}},
    dark:{surface:'#1a2839',text:'#e1e9f0',muted:'#becddd',roles:{primary:['#a8cee7','#172f42','#c0dff0'],success:['#9ed4bb','#173e30','#b8e2cd'],danger:['#eeb0bd','#541f2b','#f4c4ce'],warning:['#ead0a0','#473017','#f5deb6'],info:['#a8d4e2','#183846','#c2e4ee'],secondary:['#34475c','#e7eff6','#3d5369']}}
  };
  const rgba=(h,a)=>'rgba('+rgb(h).join(',')+','+a+')';
@@ -28,14 +28,16 @@
    const value=normalize(n),t=value/100,p=palettes[dark?'dark':'light'];
    const interpolate=(a,b)=>'#'+rgb(a).map((v,i)=>Math.round(v+(rgb(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
    const text=interpolate(p.text,dark?'#f0f5fa':'#172b3c'),muted=interpolate(p.muted,dark?'#e0eaf4':'#253c4f');
-   const surface=interpolate(p.surface,dark?'#121e2f':'#ffffff');
+   const surface=interpolate(p.surface,dark?'#121e2f':'#e5e8e9');
    // Calibración aprobada: 91% → 44% de opacidad solicitada, en ambos temas.
    const desired = dark
        ? 0.91 - 0.47 * t
        : 0.91 - 0.47 * t;
    const heading=dark?'#f4f7fa':'#132c44';
    const a=Math.max(...[text,muted,heading].map(fg=>safeAlpha(rgb(surface),rgb(fg),desired,dark?.045:0)));
-   const chrome=a; // Una sola curva para tarjetas, navegación y ventanas.
+   const chrome=a; // Misma curva de opacidad solicitada para todos los niveles.
+   const dockTint=interpolate('#eaece9','#dfe5e7');
+   const dockAlpha=dark?a:Math.max(...[text,muted,heading].map(fg=>safeAlpha(rgb(dockTint),rgb(fg),desired)));
    const roles={};for(const [k,[bg,fg,hover]] of Object.entries(p.roles)){
      // Preserve each semantic hue while adapting its tint to allow more translucency.
      // White foregrounds need a deeper tint; dark foregrounds need a lighter tint.
@@ -44,13 +46,15 @@
      const normal=tune(bg),active=tune(hover);
      roles[k]={bg:rgba(normal,safeAlpha(rgb(normal),rgb(fg),desired,dark?.045:0)),hover:rgba(active,safeAlpha(rgb(active),rgb(fg),desired,dark?.045:0)),fg};
    }
-   return {value,desired,alpha:a,blur:Math.round(30-29*t),chromeBlur:Math.round(34-32*t),buttonBlur:Math.round(16-15*t),saturation:Math.round(110+25*t),refraction:Math.round(2+10*t),surface:rgba(surface,a),chrome:rgba(surface,chrome),solid:surface,text,muted,roles};
+   return {value,desired,alpha:a,blur:Math.round(dark?30-29*t:30-18*t),chromeBlur:Math.round(dark?34-32*t:34-18*t),buttonBlur:Math.round(dark?16-15*t:16-10*t),saturation:Math.round(dark?110+25*t:105+15*t),refraction:Math.round(2+10*t),surface:rgba(surface,a),chrome:rgba(surface,chrome),solid:surface,text,muted,roles,...(dark?{}:{dock:rgba(dockTint,dockAlpha),dockSolid:dockTint,dockAlpha,dockBlur:Math.round(36-16*t),dockControl:rgba('#c3ced2',.12+.10*(1-t))})};
  }
  let level=normalize(window.AG_CRISTAL_SENSE);
  function apply(n,notify=true){
-   level=normalize(n);const m=material(level,root.dataset.theme==='dark');
-   const vars={'level':level,'percent':level+'%','surface':m.surface,'chrome':m.chrome,'solid':m.solid,'muted':m.muted,'text':m.text,'blur':m.blur+'px','chrome-blur':m.chromeBlur+'px','button-blur':m.buttonBlur+'px','refraction':m.refraction,'saturation':m.saturation+'%','gloss':(.04+.12*level/100).toFixed(3)};
+   level=normalize(n);const dark=root.dataset.theme==='dark',m=material(level,dark);
+   const vars={'level':level,'percent':level+'%','surface':m.surface,'chrome':m.chrome,'solid':m.solid,'muted':m.muted,'text':m.text,'blur':m.blur+'px','chrome-blur':m.chromeBlur+'px','button-blur':m.buttonBlur+'px','refraction':m.refraction,'saturation':m.saturation+'%','gloss':(dark?.04+.12*level/100:.025+.035*level/100).toFixed(3)};
    for(const [k,v] of Object.entries(vars))root.style.setProperty('--ag-sense-'+k,v);
+   const clarity={'dock':m.dock,'dock-solid':m.dockSolid,'dock-blur':m.dockBlur?m.dockBlur+'px':null,'dock-control':m.dockControl};
+   for(const [k,v] of Object.entries(clarity)){if(dark)root.style.removeProperty('--ag-clarity-'+k);else root.style.setProperty('--ag-clarity-'+k,v);}
    for(const [k,v] of Object.entries(m.roles)){root.style.setProperty('--ag-sense-'+k,v.bg);root.style.setProperty('--ag-sense-'+k+'-hover',v.hover);}
    root.dataset.agSense=String(level);
    if(notify)document.dispatchEvent(new CustomEvent('aurora:sense-change',{detail:{level}}));

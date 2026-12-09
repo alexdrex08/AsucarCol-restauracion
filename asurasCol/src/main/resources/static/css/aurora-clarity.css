@@ -1,0 +1,94 @@
+/* Aurora Clarity — light material only. Theme init removes data-theme for light.
+   Depth comes from restrained rims and exterior shadows, never foreground opacity.
+   Loaded after view-specific styles; do not change workspace geometry or z-index. */
+html:not([data-theme="dark"])[data-ag-sense]{
+ --mc-surface:#f1f0ed;
+ --mc-surface-alt:#e8ebed;
+ --mc-surface-hover:#dfe6e8;
+ --mc-surface-stripe:#eceeed;
+ --glass-edge:rgba(69,91,105,.23);
+ --ag-optic-top:rgba(255,255,255,.43);
+ --ag-optic-side:rgba(91,117,132,.17);
+ --ag-optic-bottom:rgba(73,94,108,.16);
+ --ag-optic-sheen:rgba(255,255,255,.095);
+ --ag-optic-shade:rgba(32,49,65,.17);
+ --ag-lens-rim:rgba(77,100,115,.28);
+ --ag-lens-glint:rgba(255,255,255,.085);
+ --ag-clarity-card-shadow:0 3px 8px rgba(32,49,65,.055),0 12px 28px rgba(32,49,65,.105),inset 0 1px 0 var(--ag-optic-top);
+ --ag-clarity-float-shadow:0 6px 14px rgba(32,49,65,.13),0 20px 48px rgba(32,49,65,.20),inset 0 1px 0 var(--ag-optic-top);
+ --ag-clarity-dock-shadow:0 3px 8px rgba(32,49,65,.19),0 12px 32px rgba(32,49,65,.24),inset 0 1px 0 var(--ag-optic-top);
+ --glass-shadow:var(--ag-clarity-card-shadow);
+}
+html:not([data-theme="dark"])[data-ag-sense] body :is(main .card:not(.card .card,.glass-disclosure .card,.ag-window-content .card),.glass-disclosure,.ag-sense-sample,.table-wrapper:not(.card .table-wrapper,.ag-window-content .table-wrapper)){
+ box-shadow:var(--ag-clarity-card-shadow)!important;
+ border-color:var(--glass-edge)!important;
+}
+html:not([data-theme="dark"])[data-ag-sense] body :is(.asuras-glass-nav.navbar,.azoe-panel,.azoe-launch,.modal-content,.ag-confirm,.ag-workspace-window,.asuras-glass-nav .dropdown-menu){
+ box-shadow:var(--ag-clarity-float-shadow)!important;
+ border-color:var(--glass-edge)!important;
+}
+/* Keep the immersive sidebar and nested cards independent; the window is the backdrop root. */
+html:not([data-theme="dark"])[data-ag-sense] body .ag-workspace-window .ag-window-content .card{
+ background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border:0!important;
+}
+html:not([data-theme="dark"])[data-ag-sense] body .ag-workspace-dock{
+ background-color:var(--ag-clarity-dock-solid,#eaece9);
+ background-image:none;
+ border-color:rgba(52,76,92,.38);
+ box-shadow:var(--ag-clarity-dock-shadow);
+}
+html:not([data-theme="dark"])[data-ag-sense] body .ag-workspace-dock .ag-window-button:not(:hover,:active){
+ background:var(--ag-clarity-dock-control,rgba(195,206,210,.22))!important;
+ color:var(--mc-text-heading)!important;
+ border:1px solid rgba(52,76,92,.30);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.34);
+}
+html:not([data-theme="dark"])[data-ag-sense] body .ag-workspace-dock .ag-window-button:is(:hover,:active){
+ background:var(--mc-surface-hover)!important;
+ border-color:rgba(52,76,92,.50);
+}
+html:not([data-theme="dark"])[data-ag-sense] body .ag-workspace-dock .ag-dock-glyph{
+ background:transparent;border-color:transparent;
+}
+html:not([data-theme="dark"])[data-ag-sense] body .ag-workspace-dock :focus-visible{
+ outline:2px solid var(--glass-focus)!important;outline-offset:-2px;
+}
+html:not([data-theme="dark"])[data-ag-sense] body :is(.azoe-reply,.azoe-question-bubble){
+ border-color:rgba(52,76,92,.24);
+}
+html:not([data-theme="dark"])[data-ag-sense] body .azoe-reply{
+ background-color:rgba(213,222,225,.28);
+}
+html:not([data-theme="dark"])[data-ag-sense] body .azoe-question-bubble{
+ background-color:rgba(172,194,205,.25);
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ html:not([data-theme="dark"])[data-ag-sense] body .ag-workspace-dock{
+  background-color:var(--ag-clarity-dock,var(--ag-sense-chrome));
+  backdrop-filter:blur(var(--ag-clarity-dock-blur,24px)) saturate(var(--ag-sense-saturation,115%));
+  -webkit-backdrop-filter:blur(var(--ag-clarity-dock-blur,24px)) saturate(var(--ag-sense-saturation,115%));
+ }
+ /* One blur per layer: the dock buttons inherit the already blurred environment. */
+ html:not([data-theme="dark"])[data-ag-sense] body .ag-workspace-dock .ag-window-button{
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+}
+html:not([data-theme="dark"])[data-ag-sense] body .ag-workspace-dock.ag-sense-lit{
+ background-image:radial-gradient(ellipse at var(--ag-light-x,25%) var(--ag-light-y,12%),rgba(255,255,255,.08),transparent 60%);
+}
+/* Preferences override the decorative treatment; focus, native contrast and text stay visible. */
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+ html:not([data-theme="dark"])[data-ag-sense] body :is(.ag-workspace-dock,.ag-workspace-window,.ag-workspace-dock .ag-window-button,.azoe-reply,.azoe-question-bubble){
+  background:var(--mc-surface)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-color:var(--mc-border)!important;
+ }
+ html:not([data-theme="dark"])[data-ag-sense] body .ag-workspace-dock.ag-sense-lit{background-image:none!important;}
+}
+@media(prefers-contrast:more){
+ html:not([data-theme="dark"])[data-ag-sense]{--glass-edge:#596b79;}
+}
+@media(forced-colors:active){
+ html:not([data-theme="dark"])[data-ag-sense] body :is(.ag-workspace-dock,.ag-workspace-window,.ag-workspace-dock .ag-window-button,.azoe-reply,.azoe-question-bubble){
+  background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important;box-shadow:none!important;
+ }
+ html:not([data-theme="dark"])[data-ag-sense] body .ag-workspace-dock .ag-window-button:focus-visible{outline-color:Highlight!important;}
+}
