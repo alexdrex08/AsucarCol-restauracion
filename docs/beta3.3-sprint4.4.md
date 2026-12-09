@@ -5,4 +5,4 @@ Base Sprint 4.3 d37fe33 (38/38 validaciones manuales informadas, con observacion
 - En comandos compuestos, una referencia sin código usa el último SPV confirmado que la precede; si no hay ancla solicita código. No se infieren referencias hacia adelante.
 - Errores de red/sesión en tarjetas dentro del log; estado transitorio fuera del compositor. No se reintentan automáticamente escrituras de resultado incierto.
 - Sin cambios de backend, dependencias, datos ni permisos. Persistencia durante navegación compatible; recuperación integral tras recarga y formularios complejos siguen pendientes.
-- Pruebas añadidas a tests/azoe-remote.test.cjs y tests/aurora-workspace.test.cjs; ejecución Node, Maven y navegador pendientes de verificación local. No declarar aprobado hasta validar.
+- Pruebas del código publicado ejecutadas en un entorno JavaScript V8 con adaptadores de assert/fs/vm: Azoe remoto 53/53, Workspace 84/84, Azoe UI 9/9 (DOM y red simulados). Node CLI, Maven y navegador real pendientes de verificación local. No declarar aprobado hasta validar.
