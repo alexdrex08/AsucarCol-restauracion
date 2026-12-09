@@ -7,3 +7,5 @@ Base aprobada 5cb2953. Rama aislada beta-3.3/sprint-4.5. No fusionada.
 - Pruebas nuevas: tests/azoe-trato.test.cjs y tests/aurora-continuity.test.cjs, además de AzoeTratoTest.java. Ejecución de parsers y almacenamiento simulado en V8; Maven y navegador real pendientes. No declarar aprobado antes de validación manual.
 
 - Pruebas adicionales de diálogo de trato (DOM/HTTP simulados) y controlador Java (preferencias y sesiones simuladas; pendiente Maven). Al cambiar trato durante una selección/operación activa se pide terminarla primero. Protección contra sobrescritura de snapshot por bfcache y limpieza explícita de conversación al autenticar.
+
+- Recuperación Core: 9 comprobaciones simuladas (descriptores, GET permitidos, orden Dock/ventanas, geometría, sesión cambiada, permisos y límites móviles). La prueba usa Node URL/AbortController; en el entorno de validación V8 se ejecutó con adaptadores simples. El navegador real sigue pendiente.
