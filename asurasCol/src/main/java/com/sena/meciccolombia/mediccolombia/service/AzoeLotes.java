@@ -262,7 +262,7 @@ final class AzoeLotes {
         if("confirmar".equals(p.paso)){
             if(!n.equals("confirmar "+p.token))return preguntaConfirmacion(p);
             var filas=p.registros.stream().map(e->new AzoeEscrituras.FilaLote(e,p.guias.get(e.spv()),observacion(p,e.spv()),p.guiasNuevas.get(e.spv()))).toList();Long dest=p.estado;String nombre=p.destino;f.limpiar();
-            try{write.guardarLote(filas,dest,nombre,uid);return respuesta("Lote actualizado",filas.size()+" restauraciones pasaron a "+nombre+". Historial registrado por cada SPV.",List.of(),List.of(),List.of(),List.of());}
+            try{write.guardarLote(filas,dest,nombre,uid);return respuesta("Lote actualizado",filas.size()+" restauraciones pasaron a "+nombre+". Historial registrado por cada SPV.",List.of(),List.of(),List.of(),List.of()).conCambio("restauraciones",filas.stream().map(x->x.estado().id()).toList());}
             catch(RuntimeException e){return fin(f,"No se guardó el lote. Algún registro, guía, permiso o regla cambió; revisa y vuelve a iniciar.");}
         }
         if("spv-confirm".equals(p.paso)){

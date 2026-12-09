@@ -19,7 +19,9 @@ public class AzoeController {
     public record Trato(boolean elegido,boolean diferido,String nombre){}
     public record ElegirTrato(String modo,String alias){}
     private static final String KEY=AzoeController.class.getName()+".conversation";
-    public record Pregunta(String pregunta,String periodo,String fecha){}
+    public record Pregunta(String pregunta,String periodo,String fecha,String spvActivo,boolean contextoBloqueado){
+        public Pregunta(String pregunta,String periodo,String fecha){this(pregunta,periodo,fecha,null,false);}
+    }
     public record Sesion(AzoeService.Vista conversacion,String csrf,String csrfHeader,Trato trato){}
     private com.sena.meciccolombia.mediccolombia.security.MyUserDetails usuario(Authentication auth){
         if(auth==null||!(auth.getPrincipal() instanceof com.sena.meciccolombia.mediccolombia.security.MyUserDetails u))throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
@@ -48,7 +50,7 @@ public class AzoeController {
             YearMonth mes=q.periodo()==null||q.periodo().isBlank()?MarcacionCalculos.periodo(hoy):YearMonth.parse(q.periodo());
             if(mes.getYear()<2000||mes.getYear()>2100)throw new IllegalArgumentException();
             LocalDate fecha=q.fecha()==null||q.fecha().isBlank()?null:LocalDate.parse(q.fecha());
-            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(servicio.consultar(conversacion(session,auth),q.pregunta(),mes,fecha,hoy));
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(servicio.consultar(conversacion(session,auth),q.pregunta(),mes,fecha,hoy,q.spvActivo(),q.contextoBloqueado()));
         }catch(IllegalArgumentException|DateTimeException ex){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Revisa la pregunta o la fecha.");}
     }
     @PostMapping("/trato")

@@ -43,9 +43,9 @@ public class AzoeOperaciones {
                 try{
                     // Consume antes de escribir: un segundo envío no repite la operación.
                     String tipo=f.tipo;var v=f.venta;var e=f.estado;int a=f.a,b=f.b;Long id=f.idEstado;String nombre=f.objetivo,obs=f.comentario;f.limpiar();
-                    if("venta".equals(tipo)){escrituras.guardarVenta(v,a,b,usuario);return r("Marcaciones guardadas","Registro diario actualizado: "+a+" tipo A y "+b+" tipo B. Actualiza la vista para consultar las cifras.",List.of(),List.of(),List.of("¿Cuánto vendí hoy?"),List.of(new Enlace("Abrir Marcaciones","/marcaciones")));}
+                    if("venta".equals(tipo)){escrituras.guardarVenta(v,a,b,usuario);return r("Marcaciones guardadas","Registro diario actualizado: "+a+" tipo A y "+b+" tipo B. Actualiza la vista para consultar las cifras.",List.of(),List.of(),List.of("¿Cuánto vendí hoy?"),List.of(new Enlace("Abrir Marcaciones","/marcaciones"))).conCambio("marcaciones",List.of());}
                     escrituras.guardarEstado(e,id,nombre,obs,usuario);
-                    return r("Estado actualizado","El SPV "+e.spv()+" pasó de "+e.anterior()+" a "+nombre+". Se registró el cambio en el historial.",List.of(),List.of(),List.of(),List.of(new Enlace("Abrir restauración","/restauraciones/"+e.id())));
+                    return r("Estado actualizado","El SPV "+e.spv()+" pasó de "+e.anterior()+" a "+nombre+". Se registró el cambio en el historial.",List.of(),List.of(),List.of(),List.of(new Enlace("Abrir restauración","/restauraciones/"+e.id()))).conCambio("restauraciones",List.of(e.id()));
                 }catch(RuntimeException ex){f.limpiar();return aviso("No se pudo confirmar el cambio. Revisa el registro, los permisos y sus valores actuales antes de intentarlo nuevamente.");}
             }
             if("elegir".equals(f.paso)){

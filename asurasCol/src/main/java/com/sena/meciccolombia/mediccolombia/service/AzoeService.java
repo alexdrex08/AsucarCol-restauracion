@@ -30,7 +30,12 @@ public class AzoeService {
     public record Dato(String etiqueta,String valor){}
     public record Opcion(int numero,String etiqueta,String valor){}
     public record Enlace(String texto,String ruta){}
-    public record Respuesta(String titulo,String mensaje,List<Dato> datos,List<Opcion> opciones,List<String> sugerencias,List<Enlace> enlaces,boolean pedirFecha){}
+    public record CambioDatos(String modulo,List<Long> restauraciones){}
+    public record Respuesta(String titulo,String mensaje,List<Dato> datos,List<Opcion> opciones,List<String> sugerencias,List<Enlace> enlaces,boolean pedirFecha,CambioDatos cambio){
+        public Respuesta(String titulo,String mensaje,List<Dato> datos,List<Opcion> opciones,List<String> sugerencias,List<Enlace> enlaces,boolean pedirFecha){this(titulo,mensaje,datos,opciones,sugerencias,enlaces,pedirFecha,null);}
+        public Respuesta conCambio(String modulo,List<Long> ids){return new Respuesta(titulo,mensaje,datos,opciones,sugerencias,enlaces,pedirFecha,new CambioDatos(modulo,List.copyOf(ids)));}
+        public Respuesta conMensaje(String nuevo){return new Respuesta(titulo,nuevo,datos,opciones,sugerencias,enlaces,pedirFecha,cambio);}
+    }
     public record Turno(String pregunta,Respuesta respuesta){}
     public record Vista(String version,List<Turno> historial,Respuesta bienvenida){}
     private record Seleccion(String clase,Long id,String etiqueta,String spv){}
@@ -45,7 +50,7 @@ public class AzoeService {
         private LocalDate hoyConsulta;
         private String dominio="";
         private Tema tema=Tema.GENERAL;
-        private int varianteSocial;
+        private int varianteSocial, varianteTrato;
         public synchronized Tema tema(){return tema;}
         private void cancelarConsulta(){opciones=List.of();actual=null;pendiente=null;consultaFecha=null;preguntaRecuento=null;marcacion=null;fechaMarcacion=null;filtroRest=null;paginaRest=0;dominio="";listadoEspecial=null;paginaEspecial=0;numeroPendiente=null;flujo.limpiar();}
         private Long usuarioId;
@@ -62,8 +67,8 @@ public class AzoeService {
         private final AzoeOperaciones.Flujo flujo=new AzoeOperaciones.Flujo();
         public synchronized void identificar(Long id,String nombre){usuarioId=id;usuarioNombre=nombre;}
         private Respuesta saludo(){return bienvenida(nombreTrato());}
-        public synchronized Vista vista(){return new Vista("0.9",List.copyOf(historial),saludo());}
-        public synchronized void limpiar(){historial.clear();cancelarConsulta();tema=Tema.GENERAL;varianteSocial=0;}
+        public synchronized Vista vista(){return new Vista("0.10",List.copyOf(historial),saludo());}
+        public synchronized void limpiar(){historial.clear();cancelarConsulta();tema=Tema.GENERAL;varianteSocial=0;varianteTrato=0;}
         private void guardar(String pregunta,Respuesta r){
             historial.addLast(new Turno(pregunta,r));
             while(historial.size()>30)historial.removeFirst();
@@ -92,15 +97,46 @@ public class AzoeService {
     private static boolean restauracion(String n){return tiene(n,"restauraci\\w*|spv|estado|llego|llegada|entreg\\w*|devuel\\w*|devoluci\\w*|taller|tienda|garantia|validacion|historial|guia\\w*|abandono|finaliz\\w*");}
     @Transactional(readOnly=true)
     public Respuesta consultar(Conversacion c,String pregunta,YearMonth periodo,LocalDate fechaElegida,LocalDate hoy){
+        return consultar(c,pregunta,periodo,fechaElegida,hoy,null,false);
+    }
+    @Transactional(readOnly=true)
+    public Respuesta consultar(Conversacion c,String pregunta,YearMonth periodo,LocalDate fechaElegida,LocalDate hoy,String spvActivo,boolean contextoBloqueado){
         if(pregunta==null||pregunta.isBlank()||pregunta.length()>1200)throw new IllegalArgumentException("Escribe una consulta de hasta 1200 caracteres.");
         synchronized(c){
             c.hoyConsulta=hoy;
-            Respuesta r=operaciones==null?null:operaciones.procesar(c.flujo,pregunta.trim(),c.usuarioId,hoy,fechaElegida);
-            if(r==null)r=resolver(c,pregunta.trim(),periodo,fechaElegida,hoy);
+            String efectiva=pregunta.trim();
+            boolean libre=c.flujo.paso==null;
+            var cambio=libre?AzoeContexto.cambio(efectiva):null;
+            Respuesta r=null;
+            if(cambio!=null){
+                if(contextoBloqueado||!AzoeContexto.valido(spvActivo)||!c.opciones.isEmpty()||c.consultaFecha!=null||c.preguntaRecuento!=null)
+                    r=texto("Operación no ejecutada","Indica el SPV exacto antes de preparar el cambio. No utilizaré un registro anterior sin confirmar.",List.of("Consultar restauración por SPV"));
+                else efectiva=AzoeContexto.expandir(cambio,spvActivo);
+            }else if(libre&&c.opciones.isEmpty()&&c.consultaFecha==null&&c.preguntaRecuento==null&&AzoeContexto.lectura(efectiva)){
+                if(contextoBloqueado)r=texto("Identifica el registro","La última búsqueda no quedó resuelta. Indica el SPV que deseas consultar.",List.of("Consultar restauración por SPV"));
+                else if(AzoeContexto.valido(spvActivo))efectiva=efectiva+" SPV "+spvActivo;
+            }
+            if(r==null)r=operaciones==null?null:operaciones.procesar(c.flujo,efectiva,c.usuarioId,hoy,fechaElegida);
+            if(r==null)r=resolver(c,efectiva,periodo,fechaElegida,hoy);
             else {c.opciones=List.of();c.actual=null;c.pendiente=null;c.consultaFecha=null;c.filtroRest=null;c.preguntaRecuento=null;c.listadoEspecial=null;c.numeroPendiente=null;c.dominio="";c.tema="venta".equals(c.flujo.tipo)||r.titulo().contains("Marcaciones")?Tema.MARCACIONES:"restauracion".equals(c.flujo.tipo)||r.titulo().contains("Estado")?Tema.RESTAURACIONES:c.tema;}
 
+            r=personalizar(c,r,pregunta);
             c.guardar(pregunta.trim().replaceAll("(?i)^confirmar [a-f0-9]{32}$","Confirmar operación").replaceAll("(?<![0-9])([0-9]{5,50})(?![0-9])","[identificador]"),r);return r;
         }
+    }
+    private Respuesta personalizar(Conversacion c,Respuesta r,String pregunta){
+        String nombre=c.nombreTrato();
+        if(nombre==null||nombre.isBlank())return r;
+        Social social=AzoePersonalidad.detectar(pregunta);
+        if(social==Social.SALUDO||social==Social.IDENTIDAD||social==Social.IA)return r;
+        boolean conversacional=social==Social.AGRADECIMIENTO||social==Social.DESPEDIDA||social==Social.AFIRMACION||social==Social.CANCELACION;
+        boolean hito=r.cambio()!=null||r.titulo().equals("Operación · confirmar");
+        boolean consulta=r.titulo().startsWith("Restauración ")||c.tema==Tema.MARCACIONES||c.tema==Tema.VENTAS;
+        if(!conversacional&&!hito&&!consulta)return r;
+        if(r.titulo().equals("Operación no ejecutada")||r.titulo().equals("SPV no encontrado")||r.titulo().equals("No pude identificar la consulta")||r.pedirFecha()||(!hito&&!r.opciones().isEmpty()))return r;
+        if(!conversacional&&!hito&&Math.floorMod(c.varianteTrato++,3)!=0)return r;
+        if(conversacional||hito)c.varianteTrato++;
+        return r.conMensaje(nombre+", te cuento: "+r.mensaje());
     }
     private Respuesta resolver(Conversacion c,String pregunta,YearMonth periodo,LocalDate elegida,LocalDate hoy){
         String n=normalizar(pregunta);
