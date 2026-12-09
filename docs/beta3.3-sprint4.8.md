@@ -7,3 +7,5 @@ Base aprobada ec0fd52 (60/60). Rama independiente, sin fusionar.
 - Maven, navegador y expiración real pendientes; validar antes de aprobar.
 
 - Pruebas ejecutadas en V8 con adaptadores Node y DOM/HTTP/almacenamiento simulados: Continuity 20, Session Recovery 31, Core 21, total 72. Incluyen TTL, cierre voluntario, cambio de cuenta/rol, confirmación antes de GET y recuperación parcial. Maven no instalado y clon local impedido por DNS. Validación real de Spring Security y navegador pendiente.
+
+- Azoe UI: 14 regresiones existentes y 27 comprobaciones de trato/recuperación (7 nuevas), con DOM y HTTP simulados; total de esta entrega 113 comprobaciones. El control de recuperación no se envía como consulta de negocio ni interrumpe operaciones pendientes.

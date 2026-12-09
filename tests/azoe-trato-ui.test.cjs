@@ -7,12 +7,13 @@ class E{
  append(...x){this.children.push(...x);}replaceChildren(...x){this.children=x;}setAttribute(){}addEventListener(n,f){this.events[n]=f;}querySelectorAll(){return [];}focus(){}getBoundingClientRect(){return {};}
 }
 const make=(titulo,mensaje,opciones=[])=>({titulo,mensaje,datos:[],opciones,sugerencias:[],enlaces:[],pedirFecha:false});
-function setup(initial={elegido:false,diferido:false,nombre:'Administrador General'}){
+function setup(initial={elegido:false,diferido:false,nombre:'Administrador General'},recovery=null){
  const ids=['azoe-root','azoe-panel','azoe-launch','azoe-log','azoe-form','azoe-question','azoe-date','azoe-date-row','azoe-status','azoe-suggestions','azoe-clear','azoe-close','azoe-date-toggle','submit'];
  const nodes=Object.fromEntries(ids.map(x=>[x,new E()])),get=id=>nodes[id];
  get('azoe-panel').hidden=true;get('azoe-root').dataset={endpoint:'/azoe',base:'/'};get('azoe-form').querySelector=()=>get('submit');
  const document={getElementById:get,createElement:()=>new E(),addEventListener(){},body:new E()};
- const window={AzoeRemote:{async handle(){return null},reset(){},clearPending(){},rememberRecord(){}}};
+ let decision=null;
+ const window={AuroraCore:{recoveryOffer:()=>recovery,async decideRecovery(restore){decision=restore;recovery=null;return {ok:true,discarded:!restore,message:restore?'2 de 2 ventanas recuperadas.':'Comenzaremos con un espacio limpio.'};}},AzoeRemote:{async handle(){return null},reset(){},clearPending(){},rememberRecord(){}}};
  vm.runInNewContext(src('azoe-trato.js'),{window});
  let trato={...initial},writes=[],queries=[],next=null;
  const welcome=()=>({bienvenida:make('¡Hola, '+trato.nombre+'!','¿En qué trabajamos hoy?'),historial:[]});
@@ -27,7 +28,7 @@ function setup(initial={elegido:false,diferido:false,nombre:'Administrador Gener
  vm.runInNewContext(src('azoe.js'),{window,document,fetch,requestAnimationFrame:f=>f()});
  async function send(q){get('azoe-question').value=q;get('azoe-form').events.submit({preventDefault(){}});for(let i=0;i<60;i++)await Promise.resolve();}
  const titles=()=>get('azoe-log').children.map(x=>x.children[0]?.textContent||'');
- return {send,titles,writes,queries,get,next:r=>next=r,open:()=>get('azoe-launch').events.click(),clear:()=>get('azoe-clear').events.click(),get trato(){return trato;}};
+ return {send,titles,writes,queries,get,get decision(){return decision;},next:r=>next=r,open:()=>get('azoe-launch').events.click(),clear:()=>get('azoe-clear').events.click(),get trato(){return trato;}};
 }
 async function run(){
  const t=setup();await t.open();check(!t.titles().includes('Personalicemos nuestras conversaciones'),'no prompt on open');
@@ -43,6 +44,16 @@ async function run(){
  const op=setup();await op.open();op.next(make('Operación · confirmar','Confirma',[{numero:1,etiqueta:'Confirmar',valor:'confirmar 0123456789abcdef0123456789abcdef'}]));await op.send('Cambiar estado SPV 2790');check(!op.titles().includes('Personalicemos nuestras conversaciones'),'no prompt during operation');
  await op.send('llámame Tivo');check(op.writes.length===0&&op.queries.length===1&&op.titles().includes('Terminemos primero'),'explicit alias blocked during operation');
  const q=setup();await q.open();await q.send('hola');await q.send('por favor abre su historial');check(q.writes.length===0&&q.queries.length===2,'business language not alias');
+ const r=setup({elegido:true,diferido:false,nombre:'Tivo'},{open:1,minimized:1,total:2});await r.open();
+ check(r.titles().includes('¡Bienvenido de nuevo, Tivo!'),'personalized recovery offer');
+ const card=r.get('azoe-log').children.at(-1);check(card.children[1].textContent.includes('1 ventana(s) abierta(s) y 1 minimizada(s)'),'counts');
+ await card.children[2].children[0].onclick();check(r.decision===true&&r.queries.length===0,'recover action does not submit business query');
+ check(card.children[1].textContent.includes('2 de 2'),'result shown');
+ await r.clear();check(!r.titles().includes('¡Bienvenido de nuevo, Tivo!'),'no repeated offer');
+ const skip=setup({elegido:true,diferido:false,nombre:'Tivo'},{open:1,minimized:0,total:1});await skip.open();const sc=skip.get('azoe-log').children.at(-1);
+ await sc.children[2].children[1].onclick();check(skip.decision===false&&skip.queries.length===0,'discard without query');
+ const opRecovery=setup({elegido:true,diferido:false,nombre:'Tivo'},{open:1,minimized:0,total:1});await opRecovery.open();const oc=opRecovery.get('azoe-log').children.at(-1);
+ opRecovery.next(make('Operación · confirmar','Confirma',[{numero:1,etiqueta:'Confirmar',valor:'confirmar 0123456789abcdef0123456789abcdef'}]));await opRecovery.send('Cambiar estado SPV 2790');await oc.children[2].children[0].onclick();check(opRecovery.decision===null,'recovery cannot interrupt pending operation');
  console.log(checks+' comprobaciones de diálogo de trato correctas (DOM y HTTP simulados).');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

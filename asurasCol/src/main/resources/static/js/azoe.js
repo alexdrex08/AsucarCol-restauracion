@@ -49,8 +49,9 @@
    const card=element('article','azoe-reply azoe-recovery');card.append(element('strong','azoe-reply-title','¡Bienvenido de nuevo'+(trato?.nombre?', '+trato.nombre:'')+'!'),element('p','','Podemos recuperar '+info.open+' ventana(s) abierta(s) y '+info.minimized+' minimizada(s) de tu espacio anterior.'));
    const actions=element('div','azoe-choices');
    for(const [restore,label] of [[true,'Recuperar espacio de trabajo'],[false,'Comenzar de nuevo']]){
-     const b=element('button','azoe-choice',label);b.type='button';b.onclick=async()=>{
-       if(busy||operando||selectionPending||fechaPendiente)return;
+     const b=element('button','btn btn-outline-secondary azoe-recovery-action',label);b.type='button';b.onclick=async()=>{
+       if(busy)return;
+       if(operando||selectionPending||fechaPendiente){card.append(element('p','','Termina o cancela la operación actual antes de recuperar el espacio.'));scroll();return;}
        lock(true);try{const r=await window.AuroraCore.decideRecovery(restore);if(r.ok||!window.AuroraCore.recoveryOffer()){card.replaceChildren(element('strong','azoe-reply-title',!r.ok?'Espacio anterior':r.discarded?'De acuerdo':'Recuperación finalizada'),element('p','',r.message));}else{card.append(element('p','',r.message));}}finally{lock(false);scroll();}
      };actions.append(b);
    }
@@ -131,5 +132,5 @@
   finally{lock(false);if(!panel.hidden&&!fechaPendiente)input.focus({preventScroll:true});}
  }
  form.addEventListener('submit',e=>{e.preventDefault();const q=input.value.trim();if(q)enviar(q);else if(fechaPendiente&&date.value)enviar('Consultar fecha');});
- clear.addEventListener('click',async()=>{if(busy||!loaded)return;lock(true);try{const v=await request(root.dataset.endpoint+'/limpiar',{method:'POST',headers:{[header]:csrf}});window.AzoeWorkspace?.reset();fechaPendiente=false;date.value='';mostrarFecha(false);vista(v);status.textContent='';}catch(e){status.textContent='';mostrarError('Azoe · conversación','No se pudo comprobar si se limpió la conversación. Cierra y vuelve a abrir Azoe antes de continuar.');loaded=false;}finally{lock(false);if(!panel.hidden)input.focus({preventScroll:true});}});
+ clear.addEventListener('click',async()=>{if(busy||!loaded)return;lock(true);try{const v=await request(root.dataset.endpoint+'/limpiar',{method:'POST',headers:{[header]:csrf}});window.AzoeWorkspace?.reset();fechaPendiente=false;date.value='';mostrarFecha(false);vista(v);mostrarRecuperacion();status.textContent='';}catch(e){status.textContent='';mostrarError('Azoe · conversación','No se pudo comprobar si se limpió la conversación. Cierra y vuelve a abrir Azoe antes de continuar.');loaded=false;}finally{lock(false);if(!panel.hidden)input.focus({preventScroll:true});}});
 })();
