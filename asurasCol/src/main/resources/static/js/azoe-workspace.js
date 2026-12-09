@@ -21,9 +21,9 @@
    }).filter(x=>x.score>=43).sort((a,b)=>b.score-a.score||a.item.title.localeCompare(b.item.title,'es'));
  }
  function parse(question){
-   let n=normalize(question);
+   let n=normalize(question).replace(/\btoda (?=(?:las )?(?:ventanas|apartados|paneles)\b)/g,'todas ').replace(/\btodo (?=los (?:apartados|paneles)\b)/g,'todos ');
    n=n.replace(/^(minimizala|minimizalas|minizala|minizalas|minimizalo|minimizalos|cierrala|cierralas|cierralo|cierralos|restaurala|restauralas|restauralo|restauralos|maximizala|maximizalas|centrala)(?=\s|$)/,v=>v.startsWith('min')?'minimiza '+(v.endsWith('s')?'todas las ventanas':'la ventana'):v.startsWith('cierr')?'cierra '+(v.endsWith('s')?'todas las ventanas':'la ventana'):v.startsWith('rest')?'restaura '+(v.endsWith('s')?'todas las ventanas':'la ventana'):v.startsWith('max')?'maximiza la ventana':'centra la ventana');
-   n=n.replace(/^(?:(?:hola|gracias|perfecto|listo|por favor|azoe) )+/,'').replace(/^(?:(?:puedes|podrias|quiero que|necesito que|me puedes|me podrias|quiero|necesito) )/,'');
+   n=n.replace(/^(?:(?:hola|gracias|perfecto|listo|por favor|azoe|ahora|entonces|y|luego|despues) )+/,'').replace(/^(?:(?:puedes|podrias|quiero que|necesito que|me puedes|me podrias|quiero|necesito) )/,'');
    n=n.replace(/^(?:me ayudas a|ayudame a|podrias por favor|puedes por favor) /,'').replace(/^(?:por favor )/,'');
    n=n.replace(/^(?:manda|envia|lleva|llevar|enviala|mandala) (.*?) (?:al|a el) (?:dock|doc)$/,'minimiza ventana $1').replace(/^(?:saca|recupera|trae) (.*?) (?:del|de el) (?:dock|doc)$/,'restaura ventana $1');
    n=n.replace(/^(?:abre de nuevo|vuelve a abrir) /,'abre ').replace(/^(?:haz mas grande|haz grande) /,'maximiza ');

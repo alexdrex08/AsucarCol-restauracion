@@ -1,4 +1,4 @@
-/* Azoe v0.7: resolve remote Workspace sections without navigating or writing. */
+/* Azoe v0.8: resolve remote Workspace sections without navigating or writing. */
 (()=>{
 'use strict';
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[¡!¿?.,;:]/g,' ').replace(/\s+/g,' ').trim();
@@ -24,27 +24,28 @@ function target(s){
  let n=norm(s).replace(/^(?:(?:la|el|los|las|una|un|ventana|ventanas|apartado|panel|de) )+/,'').replace(/(?: por favor| como ventana| en una ventana| sin cambiar de pagina| sin salir de aqui)$/,'').trim();
  if(!n)return null;
  const codes=[...n.matchAll(codeRE)].map(m=>m[0]);if(codes.length>1)return null;
- const code=codes[0]||null, contextual=/\b(?:ese spv|esa restauracion|misma restauracion|mismo spv|de esa|de ese|sus)\b/.test(n);
- const explicit=code||contextual||/\b(?:spv|restauracion|trazabilidad|cambios de estado)\b/.test(n);
- if(explicit){
-   const clean=n.replace(codeRE,' ').replace(/\b(?:del mismo spv|de esa restauracion|de ese spv|ese spv|esa restauracion|la misma restauracion|de esa|de ese|spv|sus|del|de|la|el)\b/g,' ').replace(/\s+/g,' ').trim();
-   const k=rest.find(x=>x[2].test(clean));if(!k)return null;
-   return {module:'restauracion',kind:k[0],label:k[1],code,contextual};
- }
- const k=marc.find(x=>x[2].test(n));return k?{module:'marcaciones',kind:k[0],label:k[1]}:null;
+ const code=codes[0]||null;
+ const reference=/\b(?:(?:de (?:la |el )?|del )?(?:mism[oa]|anterior|est[ea]|es[ea]|dich[oa])(?: (?:spv|restauracion|registro))?|su|sus)\b/g;
+ const contextual=Array.from(n.matchAll(reference)).length>0;
+ const explicit=!!code||contextual||/\b(?:spv|restauracion|trazabilidad|cambios de estado)\b/.test(n);
+ if(!explicit){const k=marc.find(x=>x[2].test(n));if(k)return {module:'marcaciones',kind:k[0],label:k[1]};}
+ const clean=n.replace(codeRE,' ').replace(reference,' ').replace(/\b(?:spv|del|de|la|el|las|los)\b/g,' ').replace(/\s+/g,' ').trim();
+ const k=rest.find(x=>x[2].test(clean))||(!clean&&code&&/\bspv\b/.test(n)?rest[2]:null);
+ return k?{module:'restauracion',kind:k[0],label:k[1],code,contextual:contextual||!code}:null;
 }
 function parse(question){
- const n=norm(question).replace(/^(?:(?:hola|azoe|oye|por favor) )+/,'').replace(/^(?:(?:puedes|podrias|quiero que|necesito que|me puedes|me podrias) )/,'');
+ const n=norm(question).replace(/^(?:(?:hola|azoe|oye|por favor|ahora|entonces|y|luego|despues) )+/,'').replace(/^(?:(?:puedes|podrias|quiero que|necesito que|me puedes|me podrias) )/,'');
  const m=n.match(/^(abre|abreme|abrir|desacopla|desacoplar|minimiza|minimizame|minimizar|cierra|cierrame|cerrar|restaura|restaurame|restaurar|maximiza|maximizar|centra|centrar|recupera)\s+(.+)$/);if(!m)return null;
  const action=/^(abr|desac)/.test(m[1])?'open':/^min/.test(m[1])?'minimize':/^(cierr|cerr)/.test(m[1])?'close':/^(rest|recup)/.test(m[1])?'restore':/^max/.test(m[1])?'maximize':'center';
  const whole=target(m[2]);if(whole)return {action,items:[whole]};
- const parts=m[2].split(/\s+y\s+(?=(?:el |la |los |las |un |una )?(?:historial|guias?|informacion|detalle|ficha|cumplimiento|registro|presupuesto|estadisticas|asesores|exportaciones|trazabilidad)\b)/);
+ const parts=m[2].split(/\s+y\s+(?=(?:el |la |los |las |un |una |su |sus )?(?:historial|guias?|informacion|detalle|ficha|cumplimiento|registro|presupuesto|estadisticas|asesores|exportaciones|trazabilidad)\b)/);
  if(parts.length>1&&parts.length<=5){const items=parts.map(target);if(items.every(Boolean))return {action,items};}
  if(parts.length>1&&parts.some(x=>target(x)))return {action,items:[],ambiguous:true};
  return null;
 }
 function reset(){pending=null;lastRecord=null;lastWindow=null;}
 function clearPending(){pending=null;}
+function rememberRecord(spv){if(typeof spv==='string'&&/^[0-9]{10,13}$/.test(spv))lastRecord={spv};}
 const validCode=s=>new RegExp('^'+codePattern+'$').test(s);
 async function lookup(code,base){
  const res=await fetch(base+'/azoe/workspace/spv?codigo='+encodeURIComponent(code),{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
@@ -58,14 +59,18 @@ function selectRecord(plan,item,rows){
  pending={plan,type:'record',item,rows};return reply('Hay varias restauraciones con ese sufijo. Selecciona el SPV completo.',rows.map(x=>({label:'SPV '+x.spv+' · '+(x.estado||'Estado no indicado'),value:'Elegir SPV '+x.spv})),[],'Azoe · elegir SPV');
 }
 async function advance(plan,base){
+ let anchor=lastRecord;
  for(const item of plan.items){
-   if(item.module!=='restauracion'||item.record)continue;
-   if(item.contextual&&!item.code&&lastRecord)item.code=lastRecord.spv;
+   if(item.module!=='restauracion')continue;
+   if(item.record){anchor=item.record;continue;}
+   if(item.contextual&&!item.code&&anchor)item.code=anchor.spv;
    if(!item.code){pending={plan,type:'code',item};return reply('¿De qué SPV necesitas '+item.label.toLowerCase()+'? Escribe el código completo o sus últimas cuatro cifras.');}
    const result=await lookup(item.code,base);
    if(result.tooMany||!result.rows.length){pending={plan,type:'code',item};return reply(result.tooMany?'Hay demasiadas coincidencias. Escribe el SPV completo.':'No encontré ese SPV. Revisa el número e inténtalo nuevamente.');}
-   if(result.rows.length>1)return selectRecord(plan,item,result.rows);item.record=result.rows[0];
+   if(result.rows.length>1)return selectRecord(plan,item,result.rows);item.record=result.rows[0];anchor=item.record;
  }
+ // Only confirmed records replace the anchor; capacity errors do not invalidate a resolved SPV.
+ lastRecord=anchor;
  const datos=[];let succeeded=0;
  for(const item of plan.items){
    let result;
@@ -79,7 +84,7 @@ async function advance(plan,base){
      else if((plan.action==='restore'&&x.state==='open'&&!x.maximized)||(plan.action==='maximize'&&x.maximized))result={ok:true,id:x.id,title:x.title};
      else{const op=plan.action==='restore'?(x.maximized?'maximize':'open'):plan.action;const ok=!!ws()[op]?.(x.id,false);result={ok,id:x.id,title:x.title,message:ws().lastIssue?.()||'La acción no es compatible con el estado actual.'};}
    }
-   if(result.ok){succeeded++;lastWindow=result.id;window.AzoeWorkspace?.remember?.(result.id);if(item.record)lastRecord=item.record;}
+   if(result.ok){succeeded++;lastWindow=result.id;window.AzoeWorkspace?.remember?.(result.id);}
    datos.push({etiqueta:result.title||item.label+(item.record?' · SPV '+item.record.spv:''),valor:result.ok?({open:'Abierta',minimize:'En el Dock',close:'Devuelta al origen',restore:'Restaurada',maximize:'Maximizada',center:'Centrada'}[plan.action]):result.message||'No se pudo realizar'});
  }
  pending=null;
@@ -101,6 +106,7 @@ async function handle(question,rawBase){
      }
      pending=null;
    }
+   if(/^elegir spv\b/.test(n))return reply('Esa selección ya no está activa. Indica nuevamente el SPV.');
    const plan=parse(question);if(!plan)return null;
    if(plan.ambiguous)return reply('No identifiqué todos los apartados. Pide las ventanas por separado para no abrir una equivocada.');
    if(!ws()?.enabled)return reply('Activa Aurora Workspace en Personaliza Aurora Glass antes de abrir ventanas.');
@@ -108,5 +114,5 @@ async function handle(question,rawBase){
    window.AzoeWorkspace?.clearPending?.();return await advance(plan,base);
  }catch(e){pending=null;return reply('No pude comprobar la solicitud de ventanas. Revisa la sesión o la conexión. No se realizó ninguna escritura de datos.');}
 }
-window.AzoeRemote=Object.freeze({handle,parse,target,reset,clearPending,context:()=>({record:lastRecord?.spv||null,window:lastWindow})});
+window.AzoeRemote=Object.freeze({handle,parse,target,reset,clearPending,rememberRecord,context:()=>({record:lastRecord?.spv||null,window:lastWindow})});
 })();

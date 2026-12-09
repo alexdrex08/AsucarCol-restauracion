@@ -15,9 +15,23 @@ async function run(){
  v=await q('abre sus guías');check(calls.at(-1)[1]==='guias'&&v.datos[0].valor==='Abierta','contextual');
  v=await q('minimiza historial del SPV 2947');check(v.datos[0].valor==='En el Dock','minimize');
  v=await q('abre historial del SPV 2803');check(v.opciones.length===2,'ambiguity');const before=calls.length;v=await q(v.opciones[0].valor);check(calls.length===before+1&&calls.at(-1)[0]==='/asuras/restauraciones/2','selection');
- v=await q('abre historial de restauración');check(v.mensaje.includes('SPV'),'missing code');const prev=calls.length;v=await q('9999');check(v.mensaje.includes('No encontré')&&calls.length===prev,'not found');await q('cancelar');
+ a.reset();v=await q('abre historial de restauración');check(v.mensaje.includes('SPV'),'missing code');const prev=calls.length;v=await q('9999');check(v.mensaje.includes('No encontré')&&calls.length===prev,'not found');await q('cancelar');
  v=await q('abre guías del SPV 2803');check(v.opciones.length===2,'ambiguity again');check(await q('Cuánto vendí hoy')===null,'unrelated request');check(await q('2803')===null,'stale selection');
  v=await q('abre registro diario');check(v.datos[0].valor==='Límite','capacity');enabled=false;v=await q('abre registro diario');check(v.mensaje.includes('Activa'),'disabled');enabled=true;fail=true;v=await q('abre historial del SPV 2947');check(v.mensaje.includes('No pude comprobar'),'lookup failure');a.reset();check(a.context().record===null,'reset');
+ enabled=true;fail=false;state=[];calls=[];
+ for(const [s,k] of [['abre guía del mismo','guias'],['abre su historial','historial-restauracion'],['abre información','informacion-restauracion'],['ahora abre sus guías','guias'],['abre el detalle de la misma restauración','informacion-restauracion'],['abre SPV 2947','informacion-restauracion']])check(a.parse(s)?.items[0]?.kind===k,s);
+ check(a.parse('abre historial de marcaciones')?.items[0]?.module==='marcaciones','explicit marcaciones');
+ check(!a.parse('abre información de clientes'),'do not hijack unrelated');
+ check((await q('abre su historial')).mensaje.includes('SPV'),'no context asks');
+ await q('2947');check(a.context().record==='5394000002947','resolved context');
+ for(const [s,k] of [['abre guía del mismo','guias'],['abre su historial','historial-restauracion'],['abre información','informacion-restauracion']]){const v=await q(s);check(calls.at(-1)[0]==='/asuras/restauraciones/1'&&calls.at(-1)[1]===k,s);}
+ await q('abre historial del SPV 9999');check(a.context().record==='5394000002947','not found retains prior');
+ await q('abre historial del SPV 2803');check(a.context().record==='5394000002947','ambiguity retains prior');
+ await q('Elegir SPV 5394000002803');check(a.context().record==='5394000002803','selected record becomes anchor even at capacity');
+ state=[];await q('ahora abre información del mismo');check(calls.at(-1)[0]==='/asuras/restauraciones/2','updated anchor');
+ await q('abre historial del SPV 2947 y sus guías');check(calls.at(-1)[0]==='/asuras/restauraciones/1','compound context follows explicit SPV');
+ a.rememberRecord('1234000002803');state=[];await q('abre su historial');check(calls.at(-1)[0]==='/asuras/restauraciones/3','confirmed server response anchor');
+ a.clearPending();check(a.context().record==='1234000002803','clear pending retains anchor');a.reset();check(a.context().record===null,'new conversation resets');
  console.log(checks+' comprobaciones Azoe remoto correctas (servicios simulados).');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

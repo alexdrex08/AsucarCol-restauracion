@@ -5,13 +5,14 @@
     <section id="azoe-panel" class="azoe-panel" role="dialog" aria-modal="false" aria-labelledby="azoe-title" hidden>
         <header class="azoe-head">
             <div class="azoe-orb" aria-hidden="true"><i class="fa-regular fa-comment-dots"></i></div>
-            <div class="flex-grow-1"><h2 id="azoe-title">Azoe</h2><small>Asistente de Asuras · v0.7 · pruebas</small></div>
+            <div class="flex-grow-1"><h2 id="azoe-title">Azoe</h2><small>Asistente de Asuras · v0.8 · pruebas</small></div>
             <button class="azoe-icon" id="azoe-clear" type="button" aria-label="Nueva conversación" title="Nueva conversación"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
             <button class="azoe-icon" id="azoe-close" type="button" aria-label="Cerrar Azoe" title="Cerrar Azoe"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </header>
         <div class="azoe-scroll-frame" data-ag-scroll-edge data-ag-hide-scrollbar>
             <div id="azoe-log" class="azoe-log" data-ag-scroll tabindex="0" role="log" aria-live="polite" aria-label="Conversación con Azoe, desplazable"></div>
         </div>
+        <p id="azoe-status" class="azoe-progress small mb-0" role="status"></p>
         <div class="azoe-suggestion-frame" data-ag-scroll-edge data-ag-axis="x" data-ag-hide-scrollbar>
             <div id="azoe-suggestions" class="azoe-suggestions" data-ag-scroll tabindex="0" role="region" aria-label="Preguntas sugeridas, desplazables"></div>
         </div>
@@ -25,7 +26,6 @@
                 <input id="azoe-question" maxlength="1200" class="form-control" autocomplete="off" placeholder="Pregunta a Azoe...">
                 <button type="submit" class="btn btn-primary" aria-label="Enviar consulta"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
             </div>
-            <p id="azoe-status" class="small mb-0" role="status"></p>
             <small class="azoe-note">Consultas, navegación y gestión de ventanas</small>
         </form>
     </section>
