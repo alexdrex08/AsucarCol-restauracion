@@ -5,3 +5,5 @@ Base aprobada ec0fd52 (60/60). Rama independiente, sin fusionar.
 - Oferta visible en vista compatible y en Azoe. Recuperar/descartar explícito. GET autenticados y no-store, rutas, cuenta/rol, sesión, menú y límites revalidados. 403 de una sección durante recuperación explícita se omite, sin importar contenido no autorizado. No hay escrituras ni repetición automática de operaciones.
 - Checkpoints de sesión actual se actualizan en cambios de Workspace y pagehide; páginas tradicionales conservan snapshot hasta redirección de login. Nueva conversación conserva ventanas, reinicia SPV. No se altera Aurora Clarity.
 - Maven, navegador y expiración real pendientes; validar antes de aprobar.
+
+- Pruebas ejecutadas en V8 con adaptadores Node y DOM/HTTP/almacenamiento simulados: Continuity 20, Session Recovery 31, Core 21, total 72. Incluyen TTL, cierre voluntario, cambio de cuenta/rol, confirmación antes de GET y recuperación parcial. Maven no instalado y clon local impedido por DNS. Validación real de Spring Security y navegador pendiente.

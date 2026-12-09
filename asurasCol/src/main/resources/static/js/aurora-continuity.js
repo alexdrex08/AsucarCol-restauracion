@@ -59,7 +59,7 @@
  }
  function expire(items){
    if(revoked)return false;
-   const old=read();const result=checkpoint(old,items===undefined?old.windows:items);
+   const old={...read(),account:account(),scope:scope()};const result=checkpoint(old,items===undefined?old.windows:items);
    revoked=true;remove(KEY);return result;
  }
  function offer(){

@@ -30,7 +30,7 @@
  let counters={partial:0,fallback:0,failed:0,aborted:0};
  let lastReason='',remoteEpoch=0,remoteRequest=null,remoteCount=0,remoteRevoked=false,syncEpoch=0,syncRequest=null;
  const syncQueue=new Set();
- function revoke(expired=false){if(remoteRevoked)return;syncEpoch++;syncRequest?.abort();syncQueue.clear();if(expired)continuity?.expire(recovering?undefined:ws?.snapshot?.());else continuity?.clear();window.AzoeRemote?.reset();remoteRevoked=true;remoteEpoch++;remoteRequest?.abort();ws?.invalidate?.();}
+ function revoke(expired=false){if(remoteRevoked)return;syncEpoch++;syncRequest?.abort();syncQueue.clear();if(expired)continuity?.expire(recovering?undefined:ws?.snapshot?.());window.AzoeRemote?.reset();if(!expired)continuity?.clear();remoteRevoked=true;remoteEpoch++;remoteRequest?.abort();ws?.invalidate?.();}
  let historyIndex=0,rollbackHref=null;
  function restoreHistory(target){if(Number.isInteger(target?.agIndex)&&target.agIndex!==historyIndex&&typeof history.go==='function'){rollbackHref=activeUrl;history.go(historyIndex-target.agIndex);}else{history.replaceState({agCore:marker,agIndex:historyIndex,scrollX:window.scrollX,scrollY:window.scrollY},'',activeUrl);}}
  const status=document.createElement('div');status.className='ag-core-status visually-hidden';status.setAttribute('role','status');status.setAttribute('aria-live','polite');document.body.append(status);

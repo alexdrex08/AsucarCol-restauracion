@@ -51,7 +51,7 @@
    for(const [restore,label] of [[true,'Recuperar espacio de trabajo'],[false,'Comenzar de nuevo']]){
      const b=element('button','azoe-choice',label);b.type='button';b.onclick=async()=>{
        if(busy||operando||selectionPending||fechaPendiente)return;
-       lock(true);try{const r=await window.AuroraCore.decideRecovery(restore);if(r.ok){card.replaceChildren(element('strong','azoe-reply-title',r.discarded?'De acuerdo':'Recuperación finalizada'),element('p','',r.message));}else{card.append(element('p','',r.message));}}finally{lock(false);scroll();}
+       lock(true);try{const r=await window.AuroraCore.decideRecovery(restore);if(r.ok||!window.AuroraCore.recoveryOffer()){card.replaceChildren(element('strong','azoe-reply-title',!r.ok?'Espacio anterior':r.discarded?'De acuerdo':'Recuperación finalizada'),element('p','',r.message));}else{card.append(element('p','',r.message));}}finally{lock(false);scroll();}
      };actions.append(b);
    }
    card.append(actions);log.append(card);scroll();

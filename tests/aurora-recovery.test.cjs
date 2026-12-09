@@ -6,10 +6,11 @@ let checks=0;const check=(v,m)=>{assert.ok(v,m);checks++;};
 const origin='https://asuras.test',base='/shop',rect={x:80,y:120,w:600,h:400};
 const entry=(origin,kind,state,order)=>({origin,kind,state,rect,order,maximized:state==='open'});
 function node(){
- return {dataset:{},attributes:[],children:[],hidden:false,style:{},setAttribute(){},getAttribute(){return null},hasAttribute(){return false},removeAttribute(){},append(...x){this.children.push(...x)},prepend(x){this.children.unshift(x)},remove(){},querySelector(){return null},querySelectorAll(){return []}};
+ return {dataset:{},attributes:[],children:[],hidden:false,style:{},addEventListener(){},setAttribute(){},getAttribute(){return null},hasAttribute(){return false},removeAttribute(){},append(...x){this.children.push(...x)},prepend(x){this.children.unshift(x)},remove(){},querySelector(){return null},querySelectorAll(){return []}};
 }
-function setup(saved,{changed=false,denied=false,mobile=false}={}){
+function setup(saved,{changed=false,denied=false,mobile=false,pending=false,partial=false}={}){
  const scope='login-1',account='1:ADMIN',data=new Map([['asuras.continuity.v1',JSON.stringify({scope,account,windows:saved,spv:'5394000002790'})]]);
+ if(pending){data.delete('asuras.continuity.v1');data.set('asuras.session-recovery.v1',JSON.stringify({scope:'old-login',account,created:Date.now(),windows:saved}));}
  const sessionStorage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
  const root=node();root.dataset.base=base+'/';const main=node();main.dataset.agView='inicio';
  const meta=s=>s.includes('continuity-scope')?{content:scope}:{content:account};
@@ -21,7 +22,7 @@ function setup(saved,{changed=false,denied=false,mobile=false}={}){
    const v=node();v.dataset.agView=url.includes('/marcaciones')?'marcaciones':'restauracion-detalle';
    return {querySelector:s=>s.includes('continuity-scope')?{content:changed?'login-2':scope}:s.startsWith('meta[')?{content:account}:null,querySelectorAll:s=>s.startsWith('#page-content-wrapper')?[v]:[]};
  };
- const fetch=async(url,opt)=>{requests.push({url,opt});if(failSync)throw Error('offline');return {ok:!denied,status:denied?403:200,redirected:false,url,headers:{get:()=> 'text/html'},text:async()=>url};};
+ const fetch=async(url,opt)=>{requests.push({url,opt});if(failSync)throw Error('offline');const forbid=denied||partial&&url.endsWith('/restauraciones/1');return {ok:!forbid,status:forbid?403:200,redirected:false,url,headers:{get:()=> 'text/html'},text:async()=>url};};
  class DOMParser{parseFromString(url){return docFor(url);}}
  const ws={enabled:true,mountView(){},state:()=>windows,canSwitch:()=>true,originFor:k=>k,sectionState:()=>null,
    limits:()=>({openMax:mobile?1:3,dockMax:5}),snapshot:()=>windows.map(x=>x.entry),hasOrigin:key=>windows.some(x=>x.entry?.origin===key),syncOrigins:change=>[...new Set(windows.filter(x=>change.modulo==='restauraciones'&&change.restauraciones.includes(Number(x.entry.origin.split('/').at(-1)))||change.modulo==='marcaciones'&&x.entry.origin.includes('/marcaciones')).map(x=>x.entry.origin))],refreshOrigin(path,root){synced.push(path);return {updated:1,deferred:0}},openOrigin(k,kind){const id=k+':'+kind;windows.push({id,state:'open'});return {ok:true,id,title:kind}},
@@ -52,6 +53,10 @@ async function run(){
  check(sync.windows.length===3&&sync.windows.some(x=>x.entry.origin.endsWith('/2')&&x.state==='minimized'),'window state retained');
  previous=sync.requests.length;await sync.window.AuroraCore.liveSync({modulo:'marcaciones',restauraciones:[]});check(sync.requests.length===previous+1&&sync.synced.at(-1)===base+'/marcaciones','commercial module sync');
  previous=sync.synced.length;sync.setFail(true);await sync.window.AuroraCore.liveSync({modulo:'restauraciones',restauraciones:[1]});check(sync.synced.length===previous,'network failure no replacement');
+ const offer=setup([entry(base+'/restauraciones/1','guias','open',1),entry(base+'/marcaciones','registro','minimized',2)],{pending:true,partial:true});await flush();
+ check(offer.requests.length===0&&offer.window.AuroraCore.recoveryOffer().total===2,'no pre-consent requests');
+ const result=await offer.window.AuroraCore.decideRecovery(true);check(result.ok&&result.restored===1&&result.total===2,'partial permission recovery');check(offer.windows.length===1&&offer.windows[0].state==='minimized','dock retained after reauth');check(!offer.window.AuroraCore.recoveryOffer(),'offer consumed');check(!offer.window.AuroraContinuity.spv(),'no previous SPV');
+ const skip=setup([entry(base+'/restauraciones/2','guias','open',1)],{pending:true});await flush();check((await skip.window.AuroraCore.decideRecovery(false)).discarded&&skip.requests.length===0,'discard does not fetch');check(!skip.window.AuroraCore.recoveryOffer(),'discard consumed');
  console.log(checks+' comprobaciones de recuperación de Aurora Core correctas (DOM y red simulados).');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});
