@@ -1,4 +1,4 @@
-/* Aurora Core 4.1: opt-in, same-origin GET navigation. Never execute fetched scripts.
+/* Aurora Core 4.2: opt-in, same-origin GET navigation. Never execute fetched scripts.
  * Only explicitly migrated views can enter/leave the persistent shell.
  * Everything else retains the original browser navigation and security checks.
  */
@@ -28,6 +28,7 @@
  if(identify(new URL(location.href))!==initial.dataset.agView){window.AuroraCore=Object.freeze(api);return;}
  let current=initial,activeUrl=location.href,sequence=0,controller=null,loading=false,scheduled=0,lastScrollSave=0;
  let counters={partial:0,fallback:0,failed:0,aborted:0};
+ let lastReason='';
  let historyIndex=0,rollbackHref=null;
  function restoreHistory(target){if(Number.isInteger(target?.agIndex)&&target.agIndex!==historyIndex&&typeof history.go==='function'){rollbackHref=activeUrl;history.go(historyIndex-target.agIndex);}else{history.replaceState({agCore:marker,agIndex:historyIndex,scrollX:window.scrollX,scrollY:window.scrollY},'',activeUrl);}}
  const status=document.createElement('div');status.className='ag-core-status visually-hidden';status.setAttribute('role','status');status.setAttribute('aria-live','polite');document.body.append(status);
@@ -39,7 +40,7 @@
  const key=url=>url.pathname+url.search;
  const allowed=()=>!document.querySelector('.modal.show,dialog[open]:not(#ag-sidebar-dialog)')&&!window.AuroraBusiness?.busy?.()&&(persistent||!ws?.state()?.some(x=>x.state!=='static')&&!window.AuroraConfirm?.hasDirty?.());
  const canSwitch=url=>!persistent||ws.canSwitch(key(url));
- function blocked(message){report(message);const n=document.createElement('div');n.className='alert alert-warning ag-core-error';n.setAttribute('role','alert');n.textContent=message;current.querySelector('.ag-core-error')?.remove();current.prepend(n);return false;}
+ function blocked(message,reason='blocked'){lastReason=reason;report(message);const n=document.createElement('div');n.className='alert alert-warning ag-core-error';n.setAttribute('role','alert');n.textContent=message;current.querySelector('.ag-core-error')?.remove();current.prepend(n);return false;}
  const signature=doc=>Array.from(doc.querySelectorAll('.asuras-glass-nav a[href],#sidebar-wrapper a[href]')).map(a=>a.getAttribute('href')).join('\n');
  const identity=account(),menuSignature=signature(document);
  function syncMenu(doc){
@@ -91,7 +92,7 @@
    try{history.replaceState({...history.state,scrollX:window.scrollX,scrollY:window.scrollY},'',activeUrl);lastScrollSave=Date.now();}catch(e){/* Safari may rate-limit history writes; navigation remains available. */}
  }
  function stop(){sequence++;if(controller){controller.abort();controller=null;counters.aborted++;}busy(false);}
- function full(url,pop){counters.fallback++;stop();if(pop)location.replace(url.href);else location.assign(url.href);}
+ function full(url,pop,reason='legacy-route'){lastReason=reason;counters.fallback++;stop();if(pop)location.replace(url.href);else location.assign(url.href);}
  function focusView(view){
    const heading=view.querySelector('h1,h2')||view;
    if(!heading.hasAttribute('tabindex'))heading.setAttribute('tabindex','-1');
@@ -107,13 +108,14 @@
    try{
      const response=await fetch(url.href,{method:'GET',credentials:'same-origin',cache:'no-store',redirect:'follow',signal:request.signal,headers:{Accept:'text/html'}});
      if(seq!==sequence)return false;
-     if(response.redirected||response.status===401||response.status===403){ws?.invalidate?.();full(url,pop);return false;}
-     if(response.url!==url.href||!response.ok||!response.headers.get('content-type')?.includes('text/html')){if(ws?.hasWork?.()&&!pop)return blocked('No se pudo abrir el apartado; tus ventanas se conservan.');full(url,pop);return false;}
+     if(response.redirected||response.status===401||response.status===403){ws?.invalidate?.();full(url,pop,'authorization-or-redirect');return false;}
+     if(response.url!==url.href||!response.ok||!response.headers.get('content-type')?.includes('text/html')){if(ws?.hasWork?.()){if(pop)restoreHistory(restore);return blocked('No se pudo abrir el apartado; tus ventanas se conservan.','invalid-response');}full(url,pop,'invalid-response');return false;}
      const html=await response.text();if(seq!==sequence)return false;
      const doc=new DOMParser().parseFromString(html,'text/html');
      const next=safeMain(doc,id);
-     if(doc.querySelector('meta[name="asuras-shell-account"]')?.content!==identity||signature(doc)!==menuSignature){ws?.invalidate?.();full(url,pop);return false;}
-     if(!next||!allowed()||!canSwitch(url)||persistent&&!ws.canRebind(next,key(url))){if(ws?.hasWork?.()&&!pop)return blocked('El apartado no es compatible con las ventanas actuales. Cierra las ventanas o conserva tus borradores en su origen.');full(url,pop);return false;}
+     if(doc.querySelector('meta[name="asuras-shell-account"]')?.content!==identity){ws?.invalidate?.();full(url,pop,'account-changed');return false;}
+     if(signature(doc)!==menuSignature){ws?.invalidate?.();full(url,pop,'menu-permissions-changed');return false;}
+     if(!next||!allowed()||!canSwitch(url)||persistent&&!ws.canRebind(next,key(url))){if(ws?.hasWork?.()){if(pop)restoreHistory(restore);return blocked('El apartado no es compatible con las ventanas actuales. Cierra las ventanas o conserva tus borradores en su origen.','incompatible-view');}full(url,pop,'incompatible-view');return false;}
      const fresh=document.importNode(next,true);
      // Resolve relative resources against the destination before inserting into the live DOM.
      for(const el of fresh.querySelectorAll('[href],[src]'))for(const attr of ['href','src']){
@@ -125,15 +127,16 @@
      activeUrl=url.href;
      dispose(current);ws?.suspend?.(current);current.replaceWith(fresh);current=fresh;ws?.mountView?.(fresh,key(url));
      if(incomingPeriod==null)delete root.dataset.periodo;else root.dataset.periodo=incomingPeriod;
-     document.title=doc.title;syncMenu(doc);mount(fresh);counters.partial++;
+     document.title=doc.title;syncMenu(doc);mount(fresh);counters.partial++;lastReason='';
      window.scrollTo(restore?.scrollX||0,restore?.scrollY||0);focusView(fresh);
      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)fresh.animate?.([{opacity:.4,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'});
      report('Apartado cargado.');return true;
    }catch(err){
      if(seq!==sequence||request.signal.aborted)return false;
-     counters.failed++;
+     counters.failed++;lastReason=committing?'mount-failed':'request-failed';
+     if(!committing&&pop&&ws?.hasWork?.()){restoreHistory(restore);return blocked('No se pudo cargar el apartado. Las ventanas se conservan.','request-failed');}
      // On history traversal the URL is already changed, so restore consistency via normal load.
-     if(committing||pop||location.href!==activeUrl){full(url,committing||pop);return false;}
+     if(committing||pop||location.href!==activeUrl){full(url,committing||pop,lastReason);return false;}
      report('No se pudo cargar el apartado. Intenta nuevamente.');
      const alert=document.createElement('div');alert.className='alert alert-warning ag-core-error';alert.setAttribute('role','alert');alert.textContent='No se pudo cargar el apartado. La página actual se conserva. ';
      const link=document.createElement('a');link.href=url.href;link.dataset.agFullNavigation='';link.textContent='Abrir con recarga normal';alert.append(link);current.querySelector('.ag-core-error')?.remove();current.prepend(alert);
@@ -158,5 +161,5 @@
  window.addEventListener('popstate',e=>{if(rollbackHref===location.href){rollbackHref=null;return;}rollbackHref=null;const url=new URL(location.href);if(e.state?.agCore!==marker||!identify(url)){full(url,true);return;}navigate(url,{pop:true,restore:e.state});});
  document.addEventListener('aurora:data-changed',e=>{if(e.detail?.source==='azoe'&&allowed()&&!loading)navigate(new URL(activeUrl),{force:true});});
  window.addEventListener('pagehide',()=>{clearTimeout(scheduled);scheduled=0;stop();});
- window.AuroraCore=Object.freeze({...api,enabled:true,canPartial:url=>!!identify(url),refresh:()=>navigate(new URL(activeUrl),{force:true}),diagnostics:()=>({...counters,loading,view:current.dataset.agView})});
+ window.AuroraCore=Object.freeze({...api,enabled:true,canPartial:url=>!!identify(url),refresh:()=>navigate(new URL(activeUrl),{force:true}),diagnostics:()=>({...counters,loading,view:current.dataset.agView,lastReason})});
 })();

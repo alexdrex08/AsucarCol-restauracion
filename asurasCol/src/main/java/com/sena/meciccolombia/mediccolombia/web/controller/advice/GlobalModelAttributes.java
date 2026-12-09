@@ -20,6 +20,16 @@ public class GlobalModelAttributes {
     @Autowired
     private com.sena.meciccolombia.mediccolombia.service.ConfiguracionUsuarioService preferenciasUsuario;
 
+    // The persistent shell must render the same menu for the same authenticated account,
+    // independently of any controller-specific "esAdmin" attribute.
+    @ModelAttribute("auroraShellAdmin")
+    public boolean auroraShellAdmin() {
+        var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        return auth!=null && auth.isAuthenticated()
+            && auth.getPrincipal() instanceof com.sena.meciccolombia.mediccolombia.security.MyUserDetails user
+            && "ADMIN".equals(user.getRol());
+    }
+
     @ModelAttribute("temaAurora")
     public String temaAurora(){
         var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();

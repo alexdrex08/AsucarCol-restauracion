@@ -13,3 +13,10 @@ Base aprobada: cb971ef (cierre 4.1). Rama beta-3.3/sprint-4.2, no fusionada.
 - workspace: 81 comprobaciones correctas (parser, gestor simulado y geometría; no DOM real).
 - limits: 224 comprobaciones de capacidad, partículas y enrutamiento correctas.
 Pruebas realizadas en aislamiento JS con DOM/red simulados; no equivalen a Node/Chrome/Safari reales. El control de historial conserva índices al bloquear cambios de periodo; la actualización de Azoe vuelve a consultar la vista activa. La eliminación de cliente conserva formulario Thymeleaf y su acción POST; no se cambia seguridad. Se consultó el repo pero el clon local falla por DNS, Maven no disponible. Pendiente validar navegador/BD y adaptar detalle de clientes y pantallas de edición.
+
+
+## Parche P1 — menú estable y persistencia de detalle (2026-12-09)
+- Informe de usuario: 41/44 (93,2%); pendientes navegación a Exportar a Excel y persistencia de ventanas al abrir detalles de restauraciones. Resto aprobado, Maven sin errores según informe.
+- Causa encontrada por inspección: el menú lateral condicionaba Registrar Usuario con el atributo local esAdmin; RestauracionViewController.detalle e ImpresionController.vista no lo proporcionaban, a diferencia del listado. El comparador de enlaces de Aurora Core podía interpretar la diferencia como cambio de permisos. Se introduce auroraShellAdmin global, basado en cuenta autenticada y rol ADMIN, exclusivamente para el menú común. No se cambian los permisos de endpoints ni se elimina la comprobación de identidad/menú.
+- Diagnóstico lastReason sin datos de clientes; ante respuesta incompatible o error de red en historial y trabajo activo se intenta volver a la entrada anterior sin descartar ventanas. Los cambios reales de cuenta/permisos mantienen la invalidación de datos y recarga. No se promete recuperación tras recarga.
+- Se agregan cuatro pruebas JUnit de rol/autenticación, pendientes de ejecutar. Validación real de los tres casos pendientes aún requerida. No se inicia 4.3; adaptación de vistas complejas y rediseño global de 4.2 siguen pendientes según primera entrega.

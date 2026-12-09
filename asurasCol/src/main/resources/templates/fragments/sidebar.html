@@ -82,7 +82,7 @@
                     th:classappend="${vistaActiva == 'usuarios-lista'} ? 'active' : ''">
                     <i class="fa-solid fa-users me-2"></i> Ver Usuarios
                 </a>
-                <a th:if="${esAdmin}" th:href="@{/usuarios/nuevo}"
+                <a th:if="${auroraShellAdmin}" th:href="@{/usuarios/nuevo}"
                     class="list-group-item list-group-item-action bg-dark text-white p-4 border-0"
                     th:classappend="${vistaActiva == 'usuarios-nuevo'} ? 'active' : ''">
                     <i class="fa-solid fa-user-plus me-2"></i> Registrar Usuario
