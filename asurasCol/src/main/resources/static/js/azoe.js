@@ -27,7 +27,7 @@
   if(activo){operando=r.titulo.startsWith('Operación ·');confirmToken=r.opciones?.find(o=>/^confirmar [a-f0-9]{32}$/.test(o.valor))?.valor||null;fechaPendiente=!!r.pedirFecha;sugerir(r.sugerencias);if(fechaPendiente)mostrarFecha(true);}
   scroll();
  }
- function vista(v){log.classList.add('ag-chat-replay');window.AzoeWorkspace?.reset();window.AzoeNavigation?.reset();fechaPendiente=false;date.value='';mostrarFecha(false);log.replaceChildren();mostrar(v.bienvenida,!v.historial.length,false);v.historial.forEach((t,i)=>{log.append(element('div','azoe-question-bubble',t.pregunta));mostrar(t.respuesta,i===v.historial.length-1,false);});scroll();requestAnimationFrame(()=>log.classList.remove('ag-chat-replay'));}
+ function vista(v){log.classList.add('ag-chat-replay');window.AzoeWorkspace?.reset();window.AzoeNavigation?.reset();window.AzoeRemote?.reset();fechaPendiente=false;date.value='';mostrarFecha(false);log.replaceChildren();mostrar(v.bienvenida,!v.historial.length,false);v.historial.forEach((t,i)=>{log.append(element('div','azoe-question-bubble',t.pregunta));mostrar(t.respuesta,i===v.historial.length-1,false);});scroll();requestAnimationFrame(()=>log.classList.remove('ag-chat-replay'));}
  async function request(url,options={}){
   const resp=await fetch(url,{credentials:'same-origin',cache:'no-store',...options,headers:{Accept:'application/json',...(options.headers||{})}});
   if(!resp.ok||!resp.headers.get('content-type')?.includes('application/json'))throw Error();
@@ -47,9 +47,14 @@
  $('azoe-date-toggle').addEventListener('click',()=>mostrarFecha(dateRow.hidden));
  async function enviar(q){
   if(busy||!loaded)return;q=q.trim();if(!q)return;if(!operando&&/^(?:cierra|cerrar|oculta) (?:a )?azoe[.!]?$/i.test(q)){input.value='';cerrar();return;}
+  if(!operando&&!fechaPendiente&&window.AzoeRemote){
+   lock(true);status.textContent='Comprobando ventanas…';
+   let remote=null;try{remote=await window.AzoeRemote.handle(q,root.dataset.base);}finally{lock(false);status.textContent='';}
+   if(remote){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(remote);if(!panel.hidden)input.focus({preventScroll:true});return;}
+  }
   const negocio=/\b(?:export\w*|excel|xlsx|imprim\w*|spv)\b/i.test(q)||(/\b\d{4}\b/.test(q)&&/\b(?:cambia\w*|fecha|producto|cliente)\b/i.test(q));
   const navigation=operando||negocio?null:window.AzoeNavigation?.handle(q,root.dataset.base);
-  if(navigation)window.AzoeWorkspace?.reset();
+  if(navigation){window.AzoeWorkspace?.clearPending?.();window.AzoeRemote?.clearPending();}
   const local=operando||negocio?null:(navigation||window.AzoeWorkspace?.handle(q));
   if(local){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(local);status.textContent='';if(!panel.hidden)input.focus({preventScroll:true});if(navigation?.navegacion)navigation.navegacion.click();return;}
   lock(true);status.textContent='Consultando…';

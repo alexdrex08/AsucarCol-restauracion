@@ -28,8 +28,8 @@
  if(identify(new URL(location.href))!==initial.dataset.agView){window.AuroraCore=Object.freeze(api);return;}
  let current=initial,activeUrl=location.href,sequence=0,controller=null,loading=false,scheduled=0,lastScrollSave=0;
  let counters={partial:0,fallback:0,failed:0,aborted:0};
- let lastReason='',remoteEpoch=0,remoteRequest=null,remoteCount=0;
- function revoke(){remoteEpoch++;remoteRequest?.abort();ws?.invalidate?.();}
+ let lastReason='',remoteEpoch=0,remoteRequest=null,remoteCount=0,remoteRevoked=false;
+ function revoke(){remoteRevoked=true;remoteEpoch++;remoteRequest?.abort();ws?.invalidate?.();}
  let historyIndex=0,rollbackHref=null;
  function restoreHistory(target){if(Number.isInteger(target?.agIndex)&&target.agIndex!==historyIndex&&typeof history.go==='function'){rollbackHref=activeUrl;history.go(historyIndex-target.agIndex);}else{history.replaceState({agCore:marker,agIndex:historyIndex,scrollX:window.scrollX,scrollY:window.scrollY},'',activeUrl);}}
  const status=document.createElement('div');status.className='ag-core-status visually-hidden';status.setAttribute('role','status');status.setAttribute('aria-live','polite');document.body.append(status);
@@ -96,6 +96,7 @@
    return fresh;
  }
  async function openRemote(path,kind){
+   if(remoteRevoked)return {ok:false,message:'La sesión cambió. Recarga Asuras antes de continuar.'};
    if(!ws?.enabled||typeof ws.openOrigin!=='function')return {ok:false,message:'Aurora Workspace está desactivado.'};
    let url;try{url=new URL(path,origin);}catch(e){return {ok:false,message:'Ruta no válida.'};}
    const id=identify(url),kinds=id==='marcaciones'?['cumplimiento','registro','presupuesto','estadisticas','historial','asesores','exportaciones']:id==='restauracion-detalle'?['informacion-restauracion','guias','historial-restauracion']:[];
