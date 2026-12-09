@@ -26,6 +26,8 @@ public class NovedadesAuthenticationSuccessHandler implements AuthenticationSucc
         request.getSession().removeAttribute("aurora.continuity.scope");
         request.getSession().removeAttribute("aurora.continuity.scope.owner");
         request.getSession().removeAttribute("com.sena.meciccolombia.mediccolombia.web.controller.view.AzoeController.tratoDiferido");
+        request.getSession().removeAttribute("com.sena.meciccolombia.mediccolombia.web.controller.view.AzoeController.conversation");
+        request.getSession().removeAttribute("com.sena.meciccolombia.mediccolombia.web.controller.view.AzoeController.conversation.owner");
         String valor = configuracionService.obtenerValor("NOVEDADES_AL_INICIAR");
         boolean activo = valor == null || "true".equalsIgnoreCase(valor.trim());
 

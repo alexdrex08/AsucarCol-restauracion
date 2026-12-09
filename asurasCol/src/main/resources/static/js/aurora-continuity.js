@@ -32,6 +32,7 @@
    return [...dock,...visible];
  }
  read(); // purge a previous scope on a new page
- window.addEventListener?.('pageshow',e=>{if(e.persisted)window.location.reload();});
- window.AuroraContinuity=Object.freeze({scope,readWindows:()=>sanitize(read().windows),saveWindows:items=>write({windows:sanitize(items)}),spv,setSpv,clear,rect,sanitize,recoveryPlan});
+ let historyReload=false;
+ window.addEventListener?.('pageshow',e=>{if(e.persisted){historyReload=true;window.location.reload();}});
+ window.AuroraContinuity=Object.freeze({scope,isHistoryReload:()=>historyReload,readWindows:()=>sanitize(read().windows),saveWindows:items=>write({windows:sanitize(items)}),spv,setSpv,clear,rect,sanitize,recoveryPlan});
 })();

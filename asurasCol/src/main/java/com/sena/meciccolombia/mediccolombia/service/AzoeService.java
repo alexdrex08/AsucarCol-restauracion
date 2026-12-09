@@ -283,6 +283,7 @@ public class AzoeService {
         boolean pedir=c.consultaFecha!=null||c.preguntaRecuento!=null;
         List<String> sugerencias=opts.isEmpty()&&!pedir?(c.historial.isEmpty()?INICIO:c.historial.peekLast().respuesta().sugerencias()):List.of();
         String mensaje=frase.mensaje();
+        if(social==Social.IDENTIDAD&&!c.nombreTrato().isBlank()&&!c.nombreTrato().equalsIgnoreCase(c.usuarioNombre==null?"":c.usuarioNombre))mensaje+=" En nuestras conversaciones te llamo "+c.nombreTrato()+".";
         if(!opts.isEmpty())mensaje+=" Puedes elegir una de las opciones cuando quieras.";
         else if(pedir)mensaje+=" La fecha sigue pendiente.";
         return new Respuesta(frase.titulo(),mensaje,List.of(),opts,sugerencias,List.of(),pedir);

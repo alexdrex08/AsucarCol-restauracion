@@ -1,7 +1,7 @@
 (() => {
  const root=document.getElementById('azoe-root');if(!root)return;
  const $=id=>document.getElementById(id),panel=$('azoe-panel'),launch=$('azoe-launch'),log=$('azoe-log'),form=$('azoe-form'),input=$('azoe-question'),date=$('azoe-date'),dateRow=$('azoe-date-row'),status=$('azoe-status'),suggestions=$('azoe-suggestions');
- let trato=null,tratoPrompt=false,tratoOffered=false;
+ let trato=null,tratoPrompt=false,tratoOffered=false,selectionPending=false;
  let csrf=null,header='X-CSRF-TOKEN',initialized=false,loaded=false,busy=false,fechaPendiente=false,operando=false,confirmToken=null;
  const element=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el;};
  const scroll=()=>{log.scrollTop=log.scrollHeight;window.AuroraScrollEdges?.refresh(log.parentElement);};
@@ -25,7 +25,7 @@
   if(r.opciones?.length){const observaciones=r.titulo.startsWith('Operación · observaciones')||r.titulo==='Operación · elegir SPV para observación';const opts=element('div','azoe-choices'+(observaciones?' azoe-observation-choices':''));for(const o of r.opciones){const b=element('button','azoe-choice',observaciones?o.etiqueta:o.numero+'. '+o.etiqueta);b.type='button';b.disabled=!activo;b.onclick=()=>enviar(o.valor);opts.append(b);}box.append(opts);}
   if(r.enlaces?.length){const links=element('div','azoe-links');for(const e of r.enlaces){if(!/^\/(?:restauraciones|clientes)\/\d+(?:\/gestion)?$|^\/marcaciones$|^\/exportaciones\/xlsx\?modulo=(?:restauraciones|clientes|marcaciones)(?:&(?:columnas|estado|fisico|spv|desde|hasta)=[A-Za-z0-9%,_-]+)+$/.test(e.ruta))continue;const a=element('a','',e.texto);a.href=root.dataset.base.replace(/\/$/,'')+e.ruta;links.append(a);}box.append(links);}
   log.append(box);
-  if(activo){operando=r.titulo.startsWith('Operación ·');confirmToken=r.opciones?.find(o=>/^confirmar [a-f0-9]{32}$/.test(o.valor))?.valor||null;fechaPendiente=!!r.pedirFecha;sugerir(r.sugerencias);if(fechaPendiente)mostrarFecha(true);}
+  if(activo){selectionPending=r.tipo!=='trato'&&!!r.opciones?.length;operando=r.titulo.startsWith('Operación ·');confirmToken=r.opciones?.find(o=>/^confirmar [a-f0-9]{32}$/.test(o.valor))?.valor||null;fechaPendiente=!!r.pedirFecha;sugerir(r.sugerencias);if(fechaPendiente)mostrarFecha(true);}
   scroll();
  }
  function mostrarError(titulo,mensaje){mostrar({titulo,mensaje,tipo:'error',datos:[],opciones:[],sugerencias:[],enlaces:[],pedirFecha:false},false);}
@@ -48,18 +48,25 @@
  document.addEventListener('click',e=>{if(e.target.closest('[data-azoe-open]'))abrir();});
  panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();cerrar();}});
  $('azoe-date-toggle').addEventListener('click',()=>mostrarFecha(dateRow.hidden));
- function tratoReply(titulo,mensaje,opciones=[]){return {titulo,mensaje,datos:[],opciones:opciones.map((x,i)=>({numero:i+1,etiqueta:x[0],valor:x[1]})),sugerencias:[],enlaces:[],pedirFecha:false};}
+ function tratoReply(titulo,mensaje,opciones=[]){return {titulo,mensaje,tipo:'trato',datos:[],opciones:opciones.map((x,i)=>({numero:i+1,etiqueta:x[0],valor:x[1]})),sugerencias:[],enlaces:[],pedirFecha:false};}
  function preguntarTrato(){
    tratoPrompt=true;tratoOffered=true;
    mostrar(tratoReply('Personalicemos nuestras conversaciones','Antes de continuar, ¿cómo te gustaría que me refiriera a ti? Puedes escribir tu nombre o alias directamente.',[
      ['Usar mi nombre del sistema','Usar mi nombre del sistema'],['Escribir mi nombre o alias','Escribir mi nombre o alias'],['Preguntarme después','Preguntarme después']]));
  }
  function maybeTrato(r){
-   if(!trato||trato.elegido||trato.diferido||tratoOffered||operando||fechaPendiente||r?.opciones?.length)return;
+   if(!trato||trato.elegido||trato.diferido||tratoOffered||operando||fechaPendiente||selectionPending||r?.tipo==='error')return;
    preguntarTrato();
  }
  async function gestionarTrato(q){
-   if(!trato||operando||fechaPendiente)return false;
+   if(!trato)return false;
+   if(operando||fechaPendiente||selectionPending){
+     const explicit=window.AzoeTrato?.parse(q,false);
+     if(!explicit)return false;
+     log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';
+     mostrar(tratoReply('Terminemos primero','Resuelve o cancela la selección, fecha u operación pendiente. Después podemos cambiar tu nombre.'),false);
+     return true;
+   }
    const a=window.AzoeTrato?.parse(q,tratoPrompt);if(!a){tratoPrompt=false;return false;}
    log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);
    log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';scroll();
