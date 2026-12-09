@@ -36,7 +36,7 @@ function setup({persistent=false,role='ADMIN'}={}){
  const fetch=(url,options)=>new Promise((resolve,reject)=>requests.push({url,options,resolve,reject}));
  class DOMParser{parseFromString(k){return docs[k];}}
  const win={fetch,DOMParser,history,location:loc,scrollX:0,scrollY:0,scrollTo(x,y){this.scrollX=x;this.scrollY=y;},addEventListener:(k,f)=>wevents[k]=f,
- AuroraWorkspace:{state:()=>windows,...(persistent?{mountView(){},suspend(){},canSwitch:()=>true,canRebind:()=>true,hasWork:()=>dirty||windows.length>0,invalidate(){invalidated++;windows=[];}}:{})},AuroraConfirm:{hasDirty:()=>dirty},AuroraDashboard:{mount(){mounted++;},dispose(){disposed++;}},AuroraSidebar:{close(){}}};
+ AuroraWorkspace:{state:()=>windows,...(persistent?{mountView(){},suspend(){},canSwitch:()=>true,canRebind:()=>true,hasWork:()=>dirty||windows.length>0,enabled:true,originFor:k=>k,sectionState:()=>null,openOrigin(k,kind,root){windows.push({id:k+':'+kind,state:'open'});return {ok:true,id:k+':'+kind,title:kind};},invalidate(){invalidated++;windows=[];}}:{})},AuroraConfirm:{hasDirty:()=>dirty},AuroraDashboard:{mount(){mounted++;},dispose(){disposed++;}},AuroraSidebar:{close(){}}};
  vm.runInNewContext(core,{window:win,document:doc,location:loc,history,fetch,DOMParser,URL,URLSearchParams,AbortController,CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts.detail;}},matchMedia:()=>({matches:true}),setTimeout,clearTimeout,Date});
  function click(path,extra={}){
    const a=node('a');a.href=origin+base+path;a.target='';a.closest=()=>a;
@@ -109,6 +109,15 @@ async function run(){
  const p=setup({persistent:true});p.setWindows([{state:'open'}]);
  p.click('/restauraciones/123');p.result(p.requests.at(-1),'restauracion-detalle',{unsafe:true});await tick();
  check(p.loc.full.length===0&&p.win.AuroraWorkspace.state().length===1&&p.win.AuroraCore.diagnostics().lastReason==='incompatible-view','incompatible response preserves work');
+ const rem=setup({persistent:true}),ra=rem.win.AuroraCore;
+ let rr=ra.openRemote(rem.base+'/restauraciones/123','guias');rem.result(rem.requests.at(-1),'restauracion-detalle');check((await rr).ok,'remote GET valid');
+ check(rem.current.dataset.agView==='inicio'&&rem.history.entries.length===0&&rem.swaps===0,'remote does not navigate');
+ check(ra.diagnostics().remoteOpened===1,'remote diagnostics');
+ check(!(await ra.openRemote('https://evil.test/restauraciones/123','guias')).ok,'remote rejects external');
+ check(!(await ra.openRemote(rem.base+'/restauraciones/123','registro')).ok,'remote rejects unrelated section');
+ rr=ra.openRemote(rem.base+'/marcaciones','registro');rem.result(rem.requests.at(-1),'marcaciones',{unsafe:true});check(!(await rr).ok&&rem.invalidated===0,'unsafe HTML rejected without clearing other windows');
+ rr=ra.openRemote(rem.base+'/marcaciones','registro');rem.result(rem.requests.at(-1),'marcaciones',{identity:'99:ADMIN'});check(!(await rr).ok&&rem.invalidated===1,'identity mismatch clears retained data');
+ check(!(await ra.openRemote(rem.base+'/marcaciones','registro')).ok,'revocation prevents further remote opens');
  // Dashboard mounts exactly once, releases Chart instances and aborts on disposal.
  const els=new Map(),events={},reqs=[],charts=[];
  const dash={dataset:{agView:'dashboard'},querySelector:s=>{if(!els.has(s))els.set(s,node());return els.get(s);},addEventListener:(k,f)=>events[k]=f,removeEventListener:k=>delete events[k]};

@@ -54,4 +54,7 @@ check(styles.includes('#000 var(--ag-sidebar-width),transparent 100%'),'mask fad
 check(styles.includes('background-color:var(--ag-sidebar-tint)')&&styles.includes('background-color 250ms ease'),'neutral tint synchronized with blur');
 check(styles.includes('.ag-sidebar-band-1{display:none;}')&&!styles.includes('.ag-sidebar-band-3{display:none;}'),'mobile retains strong band and uses two layers');
 check(styles.includes('background:var(--ag-sense-solid,var(--mc-surface))!important')&&styles.includes('background:Canvas!important'),'solid accessibility fallback retained');
+check(styles.includes('scrollbar-width:none!important')&&styles.includes('::-webkit-scrollbar{display:none!important'),'native scrollbar hidden');
+check(styles.includes('overflow-y:auto!important')&&styles.includes('touch-action:pan-y'),'native scrolling remains enabled');
+check(styles.includes('@media(forced-colors:active)')&&styles.includes('scrollbar-width:auto!important'),'forced colors keeps scrollbar');
 console.log(checks+' comprobaciones de ciclo de vida de Immersive Sidebar correctas (DOM simulado).');

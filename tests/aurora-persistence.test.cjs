@@ -50,4 +50,25 @@ check(a.state().some(x=>x.id==='registro'&&x.remote&&x.state==='static'),'parked
 check(a.diagnostics().retained===1,'clean origins released');
 const missing=view('marcaciones','Marcaciones',['historial']);check(!a.canRebind(missing,'/app/marcaciones'),'missing form section rejected');
 a.invalidate();check(a.state().length===0&&!a.hasWork()&&a.diagnostics().trackedForms===0,'clear retained data on identity change');
+// Azoe can import a detached origin without changing the current view.
+a.mountView(r1new,'/app/restauraciones/1');
+const actual=doc.querySelector('main');
+const external=view('marcaciones','Marcaciones',['registro','historial']);
+const remoteForm=external.querySelector('form');
+const opened=a.openOrigin('/app/marcaciones','registro',external);
+check(opened.ok&&opened.id==='registro'&&remoteForm.isConnected,'open detached origin');
+check(doc.querySelector('main')===actual&&a.state().find(x=>x.id==='registro').remote,'active view unchanged');
+remoteForm.values=[['cantidadA','29']];
+check(a.openOrigin('/app/marcaciones','historial').ok,'reuse retained detached origin');
+check(a.openOrigin('/app/marcaciones','registro').ok&&a.state().filter(x=>x.id==='registro').length===1,'no duplicate remote window');
+check(a.openOrigin('/app/restauraciones/2','guias',view('restauracion-detalle','SPV 2222',['guias'])).ok,'remote second record');
+const denied=a.openOrigin('/app/restauraciones/3','guias',view('restauracion-detalle','SPV 3333',['guias']));
+check(!denied.ok&&!a.hasOrigin('/app/restauraciones/3'),'capacity before registering origin');
+check(a.minimize('rest-2:guias'),'minimize remote');
+check(a.close('historial'),'close remote read-only');
+check(a.canRebind(view('marcaciones','Marcaciones',['registro','historial']),'/app/marcaciones'),'rebind remote origin');
+const reopened=view('marcaciones','Marcaciones',['registro','historial']);a.suspend(r1new);r1new.replaceWith(reopened);a.mountView(reopened,'/app/marcaciones');
+check(remoteForm.isConnected&&remoteForm.values[0][1]==='29','remote draft survives navigating to origin');
+check(a.state().find(x=>x.id==='registro').remote===false,'remote becomes current');
+a.invalidate();check(a.state().length===0,'revoke remote records');
 console.log(n+' comprobaciones de persistencia correctas (DOM simulado).');
