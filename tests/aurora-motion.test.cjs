@@ -54,6 +54,18 @@ async function run(){
  check(ws.includes('if(!quiet)x.motion=window.AuroraMotion?.bubbleIn')&&core.includes('remote,fromRecovery'),'quiet recovery');
  check(tpl.includes('id="aurora-login-form"')&&tpl.includes('th:action="@{/login}"'),'native form kept');
  check(css.includes('body.aurora-login')&&css.includes('@media(prefers-reduced-motion:reduce)'),'scoped palette and motion preference');
+ // Visual contract only: no new cards or panels, original template dimensions.
+ const palette=['#a6c5e0','#a8d9d3','#e9b8c5','#f0d2a1','#b7bfdc','#142136','#304f73','#315d60'];
+ for(const color of palette)check(css.includes(color),'original Aurora palette '+color);
+ check(tpl.includes('max-width:400px;')&&tpl.includes('class="banner position-relative"'),'original composition');
+ check(/\.login-form>\.card\s*\{[^}]*background:transparent!important;[^}]*border:0!important;[^}]*box-shadow:none!important;/.test(css),'transparent form, no card frame');
+ check(/\.banner\s*\{[^}]*background:none!important;[^}]*border:0;box-shadow:none;/.test(css),'no solid side panel');
+ check(css.includes('.banner-content::before')&&css.includes('filter:blur(24px)')&&css.includes('pointer-events:none'),'soft halo without interaction');
+ check(css.includes('height:auto;min-height:100vh;min-height:100dvh')&&!css.includes('min-height:420px'),'no unnecessary minimum banner height');
+ check(!/overflow(?:-y)?\s*:\s*hidden/.test(css),'no forced clipping when content needs space');
+ check(css.includes('@media(max-height:620px)')&&css.includes('@media(max-width:380px)'),'compact narrow and short screens');
+ check(!/url\s*\(/i.test(css),'no external image or copied artwork');
+ check(css.includes('prefers-reduced-transparency:reduce')&&css.includes('forced-colors:active'),'accessible palette fallback');
  const theme=read('static/js/tema-init.js');
  for(const [pref,expected] of [['claro',false],['oscuro',true]]){
    let dark=null;vm.runInNewContext(theme,{window:{AG_ACCOUNT_THEME:pref},document:{documentElement:{setAttribute(){dark=true},removeAttribute(){dark=false}}}});

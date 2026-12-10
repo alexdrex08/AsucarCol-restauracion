@@ -1,37 +1,92 @@
-/* Aurora Glass — independent login palette. Scoped to login only. */
+/* Aurora Login — one continuous, original gradient field.
+   Preserve the pre-RC3 two-column composition and transparent form. */
 body.aurora-login{
- --mc-text:#26394a;--mc-text-heading:#132c44;--mc-text-muted:#40566a;
- --mc-surface:#f8fafc;--mc-border:#8399ac;--glass-accent:#315f7d;--glass-on-accent:#fff;--glass-focus:#145a88;
- background:radial-gradient(ellipse at 14% 20%,#e9edf2 0%,transparent 52%),radial-gradient(ellipse at 74% 85%,#55758d 0%,transparent 56%),linear-gradient(125deg,#ccdce6 0%,#9ab4c7 42%,#26394e 72%,#142136 100%)!important;
- background-attachment:fixed!important;color:#26394a!important;
+ --mc-text:#26394a;--mc-text-heading:#132c44;--mc-text-muted:#34495b;
+ --glass-focus:#145a88;
+ --login-sky:#a6c5e0;--login-mint:#a8d9d3;--login-rose:#e9b8c5;
+ --login-gold:#f0d2a1;--login-lilac:#b7bfdc;
+ --login-deep:#142136;--login-night:#304f73;--login-teal:#315d60;
+ background:
+   radial-gradient(ellipse 46% 71% at 24% 48%,rgba(241,246,249,.87) 0%,rgba(241,246,249,.66) 47%,transparent 100%),
+   radial-gradient(ellipse 33% 49% at 75% 49%,rgba(224,232,238,.93) 0%,rgba(216,225,231,.80) 36%,transparent 100%),
+   radial-gradient(ellipse 56% 48% at 89% 89%,rgba(48,79,115,.93) 0%,transparent 100%),
+   radial-gradient(ellipse 45% 55% at 91% 4%,var(--login-deep) 0%,rgba(48,79,115,.78) 37%,transparent 100%),
+   radial-gradient(ellipse 58% 48% at 56% 9%,var(--login-teal) 0%,var(--login-mint) 38%,transparent 100%),
+   radial-gradient(ellipse 57% 56% at 59% 85%,var(--login-rose) 0%,rgba(233,184,197,.63) 46%,transparent 100%),
+   radial-gradient(ellipse 48% 46% at 11% 89%,var(--login-gold) 0%,transparent 100%),
+   radial-gradient(ellipse 60% 58% at 11% 4%,var(--login-sky) 0%,transparent 100%),
+   linear-gradient(132deg,#e9edf2 0%,var(--login-lilac) 49%,#634755 79%,var(--login-night) 100%)!important;
+ background-attachment:fixed!important;
+ color:var(--mc-text)!important;
 }
-.aurora-login .login-container{min-height:100vh;min-height:100dvh;height:auto;gap:clamp(0px,2vw,24px);padding:clamp(12px,3vw,36px);align-items:center;}
-.aurora-login .login-form{padding:clamp(4px,2vw,24px);}
+body.aurora-login .login-container{
+ height:auto;min-height:100vh;min-height:100dvh;align-items:stretch;
+}
+body.aurora-login .login-form{min-width:0;background:transparent;}
 body.aurora-login .login-form>.card{
- width:100%;max-width:440px!important;padding:clamp(20px,4vw,36px)!important;
- background:rgba(248,250,252,.94)!important;border:1px solid rgba(255,255,255,.86)!important;
- border-radius:28px!important;box-shadow:0 22px 65px rgba(12,27,46,.25),inset 0 1px 0 #fff!important;
- backdrop-filter:blur(24px) saturate(120%)!important;-webkit-backdrop-filter:blur(24px) saturate(120%)!important;
+ /* The existing inline max-width:400px and Bootstrap padding stay intact. */
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
 body.aurora-login .banner{
- align-self:stretch;min-height:420px;border:1px solid rgba(214,234,249,.32);border-radius:32px;
- background:linear-gradient(145deg,rgba(26,40,57,.88),rgba(20,33,54,.96))!important;
- box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 54px rgba(12,27,46,.18);
- color:#f4f7fa!important;
+ min-width:0;min-height:0;background:none!important;
+ border:0;box-shadow:none;color:var(--mc-text-heading)!important;
 }
-.aurora-login .banner::before{border-radius:inherit;background:radial-gradient(ellipse at 75% 15%,rgba(168,206,231,.18),transparent 65%)!important;pointer-events:none;}
-.aurora-login .banner-content,.aurora-login .banner-content h2,.aurora-login .banner-content p{color:#f4f7fa!important;}
-.aurora-login .form-control,.aurora-login .input-group-text{background:#f8fafc!important;color:#26394a!important;border-color:#8399ac!important;}
-.aurora-login .form-control::placeholder{color:#52677a;opacity:1;}
-.aurora-login .login-form .text-muted{color:#40566a!important;}
-.aurora-login .login-form a{color:#145a88!important;text-decoration:underline!important;text-underline-offset:3px;}
-.aurora-login .login-form .btn-primary{min-height:44px;border-radius:14px!important;}
+body.aurora-login .banner::before{background:transparent!important;pointer-events:none;}
+.aurora-login .banner-content{isolation:isolate;position:relative;color:var(--mc-text-heading);}
+.aurora-login .banner-content::before{
+ content:"";position:absolute;z-index:-1;pointer-events:none;
+ inset:-22px -18px;border-radius:50%;
+ background:radial-gradient(ellipse at center,rgba(65,76,89,.24) 0%,rgba(81,92,104,.14) 43%,rgba(81,92,104,0) 76%);
+ filter:blur(24px);
+}
+.aurora-login .banner-content h2,.aurora-login .banner-content p{color:var(--mc-text-heading)!important;}
+.aurora-login .banner-content img{object-fit:contain;background:transparent;border:0;padding:0;}
+.aurora-login .login-form .text-muted{color:var(--mc-text-muted)!important;}
+.aurora-login .login-form a{color:var(--glass-focus)!important;text-decoration:underline!important;text-underline-offset:3px;}
+.aurora-login .form-check-label{color:var(--mc-text)!important;}
+.aurora-login .form-control::placeholder{color:#52677a!important;opacity:1;}
+.aurora-login .login-form .btn-primary{min-height:44px;}
 .aurora-login .login-form .btn-outline-secondary{min-width:44px;}
-.aurora-login .login-form img,.aurora-login .banner img{object-fit:contain;}
-.aurora-login .banner img{background:#f8fafc;border-radius:18px;padding:10px;}
+.aurora-login .login-form .form-control{min-width:0;}
+/* The brand stays hidden below the original breakpoint; keep the same
+   continuous colour field, repositioned around a legible central form. */
+@media(max-width:992px){
+ body.aurora-login{
+  background:
+   radial-gradient(ellipse 100% 64% at 49% 50%,rgba(242,246,249,.94) 0%,rgba(242,246,249,.82) 52%,transparent 100%),
+   radial-gradient(ellipse 80% 38% at 91% 6%,var(--login-deep) 0%,var(--login-night) 40%,transparent 100%),
+   radial-gradient(ellipse 92% 48% at 0% 14%,var(--login-sky) 0%,var(--login-mint) 50%,transparent 100%),
+   radial-gradient(ellipse 95% 45% at 95% 86%,var(--login-rose) 0%,transparent 100%),
+   radial-gradient(ellipse 86% 38% at 2% 93%,var(--login-gold) 0%,transparent 100%),
+   linear-gradient(150deg,var(--login-lilac),#e9edf2 50%,var(--login-night))!important;
+  background-attachment:fixed!important;
+ }
+}
+/* Fit ordinary short screens without a decorative overflow. When zoom,
+   keyboard or reauthentication text needs space, allow normal scrolling. */
+@media(max-height:620px){
+ body.aurora-login .login-form{padding:8px 16px;}
+ body.aurora-login .login-form>.card{padding-block:12px!important;}
+ .aurora-login .login-form>.card>.mb-4{margin-bottom:1rem!important;}
+ .aurora-login .login-form form>.mb-3{margin-bottom:.75rem!important;}
+ .aurora-login .login-form>.card>.mt-3{margin-top:.75rem!important;}
+}
+@media(max-width:380px){
+ body.aurora-login .login-form{padding-inline:8px;}
+ .aurora-login #aurora-login-form>.d-flex{flex-wrap:wrap;gap:.4rem;}
+}
 .ag-login-arrival{animation:ag-login-focus 280ms ease-out;}
 @keyframes ag-login-focus{from{opacity:.45;filter:blur(6px)}to{opacity:1;filter:blur(0px)}}
-@media(max-width:992px){.aurora-login .login-container{justify-content:center}.aurora-login .login-form{flex:0 1 480px;min-width:0}}
 @media(prefers-reduced-motion:reduce){.ag-login-arrival{animation:none!important;}}
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){body.aurora-login .login-form>.card{background:#f8fafc!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}body.aurora-login .banner{background:#142136!important;}}
-@media(forced-colors:active){body.aurora-login,body.aurora-login .login-form>.card,body.aurora-login .banner{background:Canvas!important;color:CanvasText!important;border:1px solid CanvasText!important;box-shadow:none!important;backdrop-filter:none!important;}.aurora-login .banner-content,.aurora-login .banner-content h2,.aurora-login .banner-content p{color:CanvasText!important;}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ body.aurora-login{background:#e9edf2!important;}
+ .aurora-login .banner-content::before{display:none;}
+}
+@media(forced-colors:active){
+ body.aurora-login{background:Canvas!important;color:CanvasText!important;}
+ .aurora-login .banner-content::before{display:none;}
+ body.aurora-login .banner-content,body.aurora-login .banner-content h2,body.aurora-login .banner-content p,
+ body.aurora-login .login-form .text-muted,body.aurora-login .form-check-label{color:CanvasText!important;}
+ body.aurora-login .login-form a{color:LinkText!important;}
+}
