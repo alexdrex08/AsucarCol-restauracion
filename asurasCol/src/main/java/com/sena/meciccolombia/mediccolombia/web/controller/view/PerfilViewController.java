@@ -116,10 +116,10 @@ public class PerfilViewController {
                 MyUserDetails user = (MyUserDetails) auth.getPrincipal();
 
                 if (!PoliticaContrasena.valida(nuevaContrasena)) {
-            redirectAttributes.addFlashAttribute("error", PoliticaContrasena.MENSAJE);
-            return "redirect:/perfil/cambiar-contrasena";
-        }
-        try {
+                        redirectAttributes.addFlashAttribute("error", PoliticaContrasena.MENSAJE);
+                        return "redirect:/perfil/cambiar-contrasena";
+                }
+                try {
                         UsuarioCambiarContrasenaDTO dto = UsuarioCambiarContrasenaDTO.builder()
                                         .contrasenaActual(contrasenaActual)
                                         .nuevaContrasena(nuevaContrasena)

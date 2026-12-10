@@ -60,6 +60,10 @@ class AccesoCuentaTest {
         assertTrue(PoliticaContrasena.valida("é".repeat(36)));
         assertFalse(PoliticaContrasena.valida("é".repeat(37)));
         assertFalse(PoliticaContrasena.valida("a".repeat(73)));
+        assertFalse(PoliticaContrasena.valida("😀".repeat(11)));
+        assertTrue(PoliticaContrasena.valida("😀".repeat(12)));
+        assertTrue(PoliticaContrasena.valida("😀".repeat(18)));
+        assertFalse(PoliticaContrasena.valida("😀".repeat(19)));
         assertThrows(IllegalArgumentException.class,()->PoliticaContrasena.exigir("corta"));
     }
 }
