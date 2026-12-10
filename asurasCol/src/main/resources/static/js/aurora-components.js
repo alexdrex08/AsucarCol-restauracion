@@ -3,7 +3,7 @@
  // Native details remain usable without script; do not clone/move any form.
  const reduce=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  const animations=new WeakMap(),bound=new WeakSet();
- function mount(root=document){const nodes=s=>[...(root.matches?.(s)?[root]:[]),...root.querySelectorAll(s)];
+ function mount(root=document){window.AuroraTables?.mount(root);const nodes=s=>[...(root.matches?.(s)?[root]:[]),...root.querySelectorAll(s)];
  for(const details of nodes('details.glass-disclosure, details.analytics-detail, details.ag-analytics-note')){
    if(bound.has(details))continue;bound.add(details);
    const summary=details.querySelector(':scope > summary');

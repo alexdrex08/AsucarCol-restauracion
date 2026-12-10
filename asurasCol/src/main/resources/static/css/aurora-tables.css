@@ -1,0 +1,33 @@
+/* Aurora Table Containment — native scroll, no visible scrollbar.
+   Keep the table semantic and allow intrinsic column widths to exceed
+   only their scroll region, never the application shell. */
+html:has(meta[name="asuras-immersive-shell"]) :is(#wrapper,#page-content-wrapper,main,.ag-window-content,.modal-body){
+ min-width:0;max-width:100%;
+}
+html:has(meta[name="asuras-immersive-shell"]) :is(main,.ag-window-content,.modal-body) :is(.row>*,.card,.card-body,.table-wrapper){
+ min-width:0;max-width:100%;
+}
+html:has(meta[name="asuras-immersive-shell"]) :is(.table-responsive,.table-responsive-premium){
+ box-sizing:border-box;min-width:0;width:100%;max-width:100%;
+ overflow-x:auto;-webkit-overflow-scrolling:touch;
+ scrollbar-width:none!important;-ms-overflow-style:none;
+}
+html:has(meta[name="asuras-immersive-shell"]) :is(.table-responsive,.table-responsive-premium)::-webkit-scrollbar{
+ display:none!important;width:0;height:0;
+}
+html:has(meta[name="asuras-immersive-shell"]) :is(.table-responsive,.table-responsive-premium):focus-visible{
+ outline:2px solid var(--glass-focus);outline-offset:-3px;
+}
+.ag-profile-view .ag-table-comment{min-width:12rem;max-width:24rem;white-space:normal;overflow-wrap:anywhere;}
+.ag-profile-view .card-body>p,.ag-profile-view .card-body .col-md-6>p{overflow-wrap:anywhere;}
+.ag-profile-view .card-header{flex-wrap:wrap;gap:.35rem;}
+@media(max-width:575.98px){
+ .ag-profile-view{padding-inline:clamp(10px,3vw,16px)!important;}
+}
+@media(forced-colors:active),(prefers-contrast:more){
+ html:has(meta[name="asuras-immersive-shell"]) :is(.table-responsive,.table-responsive-premium){scrollbar-width:auto!important;-ms-overflow-style:auto!important;}
+ html:has(meta[name="asuras-immersive-shell"]) :is(.table-responsive,.table-responsive-premium)::-webkit-scrollbar{display:initial!important;width:auto;height:auto;}
+}
+@media print{
+ html:has(meta[name="asuras-immersive-shell"]) :is(.table-responsive,.table-responsive-premium){overflow:visible!important;max-height:none!important;}
+}

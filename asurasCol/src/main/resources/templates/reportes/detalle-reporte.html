@@ -443,7 +443,8 @@
                                     th:text="${v.get('cliente').get('nombre')}"></span>
                             </div>
                             <div class="card-body p-0">
-                                <table class="table table-sm align-middle mb-0">
+                                <div class="table-responsive" tabindex="0" role="region" aria-label="Tabla desplazable horizontalmente">
+                                    <table class="table table-sm align-middle mb-0">
                                     <thead class="table-light">
                                         <tr>
                                             <th class="ps-3">Producto</th>
@@ -463,6 +464,7 @@
                                         </tr>
                                     </tbody>
                                 </table>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -513,7 +515,8 @@
                                         <span class="text-muted small" th:if="${pedido.get('proveedor') != null}"
                                             th:text="${pedido.get('proveedor').get('nombre')}"></span>
                                     </div>
-                                    <table class="table table-sm align-middle mb-0"
+                                    <div class="table-responsive" tabindex="0" role="region" aria-label="Tabla desplazable horizontalmente">
+                                        <table class="table table-sm align-middle mb-0"
                                         th:if="${pedido.get('detalles') != null and !pedido.get('detalles').isEmpty()}">
                                         <thead class="table-light">
                                             <tr>
@@ -534,6 +537,7 @@
                                             </tr>
                                         </tbody>
                                     </table>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -583,7 +587,8 @@
                         </div>
                         <div class="card-body p-0"
                             th:if="${cliente.get('ventas') != null and !cliente.get('ventas').isEmpty()}">
-                            <table class="table table-sm align-middle mb-0">
+                            <div class="table-responsive" tabindex="0" role="region" aria-label="Tabla desplazable horizontalmente">
+                                <table class="table table-sm align-middle mb-0">
                                 <thead class="table-light">
                                     <tr>
                                         <th class="ps-3">Fecha</th>
@@ -599,6 +604,7 @@
                                     </tr>
                                 </tbody>
                             </table>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -658,7 +664,8 @@
                             </span>
                         </div>
                         <div class="card-body p-0">
-                            <table class="table table-sm align-middle mb-0">
+                            <div class="table-responsive" tabindex="0" role="region" aria-label="Tabla desplazable horizontalmente">
+                                <table class="table table-sm align-middle mb-0">
                                 <thead class="table-light">
                                     <tr>
                                         <th class="ps-3">#</th>
@@ -681,6 +688,7 @@
                                     </tr>
                                 </tbody>
                             </table>
+                            </div>
                         </div>
                     </div>
 
@@ -693,7 +701,8 @@
                     </h5>
                     <div class="card shadow-sm border-0 mb-3">
                         <div class="card-body p-0">
-                            <table class="table table-sm align-middle mb-0">
+                            <div class="table-responsive" tabindex="0" role="region" aria-label="Tabla desplazable horizontalmente">
+                                <table class="table table-sm align-middle mb-0">
                                 <thead class="table-light">
                                     <tr>
                                         <th class="ps-3">Proveedor</th>
@@ -719,6 +728,7 @@
                                     </tr>
                                 </tbody>
                             </table>
+                            </div>
                         </div>
                     </div>
                 </div>
