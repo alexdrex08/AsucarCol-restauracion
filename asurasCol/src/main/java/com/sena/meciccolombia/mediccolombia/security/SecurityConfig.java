@@ -38,7 +38,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.ignoringRequestMatchers(request -> {
                     // Transitional exception: other legacy writes need explicit client migration.
                     // Login, logout and diagnostics must ALWAYS require a CSRF token.
-                    String path = request.getServletPath();
+                    String path = request.getRequestURI().substring(request.getContextPath().length());
                     return !("/login".equals(path) || "/logout".equals(path) || path.startsWith("/debug/"));
                 }))
                 .authorizeHttpRequests(auth -> auth

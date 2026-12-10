@@ -41,7 +41,8 @@ public class UsuarioFotoController {
 
         try {
             // Validaciones de seguridad
-            MyUserDetails userDetails = (MyUserDetails) auth.getPrincipal();
+            if(auth==null || !(auth.getPrincipal() instanceof MyUserDetails userDetails))
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
             Long userId = userDetails.getId();
             String rol = userDetails.getRol();
 

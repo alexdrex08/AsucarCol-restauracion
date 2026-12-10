@@ -104,18 +104,15 @@ document.addEventListener('DOMContentLoaded', function () {
         })
             .then(response => {
                 clearInterval(intervalo);
-                console.log('STATUS:', response.status);
-                console.log('URL:', response.url);
                 if (!response.ok) {
                     if (response.status === 401) {
                         // Sesión expirada o no autenticado
                         mostrarAlerta('error', 'Tu sesión ha expirado. Serás redirigido al login.');
                         setTimeout(() => window.location.href = '/auth/login?reauth', 1500);
-                        return;
+                        throw new Error('Vuelve a iniciar sesión.');
                     }
                     return response.text().then(text => {
                         throw new Error(text || 'Error al subir la foto');
-                        console.log('RESPUESTA RAW:', text);
                     });
                 }
                 return response.json();
@@ -185,7 +182,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 if (response.status === 401) {
                                     mostrarAlerta('error', 'Sesión expirada. Redirigiendo...');
                                     setTimeout(() => window.location.href = '/auth/login?reauth', 1500);
-                                    return;
+                                    throw new Error('Vuelve a iniciar sesión.');
                                 }
                                 return response.text().then(text => {
                                     throw new Error(text || 'Error al eliminar la foto');
