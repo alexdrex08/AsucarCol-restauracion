@@ -23,6 +23,7 @@ public class UsuarioMapper {
                         .contrasena(contrasenaCodificada)
                         .identificacion(dto.getIdentificacion())
                         .rol(dto.getRol())
+                        .activo(true)
                         .build();
     }
 

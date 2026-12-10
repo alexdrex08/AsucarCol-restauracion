@@ -1,0 +1,41 @@
+package com.sena.meciccolombia.mediccolombia.web.controller.view;
+
+import com.sena.meciccolombia.mediccolombia.dao.UsuarioDAO;
+import com.sena.meciccolombia.mediccolombia.security.MyUserDetails;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.transaction.annotation.Transactional;
+import lombok.RequiredArgsConstructor;
+
+@Controller
+@RequiredArgsConstructor
+@RequestMapping("/usuarios")
+public class RestablecerContrasenaController {
+    private final UsuarioDAO usuarios;
+    private final PasswordEncoder encoder;
+    @PostMapping("/{id}/restablecer-contrasena")
+    @Transactional
+    public String reset(@PathVariable Long id,@RequestParam String contrasenaAdmin,
+        @RequestParam String nuevaContrasena,@RequestParam String confirmarContrasena,
+        @RequestParam(defaultValue="false") boolean identidadVerificada,
+        Authentication auth,RedirectAttributes flash){
+        if(auth==null||!(auth.getPrincipal() instanceof MyUserDetails principal)||!"ADMIN".equals(principal.getRol()))
+            throw new org.springframework.security.access.AccessDeniedException("Acceso denegado");
+        var admin=usuarios.findById(principal.getId()).orElse(null);
+        if(admin==null||!"ADMIN".equals(admin.getRol())||Boolean.FALSE.equals(admin.getActivo())||!encoder.matches(contrasenaAdmin,admin.getContrasena()))
+            throw new org.springframework.security.access.AccessDeniedException("No se pudo verificar al administrador");
+        String ruta="redirect:/usuarios/"+id;
+        if(principal.getId().equals(id)||!identidadVerificada||nuevaContrasena.length()<12||nuevaContrasena.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72||!nuevaContrasena.equals(confirmarContrasena)){
+            flash.addFlashAttribute("error","Verifica la identidad y las contraseñas. Usa entre 12 caracteres y 72 bytes, y cambia tu propia contraseña desde configuración.");
+            return ruta;
+        }
+        var usuario=usuarios.findById(id).orElse(null);
+        if(usuario==null){flash.addFlashAttribute("error","No se pudo restablecer la contraseña.");return "redirect:/usuarios";}
+        usuario.setContrasena(encoder.encode(nuevaContrasena));usuarios.save(usuario);
+        flash.addFlashAttribute("mensaje","Contraseña restablecida. Entrégala al usuario por un canal seguro.");
+        return ruta;
+    }
+}

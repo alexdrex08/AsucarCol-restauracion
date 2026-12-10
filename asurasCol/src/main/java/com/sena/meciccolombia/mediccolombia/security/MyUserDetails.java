@@ -48,6 +48,12 @@ public class MyUserDetails implements UserDetails {
     
 
     @Override
+    public boolean isEnabled() {
+        // Legacy rows may be null; an explicit soft-delete always disables login.
+        return !Boolean.FALSE.equals(usuario.getActivo());
+    }
+
+    @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return authorities;
     }

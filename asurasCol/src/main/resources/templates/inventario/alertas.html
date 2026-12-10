@@ -444,6 +444,7 @@
 
     <!-- Formulario oculto para resolver alertas -->
     <form id="formResolverAlerta" method="post" style="display:none;">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
     </form>
 
     <footer th:replace="~{fragments/footer :: footer}"></footer>
