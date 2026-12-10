@@ -53,4 +53,25 @@ class CristalSenseControllerTest {
         verify(service).guardarPreferenciaUsuario(17L,"tema","oscuro");
         assertEquals(400,controller.guardarTema(java.util.Map.of("valor","otro"),auth).getStatusCode().value());
     }
+
+    @Test void temaClaroSinPreferenciaYOscuroGuardado(){
+        assertEquals("claro",CristalSenseController.temaValido(null));
+        assertEquals("claro",CristalSenseController.temaValido("otro"));
+        assertEquals("claro",CristalSenseController.temaValido("claro"));
+        assertEquals("oscuro",CristalSenseController.temaValido("oscuro"));
+        var service=mock(ConfiguracionUsuarioService.class);
+        var auth=mock(Authentication.class);
+        var principal=mock(MyUserDetails.class);
+        when(auth.getPrincipal()).thenReturn(principal);
+        when(principal.getId()).thenReturn(17L);
+        var controller=new CristalSenseController(service);
+        var model=new ExtendedModelMap();
+        controller.interfaz(model,auth);
+        assertEquals("claro",model.getAttribute("temaAurora"));
+        verify(service).obtenerPreferenciaUsuario(17L,"tema","claro");
+        when(service.obtenerPreferenciaUsuario(17L,"tema","claro")).thenReturn("oscuro");
+        model=new ExtendedModelMap();
+        controller.interfaz(model,auth);
+        assertEquals("oscuro",model.getAttribute("temaAurora"));
+    }
 }

@@ -18,8 +18,9 @@
    try{endpoint=new URL(form.action,window.location.href);destination=new URL(form.dataset.destination,window.location.href);
      if(endpoint.origin!==window.location.origin||destination.origin!==window.location.origin||!endpoint.pathname.endsWith('/login')||!destination.pathname.endsWith('/principal'))return;
    }catch(err){return;}
-   e.preventDefault();if(pending)return;pending=true;
-   const data=new URLSearchParams(new FormData(form));
+   if(pending){e.preventDefault();return;}
+   let data;try{data=new URLSearchParams(new FormData(form));}catch(err){return;}
+   e.preventDefault();pending=true;
    submit.disabled=true;form.setAttribute('aria-busy','true');
    status.textContent='Verificando credenciales…';
    try{

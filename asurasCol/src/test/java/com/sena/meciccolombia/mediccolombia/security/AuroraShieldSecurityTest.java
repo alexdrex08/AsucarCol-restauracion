@@ -109,4 +109,29 @@ class AuroraShieldSecurityTest {
         mvc.perform(get("/uploads/no-existe.txt").with(user("u").roles("USER")))
             .andExpect(status().isNotFound());
     }
+
+    @Test void transicionSoloTrasAutenticacionReal() throws Exception {
+        String correo="prueba@example.invalid", clave="Frase de prueba local";
+        var encoder=context.getBean(org.springframework.security.crypto.password.PasswordEncoder.class);
+        var cuenta=com.sena.meciccolombia.mediccolombia.domain.Usuario.builder()
+                .id(1L).correo(correo).nombre("Prueba").rol("EMPLEADO").activo(true)
+                .contrasena(encoder.encode(clave)).build();
+        var principal=new MyUserDetails(cuenta,java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_EMPLEADO")));
+        org.mockito.Mockito.when(context.getBean(UsuarioSecurityService.class).loadUserByUsername(correo)).thenReturn(principal);
+        mvc.perform(post("/login").header("X-Asuras-Login","transition-v1").param("correo",correo).param("contrasena",clave))
+            .andExpect(status().isForbidden()).andExpect(header().doesNotExist("X-Asuras-Login"));
+        mvc.perform(post("/login").with(csrf()).header("X-Asuras-Login","transition-v1").param("correo",correo).param("contrasena","incorrecta"))
+            .andExpect(status().isUnauthorized()).andExpect(header().doesNotExist("X-Asuras-Login"))
+            .andExpect(request().sessionAttributeDoesNotExist(NovedadesAuthenticationSuccessHandler.TRANSITION_SESSION));
+        var resultado=mvc.perform(post("/login").with(csrf()).header("X-Asuras-Login","transition-v1").param("correo",correo).param("contrasena",clave))
+            .andExpect(status().isNoContent()).andExpect(header().string("X-Asuras-Login","accepted"))
+            .andExpect(header().string("Cache-Control",org.hamcrest.Matchers.containsString("no-store")))
+            .andExpect(request().sessionAttribute(NovedadesAuthenticationSuccessHandler.TRANSITION_SESSION,true)).andReturn();
+        mvc.perform(get("/uploads/fixture.txt").session((org.springframework.mock.web.MockHttpSession)resultado.getRequest().getSession(false)))
+            .andExpect(status().isOk());
+        mvc.perform(post("/login").with(csrf()).param("correo",correo).param("contrasena",clave))
+            .andExpect(redirectedUrl("/principal")).andExpect(header().doesNotExist("X-Asuras-Login"));
+        mvc.perform(post("/login").with(csrf()).param("correo",correo).param("contrasena","incorrecta"))
+            .andExpect(redirectedUrl("/auth/login?error"));
+    }
 }
