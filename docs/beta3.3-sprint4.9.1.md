@@ -1,0 +1,10 @@
+# Sprint 4.9.1 — Aurora Shield (primera entrega de Foundation)
+Base b1c7f2b (Sprint 4.8 aprobado 55/55). Azoe permanece v0.11. Rama aislada.
+## Correcciones
+- CSRF habilitado para login, logout, debug y APIs migradas /api/restauraciones, /api/usuario y /api/usuarios. Se conserva la protección anterior de Azoe, Marcaciones, exportaciones y Cristal Sense. POST logout nativo, diagnóstico POST con ADMIN, y restricciones ADMIN para escrituras de API de usuarios. Lecturas de API usuarios conservan política anterior hasta revisión de datos.
+- Cliente explícito AuroraShield para las escrituras de restauraciones y fotos conocidas; token de sesión generado por Spring, cabecera CSRF, credenciales same-origin, sin reintentos automáticos. Los formularios Thymeleaf de login/logout/debug incluyen token mediante RequestDataValueProcessor. No se modifica fetch global.
+- Fotos: eliminación solo titular o ADMIN; carga valida autorización antes de buscar la cuenta, máximo 2 MB, formato real PNG/JPEG, hasta 4096 por lado y 8 MP, re-encode y nombre aleatorio sin extensión controlada por cliente. Los mensajes de error no revelan excepciones y se renderizan como texto. Se elimina interpolación HTML de tipo de restauración.
+## Pendientes / límites
+- CSRF NO está resuelto globalmente: la cadena heredada tiene una excepción temporal para escrituras no migradas. Revisar formularios dinámicos, APIs restantes, acciones GET con efectos, registro y recuperación de contraseña en siguiente fase. Revisar autorización a nivel de registro, uploads existentes, validaciones de restauración, secretos/configuración y dependencias. No afirmar auditoría integral ni cumplimiento normativo.
+- No se cambian reglas de negocio ni efectos visuales. El límite de fotos es una decisión conservadora; fotos SVG/GIF/WebP ya no se aceptan para nuevas cargas de perfil. Archivos históricos no se modifican.
+- Pendientes pruebas reales Maven/Spring Security y navegador; las demás áreas Foundation (arquitectura, rendimiento, fiabilidad, calidad y documentación) no se consideran completadas.

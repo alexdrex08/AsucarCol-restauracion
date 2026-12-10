@@ -432,10 +432,11 @@
                     <button class="btn btn-secondary" data-bs-dismiss="modal">
                         Cancelar
                     </button>
-                    <a th:href="@{/debug/generar-alertas}" class="btn btn-warning">
-                        <i class="fa-solid fa-play me-1"></i>
-                        Ejecutar ahora
-                    </a>
+                    <form th:action="@{/debug/generar-alertas}" method="post" class="m-0" th:if="${esAdmin}">
+                        <button type="submit" class="btn btn-warning">
+                            <i class="fa-solid fa-play me-1" aria-hidden="true"></i> Ejecutar ahora
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>

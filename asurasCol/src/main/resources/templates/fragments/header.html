@@ -84,10 +84,12 @@
                     <li class="nav-item glass-theme-item"><button type="button" th:data-theme-endpoint="@{/configuracion/cristal-sense/tema}" id="asuras-theme-toggle" class="glass-theme-toggle" aria-label="Cambiar a tema oscuro" title="Cambiar tema"><i class="fa-solid fa-sun" aria-hidden="true"></i></button></li>
                     <!-- CERRAR SESIÓN -->
                     <li class="nav-item">
-                        <a class="nav-link glass-logout" th:href="@{/logout}" aria-label="Cerrar sesión" title="Cerrar sesión">
-                            <i class="fa-solid fa-right-from-bracket me-1"></i><span class="nav-text">Cerrar
-                                Sesión</span>
-                        </a>
+                        <form th:action="@{/logout}" method="post" class="m-0">
+                            <button type="submit" class="nav-link glass-logout border-0 bg-transparent" aria-label="Cerrar sesión" title="Cerrar sesión">
+                                <i class="fa-solid fa-right-from-bracket me-1" aria-hidden="true"></i><span class="nav-text">Cerrar
+                                    Sesión</span>
+                            </button>
+                        </form>
                     </li>
             </ul>
         </div>

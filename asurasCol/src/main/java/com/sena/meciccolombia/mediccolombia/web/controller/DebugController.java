@@ -1,7 +1,7 @@
 package com.sena.meciccolombia.mediccolombia.web.controller;
 
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -18,7 +18,7 @@ public class DebugController {
     private final AlertaInvScheduler scheduler;
     private final VencimientoScheduler vencimientos;
 
-    @GetMapping("/generar-alertas")
+    @PostMapping("/generar-alertas")
     public String ejecutar(RedirectAttributes redirectAttributes) {
 
         try {
@@ -30,7 +30,7 @@ public class DebugController {
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute(
                     "error",
-                    "No fue posible ejecutar la verificación: " + e.getMessage());
+                    "No fue posible ejecutar la verificación. Revisa los registros del servidor.");
         }
         return "redirect:/productos/alertas";
     }

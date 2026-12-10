@@ -9,14 +9,18 @@ import org.springframework.security.web.authentication.LoginUrlAuthenticationEnt
 
 @Configuration
 public class MarcacionSecurityConfig {
-    // Protege los nuevos formularios con CSRF sin cambiar las rutas antiguas.
+    // Protege Azoe, Marcaciones y APIs migradas; las demás rutas heredadas se migrarán por fases.
     @Bean
     @Order(1)
     public SecurityFilterChain marcacionSecurityFilterChain(HttpSecurity http) throws Exception {
         var reauth=new LoginUrlAuthenticationEntryPoint("/auth/login?reauth");
         var denied=new org.springframework.security.web.access.AccessDeniedHandlerImpl();
-        http.securityMatcher("/marcaciones","/marcaciones/**","/azoe","/azoe/**","/exportaciones","/exportaciones/**","/configuracion/cristal-sense","/configuracion/cristal-sense/**")
+        http.securityMatcher("/marcaciones","/marcaciones/**","/azoe","/azoe/**","/exportaciones","/exportaciones/**","/configuracion/cristal-sense","/configuracion/cristal-sense/**","/api/restauraciones","/api/restauraciones/**","/api/usuario","/api/usuario/**","/api/usuarios","/api/usuarios/**")
             .authorizeHttpRequests(auth->auth.requestMatchers("/marcaciones/presupuesto").hasRole("ADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.POST,"/api/usuarios","/api/usuarios/**").hasRole("ADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.PUT,"/api/usuarios","/api/usuarios/**").hasRole("ADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.PATCH,"/api/usuarios","/api/usuarios/**").hasRole("ADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.DELETE,"/api/usuarios","/api/usuarios/**").hasRole("ADMIN")
                 .anyRequest().authenticated())
             .exceptionHandling(ex->ex.authenticationEntryPoint(reauth).accessDeniedHandler((request,response,error)->{
                 var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();

@@ -103,7 +103,7 @@ function cambiarEstado() {
             }
 
             try {
-                const res = await fetch(`/api/restauraciones/${RESTAURACION_ID}/estado`, {
+                const res = await window.AuroraShield.request(`/api/restauraciones/${RESTAURACION_ID}/estado`, {
                     method: 'POST',
                     body: formData
                 });

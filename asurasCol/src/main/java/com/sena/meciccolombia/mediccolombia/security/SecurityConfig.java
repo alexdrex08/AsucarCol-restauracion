@@ -35,7 +35,12 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(csrf -> csrf.disable())
+                .csrf(csrf -> csrf.ignoringRequestMatchers(request -> {
+                    // Transitional exception: other legacy writes need explicit client migration.
+                    // Login, logout and diagnostics must ALWAYS require a CSRF token.
+                    String path = request.getServletPath();
+                    return !("/login".equals(path) || "/logout".equals(path) || path.startsWith("/debug/"));
+                }))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/",
@@ -50,6 +55,7 @@ public class SecurityConfig {
                                 "/img/**",
                                 "/fonts/**")
                         .permitAll()
+                        .requestMatchers("/debug/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint("/auth/login?reauth")))
                 .formLogin(form -> form

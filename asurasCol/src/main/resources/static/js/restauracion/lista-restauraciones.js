@@ -106,7 +106,7 @@ function asignarGuiaSeleccionadas() {
         'info',
         async function () {
             try {
-                const res = await fetch('/api/restauraciones/asignar-guia', {
+                const res = await window.AuroraShield.request('/api/restauraciones/asignar-guia', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ ids, numeroGuia })

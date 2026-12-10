@@ -32,10 +32,11 @@ document.addEventListener('DOMContentLoaded', function () {
         alerta.className = `alert alert-${tipo === 'success' ? 'success' : 'danger'} alert-dismissible fade show py-2 mb-3 alert-foto`;
         alerta.innerHTML = `
                     <i class="fa-solid fa-${tipo === 'success' ? 'circle-check' : 'circle-exclamation'} me-2"></i>
-                    <span>${mensaje}</span>
+                    <span></span>
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 `;
 
+        alerta.querySelector("span").textContent = mensaje;
         const titulo = document.querySelector('.d-flex.justify-content-between.align-items-center');
         if (titulo && titulo.parentNode) {
             titulo.parentNode.insertBefore(alerta, titulo.nextSibling);
@@ -55,8 +56,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const file = event.target.files[0];
         if (!file) return;
 
-        if (!file.type.startsWith('image/')) {
-            mostrarAlerta('error', 'Solo se permiten imágenes');
+        if (!['image/png','image/jpeg'].includes(file.type)) {
+            mostrarAlerta('error', 'Solo se permiten imágenes PNG o JPEG');
             inputFoto.value = '';
             return;
         }
@@ -97,7 +98,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }, 200);
 
-        fetch(`/api/usuario/${userId}/foto`, {
+        window.AuroraShield.request(`/api/usuario/${userId}/foto`, {
             method: 'POST',
             body: formData
         })
@@ -109,7 +110,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (response.status === 401) {
                         // Sesión expirada o no autenticado
                         mostrarAlerta('error', 'Tu sesión ha expirado. Serás redirigido al login.');
-                        setTimeout(() => window.location.href = '/auth/login?expired', 1500);
+                        setTimeout(() => window.location.href = '/auth/login?reauth', 1500);
                         return;
                     }
                     return response.text().then(text => {
@@ -176,14 +177,14 @@ document.addEventListener('DOMContentLoaded', function () {
                     progressBarInner.textContent = '50%';
                     progressText.textContent = 'Eliminando...';
 
-                    fetch(`/api/usuario/${userId}/foto`, {
+                    window.AuroraShield.request(`/api/usuario/${userId}/foto`, {
                         method: 'DELETE'
                     })
                         .then(response => {
                             if (!response.ok) {
                                 if (response.status === 401) {
                                     mostrarAlerta('error', 'Sesión expirada. Redirigiendo...');
-                                    setTimeout(() => window.location.href = '/auth/login?expired', 1500);
+                                    setTimeout(() => window.location.href = '/auth/login?reauth', 1500);
                                     return;
                                 }
                                 return response.text().then(text => {

@@ -55,7 +55,8 @@ async function buscarTipo(texto) {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'list-group-item list-group-item-action w-100 text-start';
-            btn.innerHTML = `<span class="badge bg-primary me-2">${t.tipo}</span>${t.descripcion}`;
+            const badge=document.createElement('span');badge.className='badge bg-primary me-2';badge.textContent=t.tipo||'';
+            btn.append(badge,document.createTextNode(t.descripcion||''));
             btn.onclick = () => {
                 inputTipo.value = t.tipo + ' - ' + t.descripcion;
                 document.getElementById('inputIdTipoRestauracion').value = t.id;
@@ -175,7 +176,7 @@ async function enviarFormulario(crearCliente) {
     }
 
     try {
-        const res = await fetch('/api/restauraciones/crear', { method: 'POST', body: formData });
+        const res = await window.AuroraShield.request('/api/restauraciones/crear', { method: 'POST', body: formData });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Error al guardar');
         window.location.href = '/restauraciones/' + data.id;

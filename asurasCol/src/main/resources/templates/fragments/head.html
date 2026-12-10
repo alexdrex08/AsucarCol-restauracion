@@ -1,6 +1,9 @@
 <head th:fragment="head(titulo)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="asuras-csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="asuras-csrf-header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
+    <script th:src="@{/js/aurora-shield.js}" defer></script>
     <meta name="asuras-shell-account" th:if="${#authentication != null and #authentication.principal != null and #authentication.principal != 'anonymousUser'}" th:content="|${#authentication.principal.id}:${#authentication.principal.rol}|">
 
     <meta name="asuras-continuity-scope" th:if="${auroraContinuityScope != null}" th:content="${auroraContinuityScope}">

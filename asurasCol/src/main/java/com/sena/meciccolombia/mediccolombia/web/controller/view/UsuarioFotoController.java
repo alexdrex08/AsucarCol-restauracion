@@ -1,6 +1,5 @@
 package com.sena.meciccolombia.mediccolombia.web.controller.view;
 
-import java.io.File;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -33,7 +32,6 @@ public class UsuarioFotoController {
     @Value("${app.upload.dir}")
     private String uploadDir;
 
-    private static final String CARPETA_PERFIL = "perfil" + File.separator;
 
     @PostMapping("/{id}/foto")
     public ResponseEntity<?> subirFoto(
@@ -47,13 +45,13 @@ public class UsuarioFotoController {
             Long userId = userDetails.getId();
             String rol = userDetails.getRol();
 
-            Usuario usuario = usuarioDAO.findById(id)
-                    .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
-
             if (!userId.equals(id) && !"ADMIN".equals(rol)) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body("No tienes permiso para modificar este usuario");
             }
+
+            Usuario usuario = usuarioDAO.findById(id).orElse(null);
+            if(usuario==null)return ResponseEntity.notFound().build();
 
             // Validar archivo
             if (archivo.isEmpty()) {
@@ -62,8 +60,8 @@ public class UsuarioFotoController {
 
             // Validar tipo de archivo
             String contentType = archivo.getContentType();
-            if (contentType == null || !contentType.startsWith("image/")) {
-                return ResponseEntity.badRequest().body("Solo se permiten imágenes");
+            if (!"image/png".equals(contentType) && !"image/jpeg".equals(contentType)) {
+                return ResponseEntity.badRequest().body("Solo se permiten imágenes PNG o JPEG");
             }
 
             // Validar tamaño (máximo 2MB)
@@ -71,20 +69,20 @@ public class UsuarioFotoController {
                 return ResponseEntity.badRequest().body("La imagen no debe superar los 2MB");
             }
 
-            // Generar nombre único
-            String extension = archivo.getOriginalFilename()
-                    .substring(archivo.getOriginalFilename().lastIndexOf("."));
-            String nombreArchivo = "perfil_" + id + "_" + System.currentTimeMillis() + extension;
-
-            String carpetaUploads = uploadDir + CARPETA_PERFIL;
-            File directorio = new File(carpetaUploads);
-            if (!directorio.exists()) {
-                directorio.mkdirs();
+            // Validate decoded format and dimensions. Re-encode to discard uploaded metadata and active content.
+            var imagen = com.sena.meciccolombia.mediccolombia.security.FotoPerfilSegura.leer(archivo.getInputStream(), contentType);
+            String nombreArchivo = "perfil_" + id + "_" + java.util.UUID.randomUUID() + imagen.extension();
+            java.nio.file.Path directorio = java.nio.file.Path.of(uploadDir).resolve("perfil");
+            java.nio.file.Files.createDirectories(directorio);
+            java.nio.file.Path destino = directorio.resolve(nombreArchivo);
+            try {
+                if (!javax.imageio.ImageIO.write(imagen.imagen(), imagen.formato(), destino.toFile())) {
+                    throw new java.io.IOException("Formato no disponible");
+                }
+            } catch (java.io.IOException e) {
+                java.nio.file.Files.deleteIfExists(destino);
+                throw e;
             }
-
-            // Guardar archivo
-            File archivoDestino = new File(carpetaUploads + nombreArchivo);
-            archivo.transferTo(archivoDestino);
 
             // Guardar ruta en la base de datos
             String rutaRelativa = "/uploads/perfil/" + nombreArchivo;
@@ -95,17 +93,22 @@ public class UsuarioFotoController {
                     "mensaje", "Foto actualizada correctamente",
                     "url", rutaRelativa));
 
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body("Imagen PNG o JPEG inválida o dimensiones no permitidas.");
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error al subir la foto: " + e.getMessage());
+                    .body("No se pudo guardar la foto.");
         }
     }
 
     @DeleteMapping("/{id}/foto")
     public ResponseEntity<?> eliminarFoto(@PathVariable Long id, Authentication auth) {
-        // Validaciones similares al upload...
-        Usuario usuario = usuarioDAO.findById(id)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        if(auth==null || !(auth.getPrincipal() instanceof MyUserDetails user))
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if(!user.getId().equals(id) && !"ADMIN".equals(user.getRol()))
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("No tienes permiso para modificar este usuario");
+        Usuario usuario = usuarioDAO.findById(id).orElse(null);
+        if(usuario==null)return ResponseEntity.notFound().build();
         usuario.setFotoPerfil(null);
         usuarioDAO.save(usuario);
         return ResponseEntity.ok(Map.of("mensaje", "Foto eliminada correctamente"));
