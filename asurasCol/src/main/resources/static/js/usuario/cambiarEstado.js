@@ -28,28 +28,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 '¿Estás seguro de cambiar el estado de este usuario? Esta acción quedará registrada.',
                 'warning',
                 function() {
-                    fetch(`/usuarios/${idUsuario}/estado`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                        body: new URLSearchParams({
-                            idTipoEstado: idTipoEstado,
-                            fechaInicio: fechaInicio,
-                            fechaFin: fechaFin || '',
-                            observacion: observacion || ''
-                        })
-                    })
-                    .then(response => {
-                        if (response.ok) {
-                            bootstrap.Modal.getInstance(document.getElementById('modalCambiarEstado')).hide();
-                            mostrarMensaje('Éxito', 'Estado actualizado correctamente.', 'success');
-                            setTimeout(() => location.reload(), 1200);
-                        } else {
-                            return response.text().then(text => { throw new Error(text || 'Error al cambiar el estado.'); });
-                        }
-                    })
-                    .catch(error => {
-                        mostrarMensaje('Error', error.message, 'danger');
-                    });
+                    try { window.AuroraShield.submitForm(`/usuarios/${idUsuario}/estado`,{idTipoEstado,fechaInicio,fechaFin,observacion}); }
+                    catch(e){ mostrarMensaje('Error',e.message,'danger'); }
                 },
                 'Sí, cambiar estado'
             );

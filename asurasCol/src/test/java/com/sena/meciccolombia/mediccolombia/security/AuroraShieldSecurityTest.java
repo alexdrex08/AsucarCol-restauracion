@@ -69,11 +69,11 @@ class AuroraShieldSecurityTest {
         mvc.perform(get("/debug/generar-alertas").with(user("a").roles("ADMIN"))).andExpect(status().isMethodNotAllowed());
         mvc.perform(post("/marcaciones/presupuesto").with(user("u").roles("USER")).with(csrf())).andExpect(status().isForbidden());
     }
-    @Test void loginLogoutYExcepcionTemporal() throws Exception {
+    @Test void loginLogoutYCsrfGlobal() throws Exception {
         mvc.perform(post("/login").param("correo","u").param("contrasena","x")).andExpect(status().isForbidden());
         mvc.perform(post("/logout").with(user("u").roles("USER"))).andExpect(status().isForbidden());
         mvc.perform(post("/logout").with(user("u").roles("USER")).with(csrf())).andExpect(redirectedUrl("/auth/login?logout"));
-        // Explicitly documents remaining gap; remove this expectation once legacy migration is complete.
-        mvc.perform(post("/legacy-probe").with(user("u").roles("USER"))).andExpect(status().isOk());
+        mvc.perform(post("/legacy-probe").with(user("u").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(post("/legacy-probe").with(user("u").roles("USER")).with(csrf())).andExpect(status().isOk());
     }
 }

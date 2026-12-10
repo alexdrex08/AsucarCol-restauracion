@@ -20,7 +20,7 @@ async function confirmarContacto() {
     }
 
     try {
-        const res = await fetch(`/api/alertas-restauracion/${id}/resolver`, {
+        const res = await window.AuroraShield.request(`/api/alertas-restauracion/${id}/resolver`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ observacion })

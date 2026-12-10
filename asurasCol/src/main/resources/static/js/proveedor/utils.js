@@ -20,7 +20,7 @@ function cerrarModal(id) {
 }
 
 async function postAPI(url, body) {
-    const res = await fetch(url, {
+    const res = await window.AuroraShield.request(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
@@ -33,7 +33,7 @@ async function postAPI(url, body) {
 }
 
 async function deleteAPI(url) {
-    const res = await fetch(url, { method: 'DELETE' });
+    const res = await window.AuroraShield.request(url, { method: 'DELETE' });
     if (!res.ok) throw new Error(`Error ${res.status}`);
 }
 
@@ -47,25 +47,8 @@ function eliminarProveedor(id, nombre) {
          </span>`,
         'danger',
         function () {
-            fetch(`/proveedores/${id}/eliminar`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                },
-                body: new URLSearchParams({
-                    '_method': 'delete'
-                })
-            })
-                .then(response => {
-                    if (response.ok) {
-                        window.location.reload();
-                    } else {
-                        mostrarMensaje('Error al eliminar el proveedor.', 'danger');
-                    }
-                })
-                .catch(() => {
-                    mostrarMensaje('Error de conexión al eliminar el proveedor.', 'danger');
-                });
+            try { window.AuroraShield.submitForm(`/proveedores/${id}/eliminar`); }
+            catch(e){ mostrarMensaje(e.message, 'danger'); }
         },
         'Sí, eliminar proveedor'
     );

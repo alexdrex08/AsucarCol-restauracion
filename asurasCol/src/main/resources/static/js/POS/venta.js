@@ -12,7 +12,7 @@ async function registrarVenta() {
     };
 
     try {
-        const res = await fetch('/api/ventas', {
+        const res = await window.AuroraShield.request('/api/ventas', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body)

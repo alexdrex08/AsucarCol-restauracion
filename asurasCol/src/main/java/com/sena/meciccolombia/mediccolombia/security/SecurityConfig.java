@@ -34,31 +34,33 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        var paths = org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.withDefaults();
-        var protegidas = new org.springframework.security.web.util.matcher.OrRequestMatcher(
-                paths.matcher("/login"), paths.matcher("/logout"), paths.matcher("/debug/**"));
         http
-                // Temporary exception for legacy writes pending client migration. Use the same
-                // parsed path matching as the security chain, not raw URL string comparisons.
-                .csrf(csrf -> csrf.ignoringRequestMatchers(
-                        new org.springframework.security.web.util.matcher.NegatedRequestMatcher(protegidas)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/",
                                 "/auth/login",
-                                "/auth/register",
                                 "/auth/recuperar",
-                                "/auth/api/verificar-token",
-                                "/auth/api/verificar-identificacion",
-                                "/auth/cambiar-contrasena-recuperacion",
                                 "/css/**",
                                 "/js/**",
                                 "/img/**",
                                 "/fonts/**")
                         .permitAll()
-                        .requestMatchers("/debug/**").hasRole("ADMIN")
+                        .requestMatchers("/auth/register","/debug/**","/api/alertas/generar-alerta").hasRole("ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST,"/usuarios","/usuarios/*/actualizar","/usuarios/*/eliminar","/usuarios/*/estado","/perfil/usuarios/*/estado","/configuracion/sistema","/productos/nuevo","/productos/editar/*","/productos/eliminar/*","/productos/alertas/*/resolver","/clientes/*/eliminar","/proveedores/*/eliminar").hasRole("ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST,"/api/productos","/api/productos/**","/api/estado_usuarios","/api/estado_usuarios/**","/api/tipo_estados","/api/tipo_estados/**").hasRole("ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.PUT,"/api/productos","/api/productos/**","/api/estado_usuarios","/api/estado_usuarios/**","/api/tipo_estados","/api/tipo_estados/**").hasRole("ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.PATCH,"/api/productos","/api/productos/**","/api/estado_usuarios","/api/estado_usuarios/**","/api/tipo_estados","/api/tipo_estados/**").hasRole("ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.DELETE,"/api/productos","/api/productos/**","/api/clientes","/api/clientes/**","/api/proveedores","/api/proveedores/**","/api/estado_usuarios","/api/estado_usuarios/**","/api/tipo_estados","/api/tipo_estados/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
-                .exceptionHandling(ex -> ex.authenticationEntryPoint(new org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint("/auth/login?reauth")))
+
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(new org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint("/auth/login?reauth"))
+                        .accessDeniedHandler((request,response,error)->{
+                            var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+                            String path=request.getRequestURI().substring(request.getContextPath().length());
+                            if(!"/login".equals(path)&& (auth==null||auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken))
+                                new org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint("/auth/login?reauth").commence(request,response,new org.springframework.security.authentication.InsufficientAuthenticationException("Vuelve a iniciar sesión",error));
+                            else new org.springframework.security.web.access.AccessDeniedHandlerImpl().handle(request,response,error);
+                        }))
                 .formLogin(form -> form
                         .loginPage("/auth/login")
                         .loginProcessingUrl("/login")

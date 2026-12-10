@@ -14,5 +14,17 @@
    if(res.redirected)throw Error('La operación no pudo verificarse. Revisa el registro antes de repetir.');
    return res;
  }
- window.AuroraShield=Object.freeze({request});
+ function submitForm(input,fields={}){
+   const url=new URL(input,window.location.href);
+   if(url.origin!==window.location.origin||url.username||url.password)throw Error('Operación no permitida.');
+   const token=document.querySelector('meta[name="asuras-csrf"]')?.content;
+   const name=document.querySelector('meta[name="asuras-csrf-param"]')?.content;
+   if(!token||!name)throw Error('No se pudo verificar la sesión. Recarga la página.');
+   const form=document.createElement('form');form.method='post';form.action=url.href;form.hidden=true;
+   for(const [key,value] of Object.entries({...fields,[name]:token})){
+      const field=document.createElement('input');field.type='hidden';field.name=key;field.value=String(value??'');form.append(field);
+   }
+   document.body.append(form);form.requestSubmit();
+ }
+ window.AuroraShield=Object.freeze({request,submitForm});
 })();

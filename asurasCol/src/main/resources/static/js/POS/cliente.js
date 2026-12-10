@@ -41,7 +41,7 @@ async function guardarNuevoCliente() {
 
     try {
         // POST /api/clientes — body según ClienteResquestDTO: { nombreCliente, identificacion }
-        const res = await fetch('/api/clientes', {
+        const res = await window.AuroraShield.request('/api/clientes', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ nombreCliente, identificacion })

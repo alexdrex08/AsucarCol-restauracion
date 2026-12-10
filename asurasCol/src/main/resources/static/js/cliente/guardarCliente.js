@@ -17,7 +17,7 @@ async function guardarCliente() {
         const url = esEdicion ? `/api/clientes/${id}` : '/api/clientes';
         const method = esEdicion ? 'PUT' : 'POST';
 
-        const res = await fetch(url, {
+        const res = await window.AuroraShield.request(url, {
             method,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ nombreCliente: nombre, identificacion })

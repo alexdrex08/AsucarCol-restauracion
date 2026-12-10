@@ -40,7 +40,7 @@ public class AlertaInvController {
     public ResponseEntity<List<AlertaInvResponseDTO>> listarPorTipoAlerta(@PathVariable String tipoAlerta) {
         return ResponseEntity.ok(alertaInvService.listarPorTipoYEstado(tipoAlerta, false));
     }
-    @GetMapping("/generar-alerta")
+    @org.springframework.web.bind.annotation.PostMapping("/generar-alerta")
     public ResponseEntity<String> generarAlertasPrueba() {
         scheduler.generarAlertasAutomaticas();
         return ResponseEntity.ok("Alertas generadas");

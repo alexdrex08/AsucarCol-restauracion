@@ -16,7 +16,7 @@ async function guardarProveedor() {
         const url = esEdicion ? `/api/proveedores/${id}` : '/api/proveedores';
         const method = esEdicion ? 'PUT' : 'POST';
 
-        const res = await fetch(url, {
+        const res = await window.AuroraShield.request(url, {
             method,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ nombreProv: nombre, nit })
