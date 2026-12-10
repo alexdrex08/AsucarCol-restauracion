@@ -11,6 +11,9 @@
     <link rel="stylesheet" th:href="@{/css/temas.css}">
     <link rel="stylesheet" th:href="@{/css/liquid-glass.css}">
     <link rel="stylesheet" th:href="@{/css/aurora-components.css}">
+    <link rel="stylesheet" th:href="@{/css/aurora-notifications.css}">
+    <script th:src="@{/js/aurora-bubble.js}" defer></script>
+    <script th:src="@{/js/aurora-notifications.js}" defer></script>
 </head>
 
 <body class="asuras-auth">
@@ -27,10 +30,7 @@
                 </div>
 
                 <!-- Error de registro (correo duplicado, etc.) -->
-                <div th:if="${error}" class="alert alert-danger py-2 mb-3">
-                    <i class="fa-solid fa-circle-exclamation me-2"></i>
-                    <span th:text="${error}"></span>
-                </div>
+                <div th:replace="~{fragments/flash :: notice('error', ${error})}"></div>
 
                 <!--
                     POST a /auth/register — manejado por AuthViewController.

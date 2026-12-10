@@ -27,14 +27,8 @@
                 </div>
 
                 <!-- FLASH -->
-                <div th:if="${mensaje}" class="alert alert-success alert-dismissible fade show shadow-sm">
-                    <i class="fa-solid fa-circle-check me-2"></i><span th:text="${mensaje}"></span>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show shadow-sm">
-                    <i class="fa-solid fa-circle-exclamation me-2"></i><span th:text="${error}"></span>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
+                <div th:replace="~{fragments/flash :: notice('success', ${mensaje})}"></div>
+                <div th:replace="~{fragments/flash :: notice('error', ${error})}"></div>
 
                 <!-- MÉTRICAS -->
                 <div class="row g-4 mb-4">
