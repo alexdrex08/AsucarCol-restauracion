@@ -3,7 +3,8 @@
  'use strict';
  const actual=()=>document.documentElement.dataset.theme==='dark'?'oscuro':'claro';
  const valid=t=>t==='claro'||t==='oscuro';
- function preview(t){if(!valid(t))return;document.body.classList.add('tema-cargado');if(t==='oscuro')document.documentElement.dataset.theme='dark';else delete document.documentElement.dataset.theme;document.querySelectorAll('[data-tema-select]').forEach(s=>s.value=t);}
+ function syncChrome(){const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=actual()==='oscuro'?'#26394e':'#c7d5e2';}
+ function preview(t){if(!valid(t))return;document.body.classList.add('tema-cargado');if(t==='oscuro')document.documentElement.dataset.theme='dark';else delete document.documentElement.dataset.theme;syncChrome();document.querySelectorAll('[data-tema-select]').forEach(s=>s.value=t);}
  let saving=false;
  async function guardar(t){
    if(!valid(t)||saving)return false;
@@ -20,7 +21,7 @@
      window.AG_ACCOUNT_THEME=t;return true;
    }catch(e){preview(old);return false;}finally{saving=false;}
  }
- function init(){requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add('tema-cargado')));document.querySelectorAll('[data-tema-select]').forEach(s=>s.value=actual());}
+ function init(){syncChrome();requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add('tema-cargado')));document.querySelectorAll('[data-tema-select]').forEach(s=>s.value=actual());}
  window.MedicolombiaTheme={preview,guardar,actual,init};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

@@ -1,0 +1,41 @@
+/* Aurora Safe Area Immersion — shared authenticated shell only.
+   Paint the canvas; reserve space for controls, not a separate white strip.
+   Safari owns browser chrome and may choose its own tint. */
+html:has(meta[name="asuras-immersive-shell"]){
+ --ag-safe-top:env(safe-area-inset-top,0px);
+ --ag-safe-right:env(safe-area-inset-right,0px);
+ --ag-safe-bottom:env(safe-area-inset-bottom,0px);
+ --ag-safe-left:env(safe-area-inset-left,0px);
+ background:radial-gradient(ellipse at 5% 5%,var(--aurora-1),transparent 48%),radial-gradient(ellipse at 95% 8%,var(--aurora-3),transparent 48%),radial-gradient(ellipse at 15% 95%,var(--aurora-2),transparent 48%),radial-gradient(ellipse at 95% 92%,var(--aurora-4),transparent 47%),radial-gradient(ellipse at 50% 45%,var(--aurora-5),transparent 70%),var(--mc-bg)!important;
+ background-attachment:fixed!important;
+ min-height:100%;
+}
+html:has(meta[name="asuras-immersive-shell"]) body{
+ background:transparent!important;
+ margin:0;min-height:100vh;min-height:100dvh;box-sizing:border-box;
+ padding:var(--ag-safe-top) var(--ag-safe-right) var(--ag-safe-bottom) var(--ag-safe-left);
+}
+html:has(meta[name="asuras-immersive-shell"]) body>header[role="banner"]{display:flow-root;}
+/* Already-safe Dock and Azoe retain their existing independent positioning.
+   Fixed notifications and Bootstrap dialogs are not constrained by body padding. */
+html:has(meta[name="asuras-immersive-shell"]) .ag-notifications,
+html.aurora-login-page .ag-notifications{
+ left:calc(50% + (env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))/2);
+ width:min(450px,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 24px));
+ max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);
+}
+html:has(meta[name="asuras-immersive-shell"]) .modal{
+ padding-top:var(--ag-safe-top);padding-bottom:var(--ag-safe-bottom);
+}
+@media(max-width:991.98px){
+ html:has(meta[name="asuras-immersive-shell"]) .modal-dialog{
+  margin-left:max(var(--bs-modal-margin,.5rem),var(--ag-safe-left));
+  margin-right:max(var(--bs-modal-margin,.5rem),var(--ag-safe-right));
+ }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ html:has(meta[name="asuras-immersive-shell"]){background:var(--mc-bg)!important;}
+}
+@media(forced-colors:active){
+ html:has(meta[name="asuras-immersive-shell"]){background:Canvas!important;}
+}

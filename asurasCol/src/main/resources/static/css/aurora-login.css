@@ -121,3 +121,15 @@ body.aurora-login .banner::before{background:transparent!important;pointer-event
  body.aurora-login .login-form .text-muted,body.aurora-login .form-check-label{color:CanvasText!important;}
  body.aurora-login .login-form a{color:LinkText!important;}
 }
+
+/* The approved login remains a 100dvh grid. Insets are inside its box,
+   not extra body height. The root tint is a fallback for browser chrome. */
+html.aurora-login-page{background-color:#b7bfdc;}
+body.aurora-login .login-container{
+ padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+}
+html.aurora-login-page .ag-notifications{
+ left:calc(50% + (env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))/2);
+ width:min(450px,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 24px));
+}
+@media(forced-colors:active){html.aurora-login-page{background-color:Canvas;}}

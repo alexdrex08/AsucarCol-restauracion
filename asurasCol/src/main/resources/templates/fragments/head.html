@@ -1,6 +1,8 @@
 <head th:fragment="head(titulo)">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="asuras-immersive-shell" content="1">
+    <meta name="theme-color" content="#c7d5e2" th:content="${temaAurora == 'oscuro' ? '#26394e' : '#c7d5e2'}">
     <meta name="asuras-csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
     <meta name="asuras-csrf-param" th:if="${_csrf != null}" th:content="${_csrf.parameterName}">
     <meta name="asuras-csrf-header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
@@ -84,4 +86,5 @@
 
     <th:block th:replace="${linksExtra} ?: _" />
     <link rel="stylesheet" th:href="@{/css/aurora-clarity.css}">
+    <link rel="stylesheet" th:href="@{/css/aurora-safe-area.css}">
 </head>

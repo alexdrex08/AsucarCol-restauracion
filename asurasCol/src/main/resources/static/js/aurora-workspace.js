@@ -21,9 +21,19 @@
  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
  const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
  const btn=(label,text,fn)=>{const b=make('button','ag-window-button',text);b.type='button';b.title=label;b.setAttribute('aria-label',label);b.addEventListener('click',fn);return b;};
+ function safeBounds(v,insets,gap=8){
+   const left=v.left+Math.max(gap,insets.left||0),top=v.top+Math.max(gap,insets.top||0);
+   const right=v.left+v.width-Math.max(gap,insets.right||0),bottom=v.top+v.height-Math.max(gap,insets.bottom||0);
+   return {left,top,width:Math.max(0,right-left),height:Math.max(0,bottom-top)};
+ }
+ function safeInsets(){
+   if(typeof getComputedStyle!=='function')return {};
+   const css=getComputedStyle(document.documentElement);
+   return Object.fromEntries(['top','right','bottom','left'].map(k=>[k,Math.max(0,parseFloat(css.getPropertyValue?.('--ag-safe-'+k))||0)]));
+ }
  const view=()=>{
-   const v=window.visualViewport,top=(v?.offsetTop||0)+8,left=(v?.offsetLeft||0)+8;
-   const width=Math.max(0,(v?.width||document.documentElement.clientWidth)-16),height=Math.max(0,(v?.height||innerHeight)-16);
+   const v=window.visualViewport;
+   const {top,left,width,height}=safeBounds({top:v?.offsetTop||0,left:v?.offsetLeft||0,width:v?.width||document.documentElement.clientWidth,height:v?.height||innerHeight},safeInsets());
    const nav=document.querySelector('.asuras-glass-nav')?.getBoundingClientRect();
    const y=nav&&nav.bottom>top&&nav.bottom<top+height-180?nav.bottom+8:top;
    const bottom=top+height-(dock&&!dock.hidden?Math.min(Math.max(0,height-100),dock.getBoundingClientRect().height+12):0);
@@ -249,6 +259,6 @@
    window.AuroraConfirm?.registerDirty(dirty);document.addEventListener('aurora:data-changed',markStale);
    window.addEventListener('beforeunload',e=>{if(hasWork()&&!window.AuroraConfirm?.leaving()){e.preventDefault();e.returnValue='';}setTimeout(()=>{submittedForm=null;},0);});
  }
- window.AuroraWorkspace=Object.freeze({enabled,state,affectedOrigin,syncOrigins,refreshOrigin,open,minimize,close:closeWindow,maximize,center,move,resizeBy,all,fit,limits:stats,planOpen,capacity,canMinimize,lastIssue:()=>issue,diagnostics,mountView,suspend,canSwitch,canRebind,hasWork,hasOrigin,originFor,sectionState,openOrigin,markStale,invalidate,keyOf,windowId,snapshot,recoverGeometry});
+ window.AuroraWorkspace=Object.freeze({safeBounds,enabled,state,affectedOrigin,syncOrigins,refreshOrigin,open,minimize,close:closeWindow,maximize,center,move,resizeBy,all,fit,limits:stats,planOpen,capacity,canMinimize,lastIssue:()=>issue,diagnostics,mountView,suspend,canSwitch,canRebind,hasWork,hasOrigin,originFor,sectionState,openOrigin,markStale,invalidate,keyOf,windowId,snapshot,recoverGeometry});
  init();
 })();
