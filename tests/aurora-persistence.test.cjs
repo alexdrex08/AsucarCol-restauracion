@@ -26,6 +26,7 @@ const body=new E('body'),doc={body,documentElement:{clientWidth:1200},querySelec
 function view(kind,label,kinds){const root=new E('main');root.dataset={agView:kind,agLabel:label};for(const k of kinds){const node=new E();node.dataset={agWindow:k,agTitle:k};if(k==='registro'){const f=new E('form');f.values=[['cantidadA','']];node.append(f);}root.append(node);}return root;}
 const marc=view('marcaciones','Marcaciones',['registro','historial']);body.append(marc);
 const loc={pathname:'/app/marcaciones',search:''},w={AG_WORKSPACE:true,addEventListener(){},AuroraConfirm:{registerDirty(){}},visualViewport:{width:1200,height:800,addEventListener(){}}};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../asurasCol/src/main/resources/static/js/aurora-lifecycle.js'),'utf8'),{window:w});
 vm.runInNewContext(source,{window:w,document:doc,location:loc,innerHeight:800,FormData:FD,HTMLDetailsElement:Details,CustomEvent:class{},matchMedia:()=>({matches:true}),setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:()=>0});
 const a=w.AuroraWorkspace,reg=marc.querySelectorAll('[data-ag-window]').find(x=>x.dataset.agWindow==='registro'),f=reg.querySelector('form');
 check(a.open('registro'),'open initial form');f.values=[['cantidadA','17']];check(a.hasWork(),'dirty/open work');

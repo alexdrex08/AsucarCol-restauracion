@@ -30,7 +30,7 @@ function setup(saved,{changed=false,denied=false,mobile=false,pending=false,part
    invalidate(){invalidated++;windows.length=0;}};
  const window={location,history,fetch,DOMParser,AuroraWorkspace:ws,AuroraConfirm:{hasDirty:()=>true},addEventListener(n,f){(events[n]||(events[n]=[])).push(f)},scrollX:0,scrollY:0};
  const context={window,document,sessionStorage,location,history,fetch,DOMParser,URL,URLSearchParams,AbortController,CustomEvent:class{},matchMedia:()=>({matches:true}),setTimeout,clearTimeout,Date};
- vm.runInNewContext(read('aurora-continuity.js'),context);vm.runInNewContext(read('aurora-core.js'),context);
+ vm.runInNewContext(read('aurora-lifecycle.js'),context);vm.runInNewContext(read('aurora-continuity.js'),context);vm.runInNewContext(read('aurora-core.js'),context);
  return {window,requests,windows,applied,data,events,synced,setFail:v=>failSync=v,get invalidated(){return invalidated}};
 }
 async function flush(){for(let i=0;i<100;i++)await Promise.resolve();}

@@ -10,6 +10,9 @@
     <title>Iniciar Sesión - Asuras Col</title>
     <meta name="asuras-login-mode" th:content="${param.logout != null ? 'logout' : (param.reauth != null ? 'reauth' : (param.error != null ? 'error' : 'normal'))}">
     <script th:src="@{/js/aurora-continuity.js}" defer></script>
+    <link rel="stylesheet" th:href="@{/css/aurora-notifications.css}">
+    <script th:src="@{/js/aurora-bubble.js}" defer></script>
+    <script th:src="@{/js/aurora-notifications.js}" defer></script>
     <link rel="stylesheet" th:href="@{/css/temas.css}">
     <link rel="stylesheet" th:href="@{/css/liquid-glass.css}">
     <link rel="stylesheet" th:href="@{/css/aurora-components.css}">
@@ -27,7 +30,7 @@
                     <h4 class="fw-bold mt-2">Asuras Col</h4>
                     <p class="text-muted small">Accede a tu panel de gestión</p>
                 </div>
-                <div th:if="${param.error}" class="alert alert-danger py-2 mb-3">
+                <div th:if="${param.error}" data-ag-flash="error" class="alert alert-danger py-2 mb-3">
 
                     <i class="fa-solid fa-circle-exclamation me-2"></i>
 
@@ -35,7 +38,7 @@
 
                 </div>
 
-                <div th:if="${param.logout}" class="alert alert-success py-2 mb-3">
+                <div th:if="${param.logout}" data-ag-flash="success" class="alert alert-success py-2 mb-3">
 
                     <i class="fa-solid fa-circle-check me-2"></i>
 

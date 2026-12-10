@@ -59,10 +59,8 @@
    const incoming=[...view.querySelectorAll('[data-ag-window]')];
    return [...registry.values()].filter(x=>x.owner===owner&&(x.state!=='static'||dirtyItem(x))).every(x=>incoming.filter(n=>n.dataset.agWindow===x.kind).length===1);
  }
- function disposeEffects(node){for(const [sel,manager] of [['[data-ag-scroll-edge]',window.AuroraScrollEdges],['[data-ag-liquid-tabs]',window.AuroraOptics],['[data-ag-lens]',window.AuroraLenses]]){if(node.matches?.(sel))manager?.destroy(node);node.querySelectorAll(sel).forEach(el=>manager?.destroy(el));}
-   node.querySelectorAll('[data-bs-toggle="tab"],.collapse,[data-bs-toggle="dropdown"]').forEach(el=>{for(const type of ['Tab','Collapse','Dropdown'])window.bootstrap?.[type]?.getInstance(el)?.dispose();});
- }
- function mountEffects(node){window.AuroraComponents?.mount(node);window.AuroraScrollEdges?.scan(node);window.AuroraOptics?.scan(node);window.AuroraLenses?.scan(node);}
+ function disposeEffects(node){window.AuroraLifecycle?.dispose(node);}
+ function mountEffects(node){window.AuroraLifecycle?.mount(node);}
  function affectedOrigin(key,change){
    if(!change)return true;
    if(change.modulo==='marcaciones')return /\/marcaciones(?:\?|$)/.test(key);

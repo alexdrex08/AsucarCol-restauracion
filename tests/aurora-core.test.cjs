@@ -37,6 +37,7 @@ function setup({persistent=false,role='ADMIN'}={}){
  class DOMParser{parseFromString(k){return docs[k];}}
  const win={fetch,DOMParser,history,location:loc,scrollX:0,scrollY:0,scrollTo(x,y){this.scrollX=x;this.scrollY=y;},addEventListener:(k,f)=>wevents[k]=f,
  AuroraWorkspace:{state:()=>windows,...(persistent?{mountView(){},suspend(){},canSwitch:()=>true,canRebind:()=>true,hasWork:()=>dirty||windows.length>0,enabled:true,originFor:k=>k,sectionState:()=>null,openOrigin(k,kind,root){windows.push({id:k+':'+kind,state:'open'});return {ok:true,id:k+':'+kind,title:kind};},invalidate(){invalidated++;windows=[];}}:{})},AuroraConfirm:{hasDirty:()=>dirty},AuroraDashboard:{mount(){mounted++;},dispose(){disposed++;}},AuroraSidebar:{close(){}}};
+ vm.runInNewContext(read('aurora-lifecycle.js'),{window:win});
  vm.runInNewContext(core,{window:win,document:doc,location:loc,history,fetch,DOMParser,URL,URLSearchParams,AbortController,CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts.detail;}},matchMedia:()=>({matches:true}),setTimeout,clearTimeout,Date});
  function click(path,extra={}){
    const a=node('a');a.href=origin+base+path;a.target='';a.closest=()=>a;

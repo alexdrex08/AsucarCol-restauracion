@@ -30,7 +30,7 @@
  let counters={partial:0,fallback:0,failed:0,aborted:0};
  let lastReason='',remoteEpoch=0,remoteRequest=null,remoteCount=0,remoteRevoked=false,syncEpoch=0,syncRequest=null;
  const syncQueue=new Set();
- function revoke(expired=false){if(remoteRevoked)return;syncEpoch++;syncRequest?.abort();syncQueue.clear();if(expired)continuity?.expire(recovering?undefined:ws?.snapshot?.());window.AzoeRemote?.reset();if(!expired)continuity?.clear();remoteRevoked=true;remoteEpoch++;remoteRequest?.abort();ws?.invalidate?.();}
+ function revoke(expired=false){if(remoteRevoked)return;window.AuroraNotifications?.clear();syncEpoch++;syncRequest?.abort();syncQueue.clear();if(expired)continuity?.expire(recovering?undefined:ws?.snapshot?.());window.AzoeRemote?.reset();if(!expired)continuity?.clear();remoteRevoked=true;remoteEpoch++;remoteRequest?.abort();ws?.invalidate?.();}
  let historyIndex=0,rollbackHref=null;
  function restoreHistory(target){if(Number.isInteger(target?.agIndex)&&target.agIndex!==historyIndex&&typeof history.go==='function'){rollbackHref=activeUrl;history.go(historyIndex-target.agIndex);}else{history.replaceState({agCore:marker,agIndex:historyIndex,scrollX:window.scrollX,scrollY:window.scrollY},'',activeUrl);}}
  const status=document.createElement('div');status.className='ag-core-status visually-hidden';status.setAttribute('role','status');status.setAttribute('aria-live','polite');document.body.append(status);
@@ -66,14 +66,12 @@
    });
  }
  function dispose(view){
-   window.AuroraDashboard?.dispose(view);
-   for(const [selector,manager] of [['[data-ag-scroll-edge]',window.AuroraScrollEdges],['[data-ag-liquid-tabs]',window.AuroraOptics],['[data-ag-lens]',window.AuroraLenses]])view.querySelectorAll(selector).forEach(el=>manager?.destroy(el));
-   view.querySelectorAll('[data-bs-toggle="tab"],[data-bs-toggle="collapse"],[data-bs-toggle="dropdown"],[data-bs-toggle="tooltip"]').forEach(el=>{for(const type of ['Tab','Collapse','Dropdown','Tooltip'])window.bootstrap?.[type]?.getInstance(el)?.dispose();});
-   view.querySelectorAll('.collapse').forEach(el=>window.bootstrap?.Collapse?.getInstance(el)?.dispose());
+   window.AuroraLifecycle?.dispose(view,{view:true});
    document.dispatchEvent(new CustomEvent('aurora:view-unmount',{detail:{view}}));
  }
  function mount(view){
-   window.AuroraComponents?.mount(view);window.AuroraBusiness?.mount(view);window.AuroraScrollEdges?.scan(view);window.AuroraOptics?.scan(view);window.AuroraLenses?.scan(view);window.AuroraDashboard?.mount(view);
+   window.AuroraLifecycle?.mount(view,{view:true});
+   window.AuroraNotifications?.consume(view);
    document.dispatchEvent(new CustomEvent('aurora:view-mount',{detail:{view}}));
  }
  function safeMain(doc,id){
@@ -126,7 +124,8 @@
      if(doc.querySelector('meta[name="asuras-shell-account"]')?.content!==identity||!sameSession(doc)||signature(doc)!==menuSignature){revoke();return {ok:false,message:'Cambió la identidad o el menú de permisos. Recarga Asuras antes de continuar.'};}
      const main=safeMain(doc,id);if(!main||!allowed()||!ws.canSwitch(ownerKey))return {ok:false,message:'El apartado no es compatible en este momento.'};
      // A user may have navigated to the origin while this GET was pending.
-     const result=ws.sectionState(ownerKey,kind)?ws.openOrigin(ownerKey,kind):ws.openOrigin(ownerKey,kind,imported(main,url));
+     const remote=imported(main,url);window.AuroraNotifications?.strip(remote);
+     const result=ws.sectionState(ownerKey,kind)?ws.openOrigin(ownerKey,kind):ws.openOrigin(ownerKey,kind,remote);
      if(result.ok)remoteCount++;return result;
    }catch(e){return {ok:false,message:req.signal.aborted?'Solicitud cancelada.':'No pude cargar la ventana. Revisa la conexión.'};}
    finally{if(remoteRequest===req)remoteRequest=null;}
@@ -218,7 +217,8 @@
      const doc=new DOMParser().parseFromString(html,'text/html');
      if(doc.querySelector('meta[name="asuras-shell-account"]')?.content!==identity||!sameSession(doc)||signature(doc)!==menuSignature){revoke();return false;}
      const main=safeMain(doc,id);if(!main||!allowed()||!ws.hasOrigin(path))return false;
-     const result=ws.refreshOrigin(path,imported(main,url));
+     const remote=imported(main,url);window.AuroraNotifications?.strip(remote);
+     const result=ws.refreshOrigin(path,remote);
      return result.updated>0&&result.deferred===0;
    }catch(e){return false;}finally{if(syncRequest===req)syncRequest=null;}
  }
