@@ -1,7 +1,7 @@
 (() => {
  const root=document.getElementById('azoe-root');if(!root)return;
  const $=id=>document.getElementById(id),panel=$('azoe-panel'),launch=$('azoe-launch'),log=$('azoe-log'),form=$('azoe-form'),input=$('azoe-question'),date=$('azoe-date'),dateRow=$('azoe-date-row'),status=$('azoe-status'),suggestions=$('azoe-suggestions');
- let trato=null,tratoPrompt=false,tratoOffered=false,selectionPending=false,localVariant=0;
+ let trato=null,tratoPrompt=false,tratoOffered=false,selectionPending=false,serverPending=false,localVariant=0,sending=false;
  let csrf=null,header='X-CSRF-TOKEN',initialized=false,loaded=false,busy=false,fechaPendiente=false,operando=false,confirmToken=null;
  const element=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el;};
  const scroll=()=>{log.scrollTop=log.scrollHeight;window.AuroraScrollEdges?.refresh(log.parentElement);};
@@ -9,7 +9,7 @@
  const lock=x=>{busy=x;submit.disabled=x;clear.disabled=x;log.setAttribute('aria-busy',String(x));};
  function mostrarFecha(open){dateRow.hidden=!open;$('azoe-date-toggle').setAttribute('aria-expanded',String(open));if(open)date.focus({preventScroll:true});}
  function sugerir(list){suggestions.replaceChildren();suggestions.scrollLeft=0;for(const q of list||[]){const b=element('button','azoe-chip',q);b.type='button';b.onclick=()=>enviar(q);suggestions.append(b);}window.AuroraScrollEdges?.refresh(suggestions.parentElement);}
- function mostrar(r,activo=true,animar=true){
+ function mostrar(r,activo=true,animar=true,origen="servidor"){
   const box=element('article','azoe-reply'+(r.tipo==='error'?' azoe-reply-error':'')+(animar?' ag-motion-message':''));box.append(element('strong','azoe-reply-title',r.titulo),element('p','',r.mensaje));
   if(r.datos?.length){
    const dl=element('dl','azoe-data'),rows=element('div','azoe-result-list');
@@ -25,7 +25,7 @@
   if(r.opciones?.length){const observaciones=r.titulo.startsWith('Operación · observaciones')||r.titulo==='Operación · elegir SPV para observación';const opts=element('div','azoe-choices'+(observaciones?' azoe-observation-choices':''));for(const o of r.opciones){const b=element('button','azoe-choice',observaciones?o.etiqueta:o.numero+'. '+o.etiqueta);b.type='button';b.disabled=!activo;b.onclick=()=>enviar(o.valor);opts.append(b);}box.append(opts);}
   if(r.enlaces?.length){const links=element('div','azoe-links');for(const e of r.enlaces){if(!/^\/(?:restauraciones|clientes)\/\d+(?:\/gestion)?$|^\/marcaciones$|^\/exportaciones\/xlsx\?modulo=(?:restauraciones|clientes|marcaciones)(?:&(?:columnas|estado|fisico|spv|desde|hasta)=[A-Za-z0-9%,_-]+)+$/.test(e.ruta))continue;const a=element('a','',e.texto);a.href=root.dataset.base.replace(/\/$/,'')+e.ruta;links.append(a);}box.append(links);}
   log.append(box);
-  if(activo){selectionPending=r.tipo!=='trato'&&!!r.opciones?.length;operando=r.titulo.startsWith('Operación ·');confirmToken=r.opciones?.find(o=>/^confirmar [a-f0-9]{32}$/.test(o.valor))?.valor||null;fechaPendiente=!!r.pedirFecha;sugerir(r.sugerencias);if(fechaPendiente)mostrarFecha(true);}
+  if(activo){selectionPending=r.tipo!=='trato'&&!!r.opciones?.length;operando=r.titulo.startsWith('Operación ·');confirmToken=r.opciones?.find(o=>/^confirmar [a-f0-9]{32}$/.test(o.valor))?.valor||null;fechaPendiente=!!r.pedirFecha;serverPending=origen==="servidor"&&(operando||selectionPending||fechaPendiente);sugerir(r.sugerencias);if(fechaPendiente)mostrarFecha(true);}
   scroll();
  }
  function mostrarError(titulo,mensaje){mostrar({titulo,mensaje,tipo:'error',datos:[],opciones:[],sugerencias:[],enlaces:[],pedirFecha:false},false);}
@@ -106,18 +106,22 @@
    return true;
  }
  async function enviar(q){
+  if(sending||busy||!loaded)return;sending=true;
+  try{await procesarEnvio(q);}finally{sending=false;}
+ }
+ async function procesarEnvio(q){
   if(busy||!loaded)return;q=q.trim();if(!q)return;if(!operando&&/^(?:cierra|cerrar|oculta) (?:a )?azoe[.!]?$/i.test(q)){input.value='';cerrar();return;}
   if(await gestionarTrato(q))return;
-  if(!operando&&!fechaPendiente&&window.AzoeRemote){
+  if(!serverPending&&!operando&&!fechaPendiente&&window.AzoeRemote){
    lock(true);status.textContent='Comprobando ventanas…';
    let remote=null;try{remote=await window.AzoeRemote.handle(q,root.dataset.base);}finally{lock(false);status.textContent='';}
-   if(remote){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(personalizarLocal(remote));maybeTrato(remote);if(!panel.hidden)input.focus({preventScroll:true});return;}
+   if(remote){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(personalizarLocal(remote),true,true,"local");maybeTrato(remote);if(!panel.hidden)input.focus({preventScroll:true});return;}
   }
   const negocio=/\b(?:export\w*|excel|xlsx|imprim\w*|spv)\b/i.test(q)||(/\b\d{4}\b/.test(q)&&/\b(?:cambia\w*|fecha|producto|cliente)\b/i.test(q));
-  const navigation=operando||negocio?null:window.AzoeNavigation?.handle(q,root.dataset.base);
+  const navigation=serverPending||operando||negocio?null:window.AzoeNavigation?.handle(q,root.dataset.base);
   if(navigation){window.AzoeWorkspace?.clearPending?.();window.AzoeRemote?.clearPending();}
-  const local=operando||negocio?null:(navigation||window.AzoeWorkspace?.handle(q));
-  if(local){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(personalizarLocal(local));maybeTrato(local);status.textContent='';if(!panel.hidden)input.focus({preventScroll:true});if(navigation?.navegacion)navigation.navegacion.click();return;}
+  const local=serverPending||operando||negocio?null:(navigation||window.AzoeWorkspace?.handle(q));
+  if(local){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(personalizarLocal(local),true,true,"local");maybeTrato(local);status.textContent='';if(!panel.hidden)input.focus({preventScroll:true});if(navigation?.navegacion)navigation.navegacion.click();return;}
   lock(true);status.textContent='Consultando…';
   const fecha=date.value||null;
   log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);

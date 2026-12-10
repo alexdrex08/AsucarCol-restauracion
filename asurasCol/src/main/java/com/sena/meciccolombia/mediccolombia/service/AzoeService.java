@@ -67,7 +67,23 @@ public class AzoeService {
         private final AzoeOperaciones.Flujo flujo=new AzoeOperaciones.Flujo();
         public synchronized void identificar(Long id,String nombre){usuarioId=id;usuarioNombre=nombre;}
         private Respuesta saludo(){return bienvenida(nombreTrato());}
-        public synchronized Vista vista(){return new Vista("0.11",List.copyOf(historial),saludo());}
+        public synchronized Vista vista(){
+            if(flujo.paso!=null&&(flujo.vence==null||!java.time.Instant.now().isBefore(flujo.vence))){
+                flujo.limpiar();
+                guardar("Operación caducada",texto("Operación no ejecutada","La operación caducó. Iníciala nuevamente; no se modificó ningún registro por esta caducidad.",List.of()));
+            }
+            // Old confirmation tokens are not actionable history. Keep only the live last preview.
+            var turnos=new ArrayList<Turno>();int i=0;
+            for(var turno:historial){
+                var r=turno.respuesta();boolean ultima=++i==historial.size();
+                if(!ultima||flujo.paso==null){
+                    var opciones=r.opciones().stream().filter(o->!o.valor().matches("(?i)^confirmar [a-f0-9]{32}$")).toList();
+                    if(opciones.size()!=r.opciones().size())r=new Respuesta(r.titulo(),r.mensaje(),r.datos(),opciones,r.sugerencias(),r.enlaces(),r.pedirFecha(),r.cambio());
+                }
+                turnos.add(new Turno(turno.pregunta(),r));
+            }
+            return new Vista("0.11",List.copyOf(turnos),saludo());
+        }
         public synchronized void limpiar(){historial.clear();cancelarConsulta();tema=Tema.GENERAL;varianteSocial=0;varianteTrato=0;}
         private void guardar(String pregunta,Respuesta r){
             historial.addLast(new Turno(pregunta,r));

@@ -18,12 +18,12 @@ const $=id=>nodes[id];
 $('azoe-panel').hidden=true;$('azoe-date-row').hidden=true;$('azoe-root').dataset={endpoint:'/azoe',base:'/'};
 $('azoe-form').querySelector=()=>$('submit');
 const document={getElementById:$,createElement:()=>new Element(),addEventListener(){},dispatchEvent(e){events.push(e)},body:new Element()};
-let record=null,fail=false,requests=0,blocked=false,lastBody=null,events=[];
-const window={AzoeRemote:{async handle(){return null},reset(){record=null;blocked=false},clearPending(){},rememberRecord(spv){record=spv;blocked=false},blockWrites(){blocked=true},context(){return {record,writeBlocked:blocked}}}};
+let record=null,fail=false,requests=0,blocked=false,lastBody=null,events=[],remoteCalls=0,localCalls=0,next=null;
+const window={AzoeWorkspace:{handle(){localCalls++;return null}},AzoeRemote:{async handle(){remoteCalls++;return null},reset(){record=null;blocked=false},clearPending(){},rememberRecord(spv){record=spv;blocked=false},blockWrites(){blocked=true},context(){return {record,writeBlocked:blocked}}}};
 const make=(titulo,mensaje,datos=[])=>({titulo,mensaje,datos,opciones:[],sugerencias:[],enlaces:[],pedirFecha:false});
 const welcome={bienvenida:make('Azoe','Bienvenido'),historial:[]};
 const response=async(url,options)=>{
- if(options?.method==='POST'&&url==='/azoe'){requests++;lastBody=JSON.parse(options.body);if(fail)throw Error('network');return {ok:true,headers:{get:()=> 'application/json'},json:async()=>lastBody.pregunta==='confirmar 0123456789abcdef0123456789abcdef'?{...make('Estado actualizado','Guardado'),cambio:{modulo:'restauraciones',restauraciones:[2]}}:lastBody.pregunta==='ubica SPV 9999'?make('SPV no encontrado','No encontrado'):lastBody.pregunta==='cambia estado a tienda'?make('Operación no ejecutada','Prueba'):make('Restauración 5394000002790','Encontrada',[{etiqueta:'SPV',valor:'5394000002790'}])};}
+ if(options?.method==='POST'&&url==='/azoe'){requests++;lastBody=JSON.parse(options.body);if(fail)throw Error('network');return {ok:true,headers:{get:()=> 'application/json'},json:async()=>next?(typeof next==="function"?next():next):lastBody.pregunta==='confirmar 0123456789abcdef0123456789abcdef'?{...make('Estado actualizado','Guardado'),cambio:{modulo:'restauraciones',restauraciones:[2]}}:lastBody.pregunta==='ubica SPV 9999'?make('SPV no encontrado','No encontrado'):lastBody.pregunta==='cambia estado a tienda'?make('Operación no ejecutada','Prueba'):make('Restauración 5394000002790','Encontrada',[{etiqueta:'SPV',valor:'5394000002790'}])};}
  return {ok:true,headers:{get:()=> 'application/json'},json:async()=>url.endsWith('/limpiar')?welcome:{csrf:'token',csrfHeader:'X-CSRF-TOKEN',conversacion:welcome}};
 };
 vm.runInNewContext(src,{window,document,fetch:response,requestAnimationFrame:f=>f(),CustomEvent:class{constructor(type,opt){this.type=type;this.detail=opt.detail}}});
@@ -49,6 +49,14 @@ async function run(){
  check(lastBody.spvActivo==='5394000002790'&&!lastBody.contextoBloqueado,'SPV inside note does not block active context');
  await send('SPV 2790');await send('cambia estado SPV 9999 a tienda con observación cliente recibido');
  check(lastBody.contextoBloqueado,'explicit SPV outside note blocks old context');
+ next=()=>{next=null;return {...make('Coincidencias del SPV','Selecciona'),opciones:[{numero:1,etiqueta:'SPV 5394000002790',valor:'1'}]};};
+ await send('SPV 2790');let rc=remoteCalls,lc=localCalls;
+ await send('1');check(lastBody.pregunta==='1'&&remoteCalls===rc&&localCalls===lc,'server selection bypasses local interpreters');
+ next=()=>{next=null;return {...make('Fecha pendiente','Selecciona fecha'),pedirFecha:true};};
+ await send('cuanto vendi');rc=remoteCalls;lc=localCalls;await send('Consultar fecha');
+ check(lastBody.pregunta==='Consultar fecha'&&remoteCalls===rc&&localCalls===lc,'server date bypasses local interpreters');
+ const before=requests;$('azoe-question').value='SPV 2790';$('azoe-form').events.submit({preventDefault(){}});$('azoe-form').events.submit({preventDefault(){}});await flush();
+ check(requests===before+1,'simultaneous submissions only one request');
  console.log(checks+' comprobaciones de Azoe UI correctas (DOM y red simulados).');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

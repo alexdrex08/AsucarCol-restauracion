@@ -128,4 +128,11 @@ class AzoeLotesTest {
         assertEquals("Operación · confirmar",r.titulo());
         verify(write,never()).guardarLote(anyList(),anyLong(),anyString(),anyLong());
     }
+
+    @Test void notasNoDeterminanAlcanceNiExportacion(){
+        String n=AzoeLotes.alcanceOperacion("SPV 2947 2803 cambiar a Garantía con observación de Excel 9999");
+        assertTrue(AzoeLotes.lote(n));assertFalse(AzoeLotes.exporta(n));
+        assertEquals(java.util.List.of("2947","2803"),AzoeLotes.numeros(n));
+        assertTrue(AzoeLotes.exporta(AzoeLotes.alcanceOperacion("exportar restauraciones con observaciones")));
+    }
 }

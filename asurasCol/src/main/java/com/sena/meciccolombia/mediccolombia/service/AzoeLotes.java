@@ -34,6 +34,19 @@ final class AzoeLotes {
     static boolean lote(String n){
         return tiene(n,"cambia\\w*|cambie\\w*|pasar|pasa|mueve|actualiza\\w*|modifica\\w*|poner|pon")&&tiene(n,"estado|spv|restauraci\\w*|garantia|tienda|validacion|entregado|taller|borrador")&&(numeros(n).size()>1||tiene(n,"lote|varios|varias|todos|todas")||(numeros(n).size()==1&&tiene(n,"garantia|sin observaciones|sin observacion")));
     }
+    // Extract operation scope before interpreting notes. A quoted number or word in a
+    // restoration observation is data, never a request to export or widen the operation.
+    static String alcanceOperacion(String raw){
+        var m=OBS.matcher(raw);
+        if(!m.find())return normalizar(raw);
+        String antes=normalizar(raw.substring(0,m.start()));
+        if(tiene(antes,"cambia\\w*|cambie\\w*|pasar|pasa|mueve|actualiza\\w*|modifica\\w*|poner|pon|gestiona\\w*")&&
+                tiene(antes,"estado|spv|restauraci\\w*|garantia|tienda|validacion|entregado|taller|borrador")){
+            // Retain the existing explicit "sin observación" single-SPV route.
+            return antes+(normalizar(m.group()).startsWith("sin ")?" sin observacion":"");
+        }
+        return normalizar(raw);
+    }
     static boolean abreviado(String n){return numeros(n).size()>1&&tiene(n,"datos cliente|datos del cliente|fecha|tipo producto|tipo de producto|columnas|cabeceros|spv");}
     static List<String> columnas(String n,String modulo){
         var c=new LinkedHashSet<String>();
@@ -60,8 +73,9 @@ final class AzoeLotes {
     private Respuesta pregunta(String m,String... s){return respuesta("Operación · datos pendientes",m,List.of(),List.of(),List.of(s),List.of());}
     private Respuesta fin(AzoeOperaciones.Flujo f,String m){f.limpiar();return respuesta("Operación no ejecutada",m,List.of(),List.of(),List.of(),List.of());}
     Respuesta comenzar(AzoeOperaciones.Flujo f,String raw,Long uid,LocalDate hoy){
-        String n=normalizar(raw);boolean exp=exporta(n)||(!lote(n)&&abreviado(n));
-        if(!exp&&!lote(n))return null;
+        String n=alcanceOperacion(raw);boolean esLote=lote(n),exp=exporta(n)||(!esLote&&abreviado(n));
+        if(exp&&esLote)return fin(f,"Solicita el cambio de estado y la exportación por separado. No se modificó ningún registro.");
+        if(!exp&&!esLote)return null;
         if(uid==null)return fin(f,"Necesito una sesión válida.");
         f.iniciar(exp?"exportacion":"lote",uid);f.plan=new Plan();f.plan.tipo=f.tipo;f.paso="plan";
         return exp?iniciarExport(f,raw,hoy):iniciarLote(f,raw);
@@ -159,7 +173,7 @@ final class AzoeLotes {
         if(obs.find()){comando=raw.substring(0,obs.start());p.obsDef=true;String marca=normalizar(obs.group());if(marca.startsWith("sin "))p.obs=null;else{String texto=raw.substring(obs.end());var ex=EX.matcher(texto);if(ex.find()){p.obs=limpiarTexto(texto.substring(0,ex.start()));String spv=ex.group(1);int inicio=ex.end();while(true){if(ex.find()){p.excepciones.put(spv,limpiarTexto(texto.substring(inicio,ex.start())));spv=ex.group(1);inicio=ex.end();}else{p.excepciones.put(spv,limpiarTexto(texto.substring(inicio)));break;}}}else p.obs=limpiarTexto(texto);}}
         p.spvs=numeros(comando);p.destino=estado(normalizar(comando));
         if(p.spvs.isEmpty()){p.paso="spvs";return pregunta("Indica los SPV completos o sus últimos cuatro dígitos, separados por coma o espacio.");}
-        if(!tiene(n,"spv|restauraci\\w*")){p.paso="spv-confirm";return pregunta("¿Confirmas que "+String.join(", ",p.spvs)+" son SPV?","Son SPV","Cancelar operación");}
+        if(!tiene(normalizar(comando),"spv|restauraci\\w*")){p.paso="spv-confirm";return pregunta("¿Confirmas que "+String.join(", ",p.spvs)+" son SPV?","Son SPV","Cancelar operación");}
         return avanzarLote(f);
     }
     private static String limpiarTexto(String s){return s.trim().replaceAll("^[\\\"“]|[\\\"”]$","").trim();}

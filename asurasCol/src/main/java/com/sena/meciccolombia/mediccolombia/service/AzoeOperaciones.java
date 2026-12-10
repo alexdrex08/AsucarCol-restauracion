@@ -35,18 +35,18 @@ public class AzoeOperaciones {
     }
     Respuesta procesar(Flujo f,String original,Long usuario,LocalDate hoy,LocalDate elegida,AzoeContexto.Cambio contextual){
         String n=normalizar(original).replaceAll("[.,]+$","");
-        if(f.paso!=null&&(!Objects.equals(f.usuario,usuario)||f.vence==null||Instant.now().isAfter(f.vence)))return cancelar(f,"La operación caducó o cambió la sesión. Iníciala nuevamente.");
+        if(f.paso!=null&&(!Objects.equals(f.usuario,usuario)||f.vence==null||!Instant.now().isBefore(f.vence)))return cancelar(f,"La operación caducó o cambió la sesión. Iníciala nuevamente.");
         if(n.matches("^(?:cancelar(?: operacion)?|cancela|no|no gracias|ya no|mejor no|adios)$")&&f.paso!=null&&!(f.plan!=null&&Set.of("obs","obs-rest","obs-extra","obs-ind","obs-select","obs-listo").contains(f.plan.paso)&&n.equals("no")))return cancelar(f,"Cancelé el borrador. No se modificó ningún registro.");
         var lotes=new AzoeLotes(restauraciones,escrituras);
         if(f.plan!=null)return lotes.continuar(f,original,usuario,hoy);
         if(f.paso==null&&contextual==null){var nueva=lotes.comenzar(f,original,usuario,hoy);if(nueva!=null)return nueva;}
         if(f.paso!=null){
             if("confirmar".equals(f.paso)){
-                if(!n.equals("confirmar "+f.token))return confirmar(f);
+                if(!n.equals("confirmar "+f.token))return vistaPrevia(f);
                 try{
                     // Consume antes de escribir: un segundo envío no repite la operación.
                     String tipo=f.tipo;var v=f.venta;var e=f.estado;int a=f.a,b=f.b;Long id=f.idEstado;String nombre=f.objetivo,obs=f.comentario;f.limpiar();
-                    if("venta".equals(tipo)){escrituras.guardarVenta(v,a,b,usuario);return r("Marcaciones guardadas","Registro diario actualizado: "+a+" tipo A y "+b+" tipo B. Actualiza la vista para consultar las cifras.",List.of(),List.of(),List.of("¿Cuánto vendí hoy?"),List.of(new Enlace("Abrir Marcaciones","/marcaciones"))).conCambio("marcaciones",List.of());}
+                    if("venta".equals(tipo)){if(!hoy.equals(v.fecha()))return aviso("Cambió el día. Inicia un registro de hoy; no se modificó ninguna marcación.");escrituras.guardarVenta(v,a,b,usuario);return r("Marcaciones guardadas","Registro diario actualizado: "+a+" tipo A y "+b+" tipo B. Actualiza la vista para consultar las cifras.",List.of(),List.of(),List.of("¿Cuánto vendí hoy?"),List.of(new Enlace("Abrir Marcaciones","/marcaciones"))).conCambio("marcaciones",List.of());}
                     escrituras.guardarEstado(e,id,nombre,obs,usuario);
                     return r("Estado actualizado","El SPV "+e.spv()+" pasó de "+e.anterior()+" a "+nombre+". Se registró el cambio en el historial.",List.of(),List.of(),List.of(),List.of(new Enlace("Abrir restauración","/restauraciones/"+e.id()))).conCambio("restauraciones",List.of(e.id()));
                 }catch(RuntimeException ex){f.limpiar();return aviso("No se pudo confirmar el cambio. Revisa el registro, los permisos y sus valores actuales antes de intentarlo nuevamente.");}
@@ -129,6 +129,9 @@ public class AzoeOperaciones {
     }
     private Respuesta confirmar(Flujo f){
         f.paso="confirmar";f.token=UUID.randomUUID().toString().replace("-","");f.vence=Instant.now().plusSeconds(300);
+        return vistaPrevia(f);
+    }
+    private Respuesta vistaPrevia(Flujo f){
         var datos=new ArrayList<Dato>();String msg;
         if("venta".equals(f.tipo)){
             datos.add(new Dato("Tienda y fecha",f.venta.tienda()+" · "+f.fecha));
