@@ -1,5 +1,5 @@
 # Aurora Foundation — Condiciones de salida hacia Release Candidate
-Estado de referencia: 4.9.5 aprobado por el usuario 48/48; 4.9.6 pendiente de validación local. Una Release Candidate no equivale a producción.
+Estado de referencia: Aurora Foundation 4.9.6 aprobado por el usuario 42/42 (ajuste visual trasladado a 5.0). RC1 pendiente de pruebas locales y cierre de riesgos de despliegue. Una Release Candidate no equivale a producción.
 
 | Condición | Estado / evidencia necesaria |
 |---|---|
@@ -16,3 +16,9 @@ Estado de referencia: 4.9.5 aprobado por el usuario 48/48; 4.9.6 pendiente de va
 | Publicación | Etiqueta/versión, changelog, backup y rollback probados, revisión del propietario, aprobación explícita antes de merge o despliegue. |
 
 Ninguna casilla se considera cerrada solo por estar documentada. No se añade analítica externa ni se afirma cumplimiento legal o certificación de seguridad. Priorizar bloqueantes según exposición real; no desplegar con credenciales comprometidas o acceso no autorizado conocido.
+
+## RC1 — evidencia y pendientes concretos
+- Inventario de referencia: tres SQL versionados, dos JPG bajo uploads; el SQL principal contiene INSERT en tablas de usuario, cliente, correo, teléfono, dirección y otras. No se ha determinado si son datos reales o sintéticos. No reproducir valores ni distribuir el ZIP fuera del equipo autorizado. Revisar y sanear mediante decisión del responsable; no se ha reescrito el historial ni eliminado archivos.
+- Se añade perfil release optativo, protección de caché de archivos y exclusión de futuros uploads/backups locales mediante gitignore. No hay HTTPS configurado automáticamente ni autorización por registro completa. Las lecturas de `/api/usuarios` incluyen identificación/correo de usuarios y actualmente admiten cuentas autenticadas: verificar necesidad y política de acceso con el propietario antes de producción. `/uploads/**` exige sesión pero no distingue pertenencia por registro. No se ha endurecido esa matriz sin validar el modelo de trabajo compartido.
+- Bootstrap 5.3.3, Font Awesome 6.5.2 y Chart.js 4.4.3 aparecen en referencias CDN inspeccionadas; inventario y revisión integral de terceros/licencias/SRI pendientes. No se afirma que sean versiones actuales o libres de vulnerabilidades.
+- Los tests locales previos 23/23 suites y Maven fueron aprobados para 4.9.6; volver a ejecutarlos en RC1. No se ha realizado escaneo SCA ni probado backup/rollback o HTTPS desde aquí. No publicar etiqueta estable ni desplegar hasta cerrar condiciones aplicables.

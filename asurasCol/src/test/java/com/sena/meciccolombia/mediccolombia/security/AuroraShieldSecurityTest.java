@@ -21,9 +21,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AuroraShieldSecurityTest {
     private AnnotationConfigWebApplicationContext context;
     private MockMvc mvc;
+    @org.junit.jupiter.api.io.TempDir java.nio.file.Path uploads;
     @Configuration
     @EnableWebMvc
-    @Import({SecurityConfig.class,MarcacionSecurityConfig.class,NovedadesAuthenticationSuccessHandler.class,Endpoints.class})
+    @Import({SecurityConfig.class,MarcacionSecurityConfig.class,NovedadesAuthenticationSuccessHandler.class,WebConfig.class,Endpoints.class})
     static class Config {
         // The actual security chains and authentication success handler are imported.
     }
@@ -42,9 +43,11 @@ class AuroraShieldSecurityTest {
         @PostMapping("/usuarios/{id}/restablecer-contrasena") String reset(){return "ok";}
         @PostMapping("/api/ventas") String venta(){return "ok";}
     }
-    @BeforeEach void setup(){
+    @BeforeEach void setup() throws java.io.IOException {
         context=new AnnotationConfigWebApplicationContext();
         context.setServletContext(new MockServletContext());
+        java.nio.file.Files.writeString(uploads.resolve("fixture.txt"),"fixture sin datos personales");
+        org.springframework.test.context.support.TestPropertySourceUtils.addInlinedPropertiesToEnvironment(context, "app.upload.dir="+uploads.toAbsolutePath());
         context.register(Config.class);
         // Register already constructed test doubles directly. This avoids autowiring
         // persistence dependencies into Mockito instances during bean initialization.
@@ -89,5 +92,12 @@ class AuroraShieldSecurityTest {
         mvc.perform(post("/usuarios/2/restablecer-contrasena").with(user("a").roles("ADMIN")).with(csrf())).andExpect(status().isOk());
         mvc.perform(get("/api/alertas/generar-alerta").with(user("a").roles("ADMIN"))).andExpect(status().isMethodNotAllowed());
         mvc.perform(post("/api/alertas/generar-alerta").with(user("u").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+    }
+    @Test void archivoPrivadoNoSeCacheaNiSeSirveSinSesion() throws Exception {
+        mvc.perform(get("/uploads/fixture.txt")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/uploads/fixture.txt").with(user("u").roles("USER")))
+            .andExpect(status().isOk())
+            .andExpect(content().string("fixture sin datos personales"))
+            .andExpect(header().string("Cache-Control",org.hamcrest.Matchers.containsString("no-store")));
     }
 }

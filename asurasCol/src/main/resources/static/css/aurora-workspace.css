@@ -66,7 +66,7 @@
    Use the measured launcher footprint rather than letting the dock grow over Azoe. */
 @media(max-width:635px){
  .ag-workspace-dock{
-  --ag-dock-left:max(8px,env(safe-area-inset-left,0px));
+  --ag-dock-left:max(16px,calc(env(safe-area-inset-left,0px) + 8px));
   --ag-dock-space:max(0px,calc(100vw - var(--ag-dock-left) - var(--ag-dock-reserve,128px)));
   --ag-dock-gap:5px;
   --ag-dock-pad:6px;

@@ -1,0 +1,13 @@
+# Runtime files and local secrets. Existing tracked files remain tracked.
+/uploads/
+/asurasCol/uploads/
+/backups/
+/local-data/
+*.sql.gz
+*.sql.zip
+*.dump
+*.bak
+.env
+.env.*
+!.env.example
+/asurasCol/asuras-local.properties

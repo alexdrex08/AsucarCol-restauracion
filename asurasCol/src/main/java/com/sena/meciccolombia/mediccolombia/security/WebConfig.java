@@ -1,6 +1,7 @@
 package com.sena.meciccolombia.mediccolombia.security;
 
-import java.io.File;
+import java.nio.file.Path;
+import org.springframework.http.CacheControl;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
@@ -16,10 +17,12 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        //Mapeo de ruta
+        // Authenticated photos must not be cached by a shared proxy or browser.
+        String location = Path.of(uploadDir).toAbsolutePath().normalize().toUri().toString();
+        if (!location.endsWith("/")) location += "/";
         registry.addResourceHandler("/uploads/**")
-                .addResourceLocations("file:" + uploadDir)
-                .setCachePeriod(3600);
+                .addResourceLocations(location)
+                .setCacheControl(CacheControl.noStore().cachePrivate());
 
     }
 }
