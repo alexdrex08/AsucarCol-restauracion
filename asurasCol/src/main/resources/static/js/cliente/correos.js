@@ -17,8 +17,7 @@ async function agregarCorreo() {
             idTipoCorreo: parseInt(idTipoCorreo)
         });
         cerrarModal('modalCorreo');
-        mostrarMensaje('Correo agregado correctamente.');
-        setTimeout(() => location.reload(), 800);
+        window.AuroraNotifications.reloadSuccess('correoAgregado');
     } catch (e) {
         mostrarMensaje('Error al agregar el correo: ' + e.message, 'danger');
     }
@@ -33,8 +32,7 @@ async function eliminarCorreo(id) {
         async function () {
             try {
                 await deleteAPI(`/api/correos/${id}`);
-                mostrarMensaje('Correo eliminado.');
-                setTimeout(() => location.reload(), 800);
+                window.AuroraNotifications.reloadSuccess('correoEliminado');
             } catch (e) {
                 mostrarMensaje('Error al eliminar.', 'danger');
             }

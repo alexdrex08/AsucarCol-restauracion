@@ -51,7 +51,7 @@
    const clear=()=>{point=null;if(frame)cancelAnimationFrame(frame);frame=0;dock.querySelectorAll('.ag-dock-icon').forEach(b=>b.style.removeProperty('--ag-dock-scale'));};
    dock.addEventListener('pointermove',e=>{
      if(e.pointerType==='touch'||reduced())return;point=e.clientX;
-     if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(point===null)return;for(const b of dock.querySelectorAll('.ag-dock-icon')){const rect=b.getBoundingClientRect(),d=Math.abs(point-rect.left-rect.width/2);b.style.setProperty('--ag-dock-scale',String(1+.38*Math.max(0,1-d/125)**2));}});
+     if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(point===null)return;const values=[...dock.querySelectorAll('.ag-dock-icon')].map(b=>{const rect=b.getBoundingClientRect(),d=Math.abs(point-rect.left-rect.width/2);return [b,String(1+.38*Math.max(0,1-d/125)**2)];});for(const [b,value] of values)b.style.setProperty('--ag-dock-scale',value);});
    },{passive:true});
    dock.addEventListener('pointerleave',clear);dock.addEventListener('scroll',clear,{passive:true});
    matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',clear);

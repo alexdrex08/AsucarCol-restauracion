@@ -28,18 +28,12 @@
    if(cs.position==='sticky'||cs.position==='fixed')return;
    const id='ag-sense-hover-'+(++seq);
    try{
-     const canvas=document.createElement('canvas');
      const factor=Math.min(1,240/w,160/h),tw=Math.max(1,Math.round(w*factor)),th=Math.max(1,Math.round(h*factor));
-     canvas.width=tw;canvas.height=th;const ctx=canvas.getContext('2d');if(!ctx)return;
-     const img=ctx.createImageData(tw,th),radius=Math.min(w/2,h/2,parseFloat(cs.borderTopLeftRadius)||12);
-     for(let y=0;y<th;y++)for(let x=0;x<tw;x++){
-       const [red,green]=window.AuroraLenses.field((x+.5)*w/tw,(y+.5)*h/th,w,h,radius);
-       const i=(y*tw+x)*4;img.data[i]=red;img.data[i+1]=green;img.data[i+2]=128;img.data[i+3]=255;
-     }
-     ctx.putImageData(img,0,0);
+     const radius=Math.min(w/2,h/2,parseFloat(cs.borderTopLeftRadius)||12);
+     const texture=window.AuroraTextures?.texture(w,h,tw,th,radius,window.AuroraLenses.field);if(!texture)return;
      svgRoot=create('svg',{width:0,height:0,'aria-hidden':'true',focusable:'false',class:'ag-lens-defs'});
      const defs=create('defs'),filter=create('filter',{id,x:0,y:0,width:w,height:h,filterUnits:'userSpaceOnUse',primitiveUnits:'userSpaceOnUse','color-interpolation-filters':'sRGB'});
-     const map=create('feImage',{width:w,height:h,preserveAspectRatio:'none',result:'map'});map.setAttribute('href',canvas.toDataURL('image/png'));
+     const map=create('feImage',{width:w,height:h,preserveAspectRatio:'none',result:'map'});map.setAttribute('href',texture);
      filterMap=create('feDisplacementMap',{in:'SourceGraphic',in2:'map',scale:2+10*(window.AuroraCristalSense?.actual()??50)/100,xChannelSelector:'R',yChannelSelector:'G'});
      filter.append(map,filterMap);defs.append(filter);svgRoot.append(defs);document.body.append(svgRoot);
      const small=active.matches('.btn,.azoe-icon,.azoe-chip,.azoe-choice');
@@ -68,10 +62,11 @@
    if(dirty){dirty=false;build();}
  }
  function queue(){if(!raf)raf=requestAnimationFrame(draw);}
- document.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;point={target:e.target,x:e.clientX,y:e.clientY};queue();},{passive:true});
+ document.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;if(!active&&(!(e.target instanceof Element)||!e.target.closest(selector)))return;point={target:e.target,x:e.clientX,y:e.clientY};queue();},{passive:true});
  document.addEventListener('pointerout',e=>{if(!e.relatedTarget){point=null;queue();}});
  window.addEventListener('blur',()=>{point=null;queue();});
  window.addEventListener('scroll',()=>{if(active){point=null;queue();}},{capture:true,passive:true});
  document.addEventListener('aurora:sense-change',()=>{if(filterMap)filterMap.setAttribute('scale',String(2+10*(window.AuroraCristalSense?.actual()??50)/100));});
  media.forEach(q=>q.addEventListener?.('change',()=>{point=null;queue();}));
+ window.addEventListener('pagehide',()=>{if(raf)cancelAnimationFrame(raf);raf=0;point=null;reset();});
 })();

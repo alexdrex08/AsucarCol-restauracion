@@ -20,8 +20,7 @@ async function agregarDireccion() {
             idTipoDireccion: idTipo
         });
         cerrarModal('modalDireccion');
-        mostrarMensaje('Dirección agregada correctamente.');
-        setTimeout(() => location.reload(), 800);
+        window.AuroraNotifications.reloadSuccess('direccionAgregada');
     } catch (e) { mostrarMensaje('Error: ' + e.message, 'danger'); }
 }
 
@@ -33,8 +32,7 @@ function eliminarDireccion(id) {
         async function () {
             try {
                 await deleteAPI(`/api/direccions/${id}`);
-                mostrarMensaje('Dirección eliminada.');
-                setTimeout(() => location.reload(), 800);
+                window.AuroraNotifications.reloadSuccess('direccionEliminada');
             } catch (e) {
                 mostrarMensaje('Error al eliminar.', 'danger');
             }

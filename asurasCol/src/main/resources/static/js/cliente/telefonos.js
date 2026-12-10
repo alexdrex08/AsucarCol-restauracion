@@ -20,8 +20,7 @@ async function agregarTelefono() {
             idTipoTelefono: parseInt(idTipo)
         });
         cerrarModal('modalTelefono');
-        mostrarMensaje('Teléfono agregado correctamente.');
-        setTimeout(() => location.reload(), 800);
+        window.AuroraNotifications.reloadSuccess('telefonoAgregado');
     } catch (e) {
         mostrarMensaje('Error al agregar el teléfono: ' + e.message, 'danger');
     }
@@ -36,8 +35,7 @@ function eliminarTelefono(id) {
         async function () {
             try {
                 await deleteAPI(`/api/telefonos/${id}`);
-                mostrarMensaje('Teléfono eliminado.');
-                setTimeout(() => location.reload(), 800);
+                window.AuroraNotifications.reloadSuccess('telefonoEliminado');
             } catch (e) {
                 mostrarMensaje('Error al eliminar.', 'danger');
             }

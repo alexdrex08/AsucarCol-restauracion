@@ -45,19 +45,12 @@
        const size=w+'x'+h;if(size===key)return;
        clear();
        try{
-         const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
-         const ctx=canvas.getContext('2d');if(!ctx)return;
-         const image=ctx.createImageData(w,h);
          const radius=Math.min(h/2,w/2,22);
-         for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-           const [red,green]=field(x+.5,y+.5,w,h,radius),i=(y*w+x)*4;
-           image.data[i]=red;image.data[i+1]=green;image.data[i+2]=128;image.data[i+3]=255;
-         }
-         ctx.putImageData(image,0,0);
+         const data=window.AuroraTextures?.texture(w,h,w,h,radius,field);if(!data)return;
          defsRoot=svg('svg',{width:0,height:0,'aria-hidden':'true',focusable:'false',class:'ag-lens-defs'});
          const defs=svg('defs'),filter=svg('filter',{id,x:0,y:0,width:w,height:h,filterUnits:'userSpaceOnUse',primitiveUnits:'userSpaceOnUse','color-interpolation-filters':'sRGB'});
          const texture=svg('feImage',{x:0,y:0,width:w,height:h,preserveAspectRatio:'none',result:'field'});
-         texture.setAttribute('href',canvas.toDataURL('image/png'));
+         texture.setAttribute('href',data);
          filter.append(texture,svg('feDisplacementMap',{in:'SourceGraphic',in2:'field',scale:2+10*(window.AuroraCristalSense?.actual()??50)/100,xChannelSelector:'R',yChannelSelector:'G'}));
          defs.append(filter);defsRoot.append(defs);document.body.append(defsRoot);
          el.style.setProperty('backdrop-filter','url(#'+id+') blur(var(--ag-sense-button-blur,5px)) saturate(var(--ag-sense-saturation,125%))');

@@ -111,7 +111,7 @@
    const ownerKey=key(url);
    if(ws.sectionState(ownerKey,kind)){if(ws.sectionState(ownerKey,kind).stale&&ws.refreshOrigin&&!recovering)await refreshRemoteOrigin(ownerKey);if(remoteRevoked)return {ok:false,message:'La sesión cambió.'};return ws.openOrigin(ownerKey,kind);}
    if(!ws.canSwitch(ownerKey))return {ok:false,message:'No hay espacio o hay otro periodo de Marcaciones abierto.'};
-   remoteRequest?.abort();const req=new AbortController();remoteRequest=req;const epoch=remoteEpoch;
+   remoteRequest?.abort();const req=new AbortController();remoteRequest=req;const epoch=remoteEpoch,finish=window.AuroraPerformance?.start('remote-open');
    try{
      const res=await fetch(url.href,{method:'GET',credentials:'same-origin',cache:'no-store',redirect:'follow',signal:req.signal,headers:{Accept:'text/html'}});
      if(req.signal.aborted||epoch!==remoteEpoch)return {ok:false,message:'Solicitud cancelada.'};
@@ -128,7 +128,7 @@
      const result=ws.sectionState(ownerKey,kind)?ws.openOrigin(ownerKey,kind):ws.openOrigin(ownerKey,kind,remote);
      if(result.ok)remoteCount++;return result;
    }catch(e){return {ok:false,message:req.signal.aborted?'Solicitud cancelada.':'No pude cargar la ventana. Revisa la conexión.'};}
-   finally{if(remoteRequest===req)remoteRequest=null;}
+   finally{finish?.();if(remoteRequest===req)remoteRequest=null;}
  }
  function saveScroll(){
    if(history.state?.agCore!==marker||location.href!==activeUrl)return;
@@ -148,7 +148,7 @@
    if(!allowed()||!canSwitch(url)){if(pop)restoreHistory(restore);return blocked('Cierra el diálogo o las ventanas del otro periodo antes de continuar. Los borradores se conservan.');}
    if(!force&&!pop&&url.href===activeUrl){stop();return true;}
    if(!pop)saveScroll();
-   stop();const seq=sequence;const request=new AbortController();let committing=false;controller=request;busy(true);report('Cargando apartado…');
+   stop();const seq=sequence;const request=new AbortController();let committing=false;controller=request;const finish=window.AuroraPerformance?.start('navigation');busy(true);report('Cargando apartado…');
    try{
      const response=await fetch(url.href,{method:'GET',credentials:'same-origin',cache:'no-store',redirect:'follow',signal:request.signal,headers:{Accept:'text/html'}});
      if(seq!==sequence)return false;
@@ -182,7 +182,7 @@
      const alert=document.createElement('div');alert.className='alert alert-warning ag-core-error';alert.setAttribute('role','alert');alert.textContent='No se pudo cargar el apartado. La página actual se conserva. ';
      const link=document.createElement('a');link.href=url.href;link.dataset.agFullNavigation='';link.textContent='Abrir con recarga normal';alert.append(link);current.querySelector('.ag-core-error')?.remove();current.prepend(alert);
      return false;
-   }finally{if(seq===sequence){controller=null;busy(false);}}
+   }finally{finish?.();if(seq===sequence){controller=null;busy(false);}}
  }
  try{historyIndex=Number.isInteger(history.state?.agIndex)?history.state.agIndex:0;history.replaceState({...history.state,agCore:marker,agIndex:historyIndex,scrollX:window.scrollX,scrollY:window.scrollY},'',location.href);history.scrollRestoration='manual';}catch(e){bar.remove();status.remove();window.AuroraCore=Object.freeze(api);return;}
  document.addEventListener('click',e=>{
@@ -205,7 +205,7 @@
    let url;try{url=new URL(path,origin);}catch(e){return false;}
    const id=identify(url);if(key(url)!==path||!['restauracion-detalle','marcaciones'].includes(id))return false;
    if(!allowed())return false;
-   const req=new AbortController();syncRequest?.abort();syncRequest=req;const remoteAtStart=remoteEpoch;
+   const req=new AbortController();syncRequest?.abort();syncRequest=req;const remoteAtStart=remoteEpoch,finish=window.AuroraPerformance?.start('live-sync');
    const live=()=>!req.signal.aborted&&epoch===syncEpoch&&remoteAtStart===remoteEpoch&&!remoteRevoked;
    try{
      const res=await fetch(url.href,{method:'GET',credentials:'same-origin',cache:'no-store',redirect:'follow',signal:req.signal,headers:{Accept:'text/html'}});
@@ -220,7 +220,7 @@
      const remote=imported(main,url);window.AuroraNotifications?.strip(remote);
      const result=ws.refreshOrigin(path,remote);
      return result.updated>0&&result.deferred===0;
-   }catch(e){return false;}finally{if(syncRequest===req)syncRequest=null;}
+   }catch(e){return false;}finally{finish?.();if(syncRequest===req)syncRequest=null;}
  }
  async function liveSync(change){
    if(remoteRevoked)return;

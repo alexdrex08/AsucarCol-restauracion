@@ -18,8 +18,7 @@ async function agregarProducto(idProducto) {
             precioUnitario: precio
         });
         cerrarModal('modalAgregarProducto');
-        mostrarMensaje('Producto agregado al catálogo correctamente.');
-        setTimeout(() => location.reload(), 800);
+        window.AuroraNotifications.reloadSuccess('productoAgregado');
     } catch (e) {
         mostrarMensaje('Error al agregar el producto: ' + e.message, 'danger');
     }
@@ -33,8 +32,7 @@ function quitarProducto(idProveedor, idProducto) {
         async function () {
             try {
                 await deleteAPI(`/api/detalle-proveedor-producto/${idProveedor}/${idProducto}`);
-                mostrarMensaje('Producto removido del catálogo.');
-                setTimeout(() => location.reload(), 800);
+                window.AuroraNotifications.reloadSuccess('productoEliminado');
             } catch (e) {
                 mostrarMensaje('Error al quitar el producto.', 'danger');
             }
