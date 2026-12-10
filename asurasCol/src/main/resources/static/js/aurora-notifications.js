@@ -6,7 +6,7 @@
  const capacity=()=>Number.isFinite(window.innerHeight)&&window.innerHeight<600?2:MAX;
  const types={success:{title:'Correcto',glyph:'✓'},error:{title:'Error',glyph:'!'},warning:{title:'Advertencia',glyph:'!'},info:{title:'Información',glyph:'i'}};
  let host=null,timer=null,exiting=null,exitTimer=null,nextId=0,pausedAt=null,returnFocus=null;
- const visible=[],pending=[],seen=new WeakSet();
+ const visible=[],pending=[],seen=new WeakSet(),shifts=new WeakMap();
  const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)')?.matches||false;
  const now=()=>performance.now();
  function ensure(){
@@ -50,10 +50,15 @@
    const focus=item.node.contains(document.activeElement);
    const i=visible.indexOf(item);if(i<0)return;
    const following=visible.slice(i+1).map(v=>({node:v.node,top:v.node.getBoundingClientRect().top}));
+   shifts.get(item.node)?.cancel();shifts.delete(item.node);
    visible.splice(i,1);item.node.remove();refill();
    if(!reduced())for(const v of following){
      const dy=v.top-v.node.getBoundingClientRect().top;
-     if(dy)v.node.animate?.([{transform:'translateY('+dy+'px)'},{transform:'translateY(0)'}],{duration:220,easing:'ease-out'});
+     shifts.get(v.node)?.cancel();
+     if(dy){
+       const animation=v.node.animate?.([{transform:'translateY('+dy+'px)'},{transform:'translateY(0)'}],{duration:220,easing:'ease-out'});
+       if(animation)shifts.set(v.node,animation);
+     }
    }
    if(focus){const next=visible[Math.min(i,visible.length-1)]?.close;const fallback=returnFocus?.isConnected?returnFocus:document.querySelector('main h1, main h2, h1, h2');
      if(next)next.focus({preventScroll:true});else if(fallback){if(!fallback.matches('button,a,input,select,textarea,[tabindex]'))fallback.setAttribute('tabindex','-1');fallback.focus({preventScroll:true});}
@@ -72,6 +77,7 @@
    }
    if(exiting||item!==visible[0])return false;
    clearTimeout(timer);timer=null;exiting=item;
+   shifts.get(item.node)?.cancel();shifts.delete(item.node);
    item.node.classList.add('ag-notice-rise');
    const finish=()=>{if(exiting!==item)return;clearTimeout(exitTimer);exitTimer=null;exiting=null;remove(item);};
    if(reduced())finish();else exitTimer=setTimeout(finish,EXIT);
@@ -86,7 +92,7 @@
    }
  }
  function strip(root){for(const el of markers(root))el.remove();}
- function clear(){clearTimeout(timer);clearTimeout(exitTimer);timer=exitTimer=null;exiting=null;visible.length=pending.length=0;pausedAt=null;returnFocus=null;host?.remove();host=null;}
+ function clear(){clearTimeout(timer);clearTimeout(exitTimer);timer=exitTimer=null;exiting=null;for(const item of visible)shifts.get(item.node)?.cancel();visible.length=pending.length=0;pausedAt=null;returnFocus=null;host?.remove();host=null;}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else resumeIfFree();});
  document.addEventListener('focusin',e=>{if(!host?.contains(e.target))returnFocus=e.target;});
  window.addEventListener('pagehide',clear);

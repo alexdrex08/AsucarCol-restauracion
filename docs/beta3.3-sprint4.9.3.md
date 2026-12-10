@@ -7,3 +7,6 @@ Base aprobada ab14777 (4.9.2, 50/50 + parche 5/5). Azoe v0.11.
 - Pendiente validación del navegador y Maven. No es una migración a Angular ni refactor integral de negocio; rendimiento, Azoe Reliability y calidad siguen en sus sprints.
 
 - Migración de 45 bloques de mensajes de operación en 23 plantillas y dos avisos de login. Cola adaptativa de dos tarjetas en pantallas de menos de 600px de alto, cuatro en las demás. Las tarjetas restantes se muestran por turno. Reacomodo de la pila con animación si el navegador la soporta. Pruebas nuevas del ciclo de vida y cola con reloj/DOM simulado.
+
+## Resultados de verificación
+- Aurora Notifications: 33/33 (incluye cancelar reacomodo antes de la salida para que el ascenso no quede sobrescrito). Aurora Lifecycle: 9/9. Aurora Core: 105/105. Aurora Persistence: 44/44. Aurora Recovery: 21/21. Total 212 comprobaciones de JavaScript ejecutadas en V8 con adaptadores Node y DOM/red/reloj simulados. Los tests originales Core/Recovery/Persistence cargan ahora el gestor compartido. No son pruebas de render real; Maven y navegador pendientes.
