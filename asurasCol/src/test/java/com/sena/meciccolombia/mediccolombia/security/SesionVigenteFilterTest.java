@@ -23,7 +23,9 @@ class SesionVigenteFilterTest {
     }
     @Test void invalidaSesionRevocada()throws Exception{
         var servicio=mock(UsuarioSecurityService.class);var anterior=principal("ADMIN","hash",true);
-        when(servicio.loadUserByUsername(anterior.getUsername())).thenReturn(principal("EMPLEADO","hash",true));
+        var actual=principal("EMPLEADO","hash",true);
+        String correo=anterior.getUsername();
+        when(servicio.loadUserByUsername(correo)).thenReturn(actual);
         var req=new MockHttpServletRequest("GET","/principal");var session=new MockHttpSession();req.setSession(session);
         var res=new MockHttpServletResponse();var chain=new MockFilterChain();
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(anterior,"",List.of()));

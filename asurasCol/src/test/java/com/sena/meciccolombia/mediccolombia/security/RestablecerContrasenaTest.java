@@ -24,9 +24,13 @@ class RestablecerContrasenaTest {
         verifyNoInteractions(dao,encoder);
         when(principal.getRol()).thenReturn("ADMIN");
         var admin=mock(Usuario.class);when(admin.getRol()).thenReturn("ADMIN");when(admin.getContrasena()).thenReturn("hash");
+        when(admin.getActivo()).thenReturn(Boolean.TRUE);
         when(dao.findById(1L)).thenReturn(Optional.of(admin));
         assertThrows(AccessDeniedException.class,()->c.reset(2L,"actual",clave,clave,true,auth,flash));
         when(encoder.matches("actual","hash")).thenReturn(true);
+        when(admin.getActivo()).thenReturn(Boolean.FALSE);
+        assertThrows(AccessDeniedException.class,()->c.reset(2L,"actual",clave,clave,true,auth,flash));
+        when(admin.getActivo()).thenReturn(Boolean.TRUE);
         c.reset(2L,"actual",clave,clave,false,auth,flash);
         verify(dao,never()).findById(2L);
         var target=mock(Usuario.class);when(dao.findById(2L)).thenReturn(Optional.of(target));when(encoder.encode(clave)).thenReturn("nuevo-hash");
