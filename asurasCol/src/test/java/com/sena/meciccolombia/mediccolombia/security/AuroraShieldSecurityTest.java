@@ -1,0 +1,74 @@
+package com.sena.meciccolombia.mediccolombia.security;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockServletContext;
+import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
+import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import static org.mockito.Mockito.mock;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+class AuroraShieldSecurityTest {
+    private AnnotationConfigWebApplicationContext context;
+    private MockMvc mvc;
+    @Configuration
+    @EnableWebMvc
+    @Import({SecurityConfig.class,MarcacionSecurityConfig.class,Endpoints.class})
+    static class Config {
+        @Bean UsuarioSecurityService usuarios(){return mock(UsuarioSecurityService.class);}
+        @Bean NovedadesAuthenticationSuccessHandler novedades(){return mock(NovedadesAuthenticationSuccessHandler.class);}
+    }
+    // Test-only endpoints: exercise real filters without database mutations.
+    @RestController
+    static class Endpoints {
+        @PostMapping("/api/restauraciones/crear") String restauracion(){return "ok";}
+        @DeleteMapping("/api/usuario/{id}/foto") String foto(){return "ok";}
+        @PutMapping("/api/usuarios/{id}") String usuario(){return "ok";}
+        @PostMapping("/debug/generar-alertas") String debug(){return "ok";}
+        @PostMapping("/azoe") String azoe(){return "ok";}
+        @PostMapping("/marcaciones/presupuesto") String presupuesto(){return "ok";}
+        @PostMapping("/legacy-probe") String legacy(){return "ok";}
+    }
+    @BeforeEach void setup(){
+        context=new AnnotationConfigWebApplicationContext();
+        context.setServletContext(new MockServletContext());
+        context.register(Config.class);
+        context.refresh();
+        mvc=MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+    }
+    @AfterEach void close(){if(context!=null)context.close();}
+    @Test void csrfRestauracionesFotosYAsistente() throws Exception {
+        mvc.perform(post("/api/restauraciones/crear").with(user("u").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/restauraciones/crear").with(user("u").roles("USER")).with(csrf().asHeader())).andExpect(status().isOk());
+        mvc.perform(delete("/api/usuario/1/foto").with(user("u").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/usuario/1/foto").with(user("u").roles("USER")).with(csrf().asHeader())).andExpect(status().isOk());
+        mvc.perform(post("/azoe").with(user("u").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(post("/azoe").with(user("u").roles("USER")).with(csrf())).andExpect(status().isOk());
+    }
+    @Test void rolesYDiagnostico() throws Exception {
+        mvc.perform(put("/api/usuarios/1").with(user("u").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(put("/api/usuarios/1").with(user("a").roles("ADMIN")).with(csrf())).andExpect(status().isOk());
+        mvc.perform(post("/debug/generar-alertas").with(user("a").roles("ADMIN"))).andExpect(status().isForbidden());
+        mvc.perform(post("/debug/generar-alertas").with(user("u").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post("/debug/generar-alertas").with(user("a").roles("ADMIN")).with(csrf())).andExpect(status().isOk());
+        mvc.perform(get("/debug/generar-alertas").with(user("a").roles("ADMIN"))).andExpect(status().isMethodNotAllowed());
+        mvc.perform(post("/marcaciones/presupuesto").with(user("u").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+    }
+    @Test void loginLogoutYExcepcionTemporal() throws Exception {
+        mvc.perform(post("/login").param("correo","u").param("contrasena","x")).andExpect(status().isForbidden());
+        mvc.perform(post("/logout").with(user("u").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(post("/logout").with(user("u").roles("USER")).with(csrf())).andExpect(redirectedUrl("/auth/login?logout"));
+        // Explicitly documents remaining gap; remove this expectation once legacy migration is complete.
+        mvc.perform(post("/legacy-probe").with(user("u").roles("USER"))).andExpect(status().isOk());
+    }
+}

@@ -34,13 +34,14 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        var paths = org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.withDefaults();
+        var protegidas = new org.springframework.security.web.util.matcher.OrRequestMatcher(
+                paths.matcher("/login"), paths.matcher("/logout"), paths.matcher("/debug/**"));
         http
-                .csrf(csrf -> csrf.ignoringRequestMatchers(request -> {
-                    // Transitional exception: other legacy writes need explicit client migration.
-                    // Login, logout and diagnostics must ALWAYS require a CSRF token.
-                    String path = request.getRequestURI().substring(request.getContextPath().length());
-                    return !("/login".equals(path) || "/logout".equals(path) || path.startsWith("/debug/"));
-                }))
+                // Temporary exception for legacy writes pending client migration. Use the same
+                // parsed path matching as the security chain, not raw URL string comparisons.
+                .csrf(csrf -> csrf.ignoringRequestMatchers(
+                        new org.springframework.security.web.util.matcher.NegatedRequestMatcher(protegidas)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/",
