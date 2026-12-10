@@ -67,8 +67,9 @@ public class AzoeService {
         private final AzoeOperaciones.Flujo flujo=new AzoeOperaciones.Flujo();
         public synchronized void identificar(Long id,String nombre){usuarioId=id;usuarioNombre=nombre;}
         private Respuesta saludo(){return bienvenida(nombreTrato());}
-        public synchronized Vista vista(){
-            if(flujo.paso!=null&&(flujo.vence==null||!java.time.Instant.now().isBefore(flujo.vence))){
+        public synchronized Vista vista(){return vista(Instant.now());}
+        synchronized Vista vista(Instant ahora){
+            if(flujo.paso!=null&&(flujo.vence==null||!ahora.isBefore(flujo.vence))){
                 flujo.limpiar();
                 guardar("Operación caducada",texto("Operación no ejecutada","La operación caducó. Iníciala nuevamente; no se modificó ningún registro por esta caducidad.",List.of()));
             }
