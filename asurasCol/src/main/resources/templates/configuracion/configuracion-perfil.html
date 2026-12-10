@@ -23,16 +23,8 @@
                 </div>
 
                 <!-- FLASH (contraseña) -->
-                <div th:if="${mensajeContrasena}" class="alert alert-success alert-dismissible fade show shadow-sm">
-                    <i class="fa-solid fa-circle-check me-2"></i>
-                    <span th:text="${mensajeContrasena}"></span>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-                <div th:if="${errorContrasena}" class="alert alert-danger alert-dismissible fade show shadow-sm">
-                    <i class="fa-solid fa-circle-exclamation me-2"></i>
-                    <span th:text="${errorContrasena}"></span>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
+                <div th:replace="~{fragments/flash :: notice('success', ${mensajeContrasena})}"></div>
+                <div th:replace="~{fragments/flash :: notice('error', ${errorContrasena})}"></div>
 
                 <div class="row g-4">
 
@@ -155,12 +147,7 @@
                             </div>
                             <div class="card-body p-3 p-md-4">
 
-                                <div th:if="${mensajeTema}"
-                                    class="alert alert-warning alert-dismissible fade show py-2 small">
-                                    <i class="fa-solid fa-triangle-exclamation me-2"></i>
-                                    <span th:text="${mensajeTema}"></span>
-                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                                </div>
+                                <div th:replace="~{fragments/flash :: notice('warning', ${mensajeTema})}"></div>
 
                                 <form th:action="@{/configuracion/perfil}" method="post" id="formPreferencias">
 
@@ -189,14 +176,8 @@
                                     </button>
                                 </form>
 
-                                <div th:if="${mensaje}" class="alert alert-success mt-3 py-2 small">
-                                    <i class="fa-solid fa-circle-check me-1"></i>
-                                    <span th:text="${mensaje}"></span>
-                                </div>
-                                <div th:if="${error}" class="alert alert-danger mt-3 py-2 small">
-                                    <i class="fa-solid fa-circle-exclamation me-1"></i>
-                                    <span th:text="${error}"></span>
-                                </div>
+                                <div th:replace="~{fragments/flash :: notice('success', ${mensaje})}"></div>
+                                <div th:replace="~{fragments/flash :: notice('error', ${error})}"></div>
                             </div>
                         </div>
 

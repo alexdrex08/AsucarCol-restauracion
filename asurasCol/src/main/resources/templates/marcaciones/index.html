@@ -15,8 +15,8 @@
         <div th:if="${analitica != null}"><label for="semana" class="form-label">Semana del periodo</label><select id="semana" name="semana" class="form-select"><option value="">Automática</option><option th:each="s,it : ${analitica.semanas}" th:value="${it.count}" th:selected="${semanaNumero == it.count}" th:text="'Semana ' + ${it.count}"></option></select></div>
         <button class="btn btn-primary" type="submit">Consultar</button>
     </form>
-    <p th:if="${error}" th:text="${error}" class="alert alert-danger" role="alert"></p>
-    <p th:if="${mensaje}" th:text="${mensaje}" class="alert alert-success" role="status"></p>
+    <div th:replace="~{fragments/flash :: notice('error', ${error})}"></div>
+    <div th:replace="~{fragments/flash :: notice('success', ${mensaje})}"></div>
     <div th:if="${resumen != null}">
     <p id="marcacion-confirmacion-error" class="alert alert-danger d-none" role="alert"></p>
     <div class="marcacion-hero" data-ag-window="cumplimiento" data-ag-title="Cumplimiento y faltantes" data-ag-alias="ventas|resumen de ventas|metas|ritmo|resumen comercial|cumplimiento semanal|cumplimiento mensual|faltantes|presupuesto cumplido">

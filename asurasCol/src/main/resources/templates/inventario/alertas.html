@@ -49,18 +49,8 @@
 
 
                 <!-- Mensajes flash -->
-                <div th:if="${mensaje != null and !mensaje.isEmpty()}"
-                    class="alert alert-success alert-dismissible fade show shadow-sm py-2 mb-3">
-                    <i class="fa-solid fa-circle-check me-2"></i>
-                    <span th:text="${mensaje}"></span>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-                <div th:if="${error != null and !error.isEmpty()}"
-                    class="alert alert-danger alert-dismissible fade show shadow-sm py-2 mb-3">
-                    <i class="fa-solid fa-circle-exclamation me-2"></i>
-                    <span th:text="${error}"></span>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
+                <div th:replace="~{fragments/flash :: notice('success', ${mensaje})}"></div>
+                <div th:replace="~{fragments/flash :: notice('error', ${error})}"></div>
 
                 <!-- TARJETAS DE RESUMEN -->
                 <div class="row g-3 mb-4">

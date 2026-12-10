@@ -16,8 +16,8 @@
                 </div>
                 <span class="ag-customize-account"><i class="fa-regular fa-user" aria-hidden="true"></i> Personal</span>
             </div>
-            <div th:if="${mensaje}" class="alert alert-success" role="status" th:text="${mensaje}"></div>
-            <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+            <div th:replace="~{fragments/flash :: notice('success', ${mensaje})}"></div>
+            <div th:replace="~{fragments/flash :: notice('error', ${error})}"></div>
             <form id="ag-customize-form" method="post" th:action="@{/configuracion/cristal-sense/personalizar}">
                 <div class="ag-customize-grid">
                     <section class="ag-widget ag-widget-sense" aria-labelledby="ag-sense-heading" data-ag-sense-surface>

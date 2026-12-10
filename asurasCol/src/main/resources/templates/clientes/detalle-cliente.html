@@ -47,14 +47,8 @@
                 </div>
 
                 <!-- Mensajes flash -->
-                <div th:if="${mensaje}" class="alert alert-success py-2 mb-3">
-                    <i class="fa-solid fa-circle-check me-2"></i>
-                    <span th:text="${mensaje}"></span>
-                </div>
-                <div th:if="${error}" class="alert alert-danger py-2 mb-3">
-                    <i class="fa-solid fa-circle-exclamation me-2"></i>
-                    <span th:text="${error}"></span>
-                </div>
+                <div th:replace="~{fragments/flash :: notice('success', ${mensaje})}"></div>
+                <div th:replace="~{fragments/flash :: notice('error', ${error})}"></div>
 
                 <!-- Mensajes AJAX (JS) -->
                 <div id="mensajeAjax" class="alert d-none py-2 mb-3">

@@ -23,10 +23,7 @@
             <span class="text-muted small" id="fechaHoraActual"></span>
         </div>
 
-        <div th:if="${error}" class="alert alert-danger py-2 mb-3">
-            <i class="fa-solid fa-circle-exclamation me-2"></i>
-            <span th:text="${error}"></span>
-        </div>
+        <div th:replace="~{fragments/flash :: notice('error', ${error})}"></div>
 
         <form th:action="@{/pedidos/nuevo}" method="post" id="formPedido">
             <div class="row g-4">

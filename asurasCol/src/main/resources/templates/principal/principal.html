@@ -25,8 +25,8 @@
                       <div class="d-grid gap-2 mt-2"><a th:href="@{/dashboard}" class="btn btn-outline-secondary">Ver dashboard <span aria-hidden="true">↗</span></a><button type="button" class="btn btn-outline-secondary" data-azoe-open>Consultar a Azoe <span aria-hidden="true">↗</span></button><a th:href="@{/configuracion/cristal-sense}" class="btn btn-outline-secondary">Personaliza Aurora Glass <span aria-hidden="true">↗</span></a></div>
                     </div>
                   </section>
-                  <div th:if="${mensaje}" class="alert alert-success" role="status" th:text="${mensaje}"></div>
-                  <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+                  <div th:replace="~{fragments/flash :: notice('success', ${mensaje})}"></div>
+                  <div th:replace="~{fragments/flash :: notice('error', ${error})}"></div>
                   <header class="ag-home-heading"><h2>Módulos del sistema</h2><small class="text-muted">Accede al detalle cuando lo necesites.</small></header>
                   <section class="ag-home-grid" aria-label="Módulos">
                     <article class="card ag-home-tile"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i><h3>Restauraciones</h3><strong class="ag-home-number" th:text="${totalRestauraciones}">0</strong><p>Registros y seguimiento de estados.</p><a th:href="@{/restauraciones}" class="btn btn-outline-primary">Ver restauraciones</a></article>
