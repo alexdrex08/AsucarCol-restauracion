@@ -19,8 +19,17 @@ check(head.includes('asuras-immersive-shell')&&head.includes('/css/aurora-safe-a
 check(css.includes('background:transparent!important')&&css.includes('var(--aurora-1)')&&css.includes('var(--aurora-5)'),'canvas gradient');
 for(const edge of ['top','right','bottom','left'])check(css.includes('--ag-safe-'+edge+':env(safe-area-inset-'+edge+',0px)'),'inset '+edge);
 check(css.includes('padding:var(--ag-safe-top) var(--ag-safe-right) var(--ag-safe-bottom) var(--ag-safe-left)'),'body safe content');
-check(lc.includes('height:100vh;height:100dvh;min-height:0')&&lc.includes('padding:env(safe-area-inset-top,0px)'),'login grid remains viewport fit');
+check(lc.includes('height:auto;min-height:100vh;min-height:100dvh;')&&lc.includes('padding:env(safe-area-inset-top,0px)'),'login grid remains viewport fit');
 check(css.includes('forced-colors:active')&&lc.includes('forced-colors:active'),'forced colors');
+check(/html\.aurora-login-page\s*\{[^}]*radial-gradient/s.test(lc),'root owns gradient');
+check(/html\.aurora-login-page body\.aurora-login\s*\{[^}]*background:transparent!important/s.test(lc),'transparent body');
+check(!lc.includes('background-color:#b7bfdc')&&!login.includes('name="theme-color"'),'no forced lilac strips on login');
+check(!lc.includes('background-attachment:fixed'),'no fixed attachment on rotating login');
+check(lc.includes('background-size:100% 100%!important'),'gradient covers full canvas');
+check(lc.includes('orientation:landscape')&&lc.includes('grid-template-areas:"notice notice" "brand form" "help form"'),'compact landscape layout');
+check(lc.includes('grid-area:form;min-width:0')&&lc.includes('min-height:44px'),'landscape controls stay accessible');
+check(lc.includes('html.aurora-login-page{min-height:100vh;min-height:100dvh;}'),'full viewport root');
+check(!/overflow(?:-y)?\s*:\s*hidden/.test(lc),'no vertical clipping');
 const meta={content:''},dataset={},doc={documentElement:{dataset},body:{classList:{add(){}}},querySelector:s=>s.includes('theme-color')?meta:null,querySelectorAll:()=>[],readyState:'complete'};
 const w={};vm.runInNewContext(theme,{window:w,document:doc,requestAnimationFrame:f=>f()});
 check(meta.content==='#c7d5e2','light tint');

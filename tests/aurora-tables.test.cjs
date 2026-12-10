@@ -23,6 +23,11 @@ check(read('static/js/aurora-components.js').includes('window.AuroraTables?.moun
 function region(attrs={},title='Actividad Reciente'){
  return {attrs,hasAttribute:k=>Object.hasOwn(attrs,k),setAttribute:(k,v)=>attrs[k]=v,closest:()=>({querySelector:()=>({textContent:title})})};
 }
+const dashboard=read('templates/dashboard/dashboard.html'),main=read('static/css/main.css');
+check(/\.dash-table\s*\{[^}]*overflow:\s*visible/.test(main),'dashboard card not forced scroll');
+check(!/\.dash-table\s*\{[^}]*overflow:\s*scroll/.test(main),'legacy phantom scrollbar removed');
+check(css.includes('.dash-table>.card-body>.table-responsive')&&css.includes('overflow-x:auto;scrollbar-gutter:auto'),'only inner table owns scroll');
+check(/class="[^"]*dash-table[^"]*"[\s\S]*?<div class="table-responsive">\s*<table/.test(dashboard),'dashboard responsive structure');
 const a=region(),b=region({'tabindex':'-1','aria-label':'Etiqueta existente','role':'group'}),c=region({},'  ');
 const document={querySelectorAll:()=>[a,b,c]},window={};vm.runInNewContext(source,{window,document});
 check(a.attrs.tabindex==='0'&&a.attrs.role==='region','keyboard and role');

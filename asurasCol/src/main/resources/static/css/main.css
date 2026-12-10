@@ -14,7 +14,9 @@ body {
 }
 
 .dash-table {
-    overflow: scroll;
+    /* The inner .table-responsive owns horizontal scrolling. */
+    overflow: visible;
+    min-width: 0;
 }
 
 .hover-card:hover {
