@@ -1,0 +1,9 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const src=fs.readFileSync(path.join(__dirname,'../asurasCol/src/main/resources/static/js/aurora-lifecycle.js'),'utf8');
+let n=0;const check=(v,m)=>{assert.ok(v,m);n++};const calls=[];
+const root={matches:s=>s==='[data-ag-lens]',querySelectorAll:s=>s.includes('tooltip')?[child]:s==='[data-ag-lens]'?[child]:[]};const child={};
+const effects=name=>({scan:r=>calls.push([name,'mount',r]),destroy:r=>calls.push([name,'dispose',r])});
+const window={AuroraComponents:{mount:r=>calls.push(['components','mount',r])},AuroraBusiness:{mount:r=>calls.push(['business','mount',r])},AuroraDashboard:{mount:r=>calls.push(['dashboard','mount',r]),dispose:r=>calls.push(['dashboard','dispose',r])},AuroraScrollEdges:effects('edges'),AuroraOptics:effects('optics'),AuroraLenses:effects('lens'),bootstrap:{Tooltip:{getInstance:r=>({dispose:()=>calls.push(['tooltip','dispose',r])})}}};
+vm.runInNewContext(src,{window});const a=window.AuroraLifecycle;a.mount(root);check(calls.length===4,'window visual effects only');check(!calls.some(x=>x[0]==='business'||x[0]==='dashboard'),'no business or dashboard on window');calls.length=0;a.mount(root,{view:true});check(calls.length===6,'view mount');check(calls.some(x=>x[0]==='business')&&calls.some(x=>x[0]==='dashboard'),'view-only business/dashboard');
+calls.length=0;a.dispose(root);check(calls.filter(x=>x[0]==='lens').length===2,'root and descendant disposed');check(calls.some(x=>x[0]==='tooltip'),'bootstrap cleanup');check(!calls.some(x=>x[0]==='dashboard'),'no dashboard cleanup on window');
+calls.length=0;a.dispose(root,{view:true});check(calls.filter(x=>x[0]==='dashboard').length===1,'dashboard cleanup once');a.mount(null);a.dispose(null);check(calls.length===4,'null no-op');console.log(n+' comprobaciones de Aurora Lifecycle correctas.');

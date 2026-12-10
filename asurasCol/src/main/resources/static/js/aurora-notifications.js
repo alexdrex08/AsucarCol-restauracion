@@ -3,6 +3,7 @@
  'use strict';
  if(window.AuroraNotifications)return;
  const LIFE=5000,EXIT=280,MAX=4;
+ const capacity=()=>Number.isFinite(window.innerHeight)&&window.innerHeight<600?2:MAX;
  const types={success:{title:'Correcto',glyph:'✓'},error:{title:'Error',glyph:'!'},warning:{title:'Advertencia',glyph:'!'},info:{title:'Información',glyph:'i'}};
  let host=null,timer=null,exiting=null,exitTimer=null,nextId=0,pausedAt=null,returnFocus=null;
  const visible=[],pending=[],seen=new WeakSet();
@@ -18,7 +19,7 @@
  function pause(){if(pausedAt===null){pausedAt=now();clearTimeout(timer);timer=null;}}
  function resumeIfFree(){
    if(document.hidden||host?.matches(':hover')||host?.contains(document.activeElement))return;
-   if(pausedAt!==null){const delta=now()-pausedAt;for(const v of visible)v.due+=Math.max(0,now()-Math.max(pausedAt,v.shown));pausedAt=null;}
+   if(pausedAt!==null){for(const v of visible)v.due+=Math.max(0,now()-Math.max(pausedAt,v.shown));pausedAt=null;}
    schedule();
  }
  function schedule(){
@@ -35,12 +36,11 @@
    const title=document.createElement('strong');title.textContent=types[item.type].title;
    const text=document.createElement('p');text.textContent=item.message;
    const close=document.createElement('button');close.type='button';close.className='ag-notice-close';close.textContent='×';close.setAttribute('aria-label','Cerrar notificación: '+types[item.type].title);
-   close.addEventListener('focus',()=>{if(!returnFocus&&document.activeElement!==close)returnFocus=document.activeElement;});
    close.addEventListener('click',()=>dismiss(item.id,true));
    card.append(icon,content,close);layer.append(card);content.append(title,text);
    const shown=now();visible.push({...item,node:card,close,shown,due:shown+LIFE});
  }
- function refill(){while(visible.length<MAX&&pending.length)render(pending.shift());}
+ function refill(){while(visible.length<capacity()&&pending.length)render(pending.shift());}
  function show(type,message){
    const value=String(message??'').trim();if(!value)return null;
    const item={id:++nextId,type:Object.prototype.hasOwnProperty.call(types,type)?type:'info',message:value};
@@ -49,7 +49,12 @@
  function remove(item){
    const focus=item.node.contains(document.activeElement);
    const i=visible.indexOf(item);if(i<0)return;
+   const following=visible.slice(i+1).map(v=>({node:v.node,top:v.node.getBoundingClientRect().top}));
    visible.splice(i,1);item.node.remove();refill();
+   if(!reduced())for(const v of following){
+     const dy=v.top-v.node.getBoundingClientRect().top;
+     if(dy)v.node.animate?.([{transform:'translateY('+dy+'px)'},{transform:'translateY(0)'}],{duration:220,easing:'ease-out'});
+   }
    if(focus){const next=visible[Math.min(i,visible.length-1)]?.close;const fallback=returnFocus?.isConnected?returnFocus:document.querySelector('main h1, main h2, h1, h2');
      if(next)next.focus({preventScroll:true});else if(fallback){if(!fallback.matches('button,a,input,select,textarea,[tabindex]'))fallback.setAttribute('tabindex','-1');fallback.focus({preventScroll:true});}
    }
@@ -85,6 +90,7 @@
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else resumeIfFree();});
  document.addEventListener('focusin',e=>{if(!host?.contains(e.target))returnFocus=e.target;});
  window.addEventListener('pagehide',clear);
+ window.addEventListener('resize',()=>{refill();schedule();});
  window.AuroraNotifications=Object.freeze({show,consume,strip,dismiss,clear,diagnostics:()=>({visible:visible.length,pending:pending.length,exiting:exiting?.id??null,paused:pausedAt!==null})});
  consume();
 })();
