@@ -45,7 +45,7 @@ async function deleteAPI(url) {
 function eliminarCliente(id, nombre) {
     mostrarModalConfirmacion(
         'Eliminar cliente',
-        `¿Estás seguro de que deseas eliminar al cliente <strong>${nombre}</strong>?<br><br>
+        `¿Estás seguro de que deseas eliminar al cliente <strong>${String(nombre).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</strong>?<br><br>
         <span class="text-danger fw-semibold">
             <i class="fa-solid fa-circle-exclamation me-1"></i>
             Esta acción no se puede deshacer.

@@ -11,7 +11,7 @@ function renderPreviewFotosEstado() {
             const col = document.createElement('div');
             col.className = 'col-3 position-relative';
             col.innerHTML = `
-                <img src="${e.target.result}" class="img-fluid rounded"
+                <img src="${e.target.result}" alt="Vista previa de fotografía" class="img-fluid rounded"
                      style="height:80px; width:100%; object-fit:cover;">
                 <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 p-1 lh-1"
                         style="font-size:0.7rem;" title="Quitar">
@@ -29,12 +29,14 @@ function renderPreviewFotosEstado() {
 
 inputFotosEstado?.addEventListener('change', function () {
     const nuevas = Array.from(this.files);
-    let ignoradas = 0;
+    let ignoradas = 0, invalidas=0;
     for (const f of nuevas) {
+        if(!['image/png','image/jpeg'].includes(f.type)||f.size>15*1024*1024){invalidas++;continue;}
         if (fotosEstadoAcumuladas.length >= MAX_FOTOS_ESTADO) { ignoradas++; continue; }
         fotosEstadoAcumuladas.push(f);
     }
-    if (ignoradas > 0) {
+    if(invalidas>0){mostrarMensajeSistema('Fotografías no admitidas','Usa imágenes PNG o JPEG de hasta 15 MB.','warning');}
+    else if (ignoradas > 0) {
         mostrarMensajeSistema(
             'Máximo 4 fotos',
             `Solo se permiten hasta ${MAX_FOTOS_ESTADO} fotos. Se ignoraron ${ignoradas} archivo(s).`,

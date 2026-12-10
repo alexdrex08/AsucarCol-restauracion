@@ -40,7 +40,7 @@ async function deleteAPI(url) {
 function eliminarProveedor(id, nombre) {
     mostrarModalConfirmacion(
         'Eliminar proveedor',
-        `¿Estás seguro de que deseas eliminar este proveedor <strong>${nombre}</strong>?<br><br>
+        `¿Estás seguro de que deseas eliminar este proveedor <strong>${String(nombre).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</strong>?<br><br>
          <span class="text-danger fw-semibold">
              <i class="fa-solid fa-circle-exclamation me-1"></i>
              Esta acción no se puede deshacer.

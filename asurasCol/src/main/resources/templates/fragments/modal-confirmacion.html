@@ -56,12 +56,25 @@
             // Forzamos el color del título por si el tema lo sobreescribe
             label.className = 'modal-title ' + (textoHeader[tipo] || 'text-dark');
 
-            label.innerHTML = `
-            <i class="${iconos[tipo] || 'fa-solid fa-triangle-exclamation'} me-2"></i>
-            ${titulo}
-        `;
-
-            document.getElementById('modalConfirmacionBody').innerHTML = mensaje;
+            const icono=document.createElement('i');icono.className=(iconos[tipo]||'fa-solid fa-triangle-exclamation')+' me-2';icono.setAttribute('aria-hidden','true');
+            label.replaceChildren(icono,document.createTextNode(String(titulo)));
+            // Preserve only the formatting used by existing confirmations. Never insert
+            // arbitrary attributes, event handlers, links, images or executable elements.
+            const parsed=new DOMParser().parseFromString(String(mensaje),'text/html');
+            const body=document.getElementById('modalConfirmacionBody');body.replaceChildren();
+            const tags=new Set(['STRONG','B','EM','I','BR','SPAN','P','UL','OL','LI']);
+            const classes=new Set(['text-danger','text-warning','text-muted','fw-semibold','fw-bold','fa-solid','fa-circle-exclamation','fa-triangle-exclamation','me-1','me-2']);
+            function appendSafe(node,parent){
+                if(node.nodeType===3){parent.append(document.createTextNode(node.textContent));return;}
+                if(node.nodeType!==1)return;
+                if(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','SVG','MATH','TEMPLATE'].includes(node.tagName))return;
+                if(!tags.has(node.tagName)){for(const c of node.childNodes)appendSafe(c,parent);return;}
+                const el=document.createElement(node.tagName.toLowerCase());
+                for(const cls of node.classList)if(classes.has(cls))el.classList.add(cls);
+                parent.append(el);
+                for(const c of node.childNodes)appendSafe(c,el);
+            }
+            for(const n of parsed.body.childNodes)appendSafe(n,body);
 
             const btnCancelar = document.getElementById('btnCancelarAccion');
             btnCancelar.style.display = soloMensaje ? 'none' : '';

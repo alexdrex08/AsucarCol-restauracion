@@ -33,3 +33,7 @@ build/
 .vscode/
 
 node_modules/
+
+# Local credentials — never commit
+/asuras-local.properties
+.env

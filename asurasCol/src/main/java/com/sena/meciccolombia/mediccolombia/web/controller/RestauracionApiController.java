@@ -98,10 +98,10 @@ public class RestauracionApiController {
             RestauracionResumenDTO creada = restauracionService.crear(dto, user.getId(), fotos);
             return ResponseEntity.status(HttpStatus.CREATED).body(creada);
 
-        } catch (IllegalStateException e) {
+        } catch (IllegalStateException | IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("error", "No se pudo completar la operación."));
         }
     }
 
@@ -130,10 +130,10 @@ public class RestauracionApiController {
             RestauracionDetalleDTO actualizada = restauracionService.cambiarEstado(id, dto, user.getId(), fotos);
             return ResponseEntity.ok(actualizada);
 
-        } catch (IllegalStateException e) {
+        } catch (IllegalStateException | IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("error", "No se pudo completar la operación."));
         }
     }
 
@@ -152,8 +152,10 @@ public class RestauracionApiController {
             RestauracionDetalleDTO actualizada = restauracionService.agregarComentario(id, comentario, user.getId(), fotos);
             return ResponseEntity.ok(actualizada);
 
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("error", "No se pudo completar la operación."));
         }
     }
 
@@ -179,7 +181,7 @@ public class RestauracionApiController {
             return ResponseEntity.ok(Map.of("mensaje", "Guía asignada correctamente"));
 
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("error", "No se pudo completar la operación."));
         }
     }
 }

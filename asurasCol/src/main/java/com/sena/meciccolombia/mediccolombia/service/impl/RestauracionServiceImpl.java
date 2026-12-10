@@ -1,6 +1,5 @@
 package com.sena.meciccolombia.mediccolombia.service.impl;
 
-import java.io.File;
 import com.sena.meciccolombia.mediccolombia.service.AzoeRecuento;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -95,7 +94,6 @@ public class RestauracionServiceImpl implements IRestauracionService {
         @Value("${app.upload.dir}")
         private String uploadDir;
 
-        private static final String CARPETA_RESTAURACION = "restauracion/";
 
         // ─────────────────────────────────────────────
         // CREAR
@@ -663,35 +661,37 @@ public class RestauracionServiceImpl implements IRestauracionService {
         // HELPER — GUARDAR FOTOS
         // ─────────────────────────────────────────────
         private void guardarFotos(HistorialRestauracion historial, List<MultipartFile> fotos, String tipo) {
-                if (fotos == null || fotos.isEmpty())
-                        return;
-
-                int max = Math.min(fotos.size(), 4);
-                for (int i = 0; i < max; i++) {
-                        MultipartFile archivo = fotos.get(i);
-                        if (archivo.isEmpty())
-                                continue;
+                if (fotos == null || fotos.isEmpty()) return;
+                if (fotos.size()>4) throw new IllegalArgumentException("Se permiten máximo cuatro fotografías.");
+                java.nio.file.Path carpeta=java.nio.file.Path.of(uploadDir).resolve("restauracion");
+                for (MultipartFile archivo:fotos) {
+                        if(archivo==null||archivo.isEmpty())continue;
+                        if(archivo.getSize()>15L*1024*1024)throw new IllegalArgumentException("Cada foto debe pesar máximo 15 MB.");
+                        java.nio.file.Path destino=null;
                         try {
-                                String extension = archivo.getOriginalFilename()
-                                                .substring(archivo.getOriginalFilename().lastIndexOf("."));
-                                String nombre = "rest_" + historial.getRestauracion().getId()
-                                                + "_" + System.currentTimeMillis() + "_" + i + extension;
-
-                                String carpeta = uploadDir + CARPETA_RESTAURACION;
-                                File dir = new File(carpeta);
-                                if (!dir.exists())
-                                        dir.mkdirs();
-
-                                archivo.transferTo(new File(carpeta + nombre));
-
+                                var imagen=com.sena.meciccolombia.mediccolombia.security.FotoPerfilSegura.leer(archivo.getInputStream(),archivo.getContentType());
+                                String nombre="rest_"+historial.getRestauracion().getId()+"_"+java.util.UUID.randomUUID()+imagen.extension();
+                                java.nio.file.Files.createDirectories(carpeta);
+                                destino=carpeta.resolve(nombre);
+                                if(!javax.imageio.ImageIO.write(imagen.imagen(),imagen.formato(),destino.toFile()))
+                                        throw new java.io.IOException("Formato no disponible");
+                                // Remove newly written files if the DB transaction rolls back.
+                                if(org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()){
+                                        final java.nio.file.Path guardado=destino;
+                                        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                                                new org.springframework.transaction.support.TransactionSynchronization(){
+                                                        @Override public void afterCompletion(int status){
+                                                                if(status!=STATUS_COMMITTED)try{java.nio.file.Files.deleteIfExists(guardado);}catch(java.io.IOException e){/* cleanup is best effort */}
+                                                        }
+                                                });
+                                }
                                 fotoRestauracionDAO.save(FotoRestauracion.builder()
-                                                .historial(historial)
-                                                .urlFoto("/uploads/restauracion/" + nombre)
-                                                .tipo(tipo)
-                                                .build());
-
-                        } catch (Exception e) {
-                                throw new RuntimeException("Error al guardar foto: " + e.getMessage());
+                                        .historial(historial).urlFoto("/uploads/restauracion/"+nombre).tipo(tipo).build());
+                        }catch(IllegalArgumentException ex){
+                                throw ex;
+                        }catch(Exception ex){
+                                if(destino!=null)try{java.nio.file.Files.deleteIfExists(destino);}catch(java.io.IOException ignored){}
+                                throw new IllegalStateException("No se pudo guardar una fotografía.",ex);
                         }
                 }
         }

@@ -31,8 +31,8 @@
                     header.classList.add("bg-warning", "text-dark");
             }
 
-            tituloModal.innerHTML =
-                `<i class="fa-solid fa-circle-exclamation me-2"></i>${titulo}`;
+            const icon=document.createElement('i');icon.className='fa-solid fa-circle-exclamation me-2';icon.setAttribute('aria-hidden','true');
+            tituloModal.replaceChildren(icon,document.createTextNode(String(titulo)));
 
             texto.textContent = mensaje;
 
