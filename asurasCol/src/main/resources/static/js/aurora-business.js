@@ -3,7 +3,7 @@
 'use strict';
 const bound=new WeakSet();let pending=0;
 const once=(el,fn)=>{if(!el||bound.has(el))return;bound.add(el);fn(el);};
-const notice=(near,text)=>{let p=near.querySelector('.ag-business-notice');if(!p){p=document.createElement('p');p.className='alert alert-warning ag-business-notice';p.setAttribute('role','status');near.prepend(p);}p.textContent=text;};
+const notice=(_near,text)=>window.AuroraNotifications?.show('warning',text);
 const ask=(title,msg,yes='Confirmar')=>window.AuroraConfirm.ask(title,msg,{no:'Cancelar',yes});
 const fmt=new Intl.NumberFormat('es-CO',{maximumFractionDigits:0});
 function hidden(f,n,v){let x=f.querySelector('input[name="'+n+'"]');if(!x){x=document.createElement('input');x.type='hidden';x.name=n;f.append(x);}x.value=v==null?'':String(v);}

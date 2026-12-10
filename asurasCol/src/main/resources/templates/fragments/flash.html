@@ -1,8 +1,12 @@
 <th:block xmlns:th="http://www.thymeleaf.org">
-    <!-- Progressive fallback: if JavaScript is unavailable, keep the original message in the page. -->
-    <div th:fragment="notice(tipo, texto)" th:if="${texto != null and !#strings.isEmpty(texto)}"
-         th:attr="data-ag-flash=${tipo},role=${tipo == 'error' or tipo == 'warning' ? 'alert' : 'status'}" class="alert"
-         th:classappend="${tipo == 'error' ? 'alert-danger' : (tipo == 'success' ? 'alert-success' : (tipo == 'warning' ? 'alert-warning' : 'alert-info'))}">
-        <span data-ag-flash-text th:text="${texto}"></span>
-    </div>
+    <th:block th:fragment="notice(tipo, texto)" th:if="${texto != null and !#strings.isEmpty(texto)}">
+        <!-- Inert from the first paint, including while deferred JS downloads. -->
+        <div hidden th:attr="data-ag-flash=${tipo}">
+            <span data-ag-flash-text th:text="${texto}"></span>
+        </div>
+        <noscript data-ag-flash-fallback>
+            <div class="alert" th:classappend="${tipo == 'error' ? 'alert-danger' : (tipo == 'success' ? 'alert-success' : (tipo == 'warning' ? 'alert-warning' : 'alert-info'))}"
+                 th:attr="role=${tipo == 'error' or tipo == 'warning' ? 'alert' : 'status'}" th:text="${texto}"></div>
+        </noscript>
+    </th:block>
 </th:block>

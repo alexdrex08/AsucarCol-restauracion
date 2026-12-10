@@ -30,22 +30,12 @@
                     <h4 class="fw-bold mt-2">Asuras Col</h4>
                     <p class="text-muted small">Accede a tu panel de gestión</p>
                 </div>
-                <div th:if="${param.error}" data-ag-flash="error" class="alert alert-danger py-2 mb-3">
-
-                    <i class="fa-solid fa-circle-exclamation me-2"></i>
-
-                    Correo o contraseña incorrectos.
-
-                </div>
-
-                <div th:if="${param.logout}" data-ag-flash="success" class="alert alert-success py-2 mb-3">
-
-                    <i class="fa-solid fa-circle-check me-2"></i>
-
-                    Has cerrado sesión correctamente.
-
-                </div>
-
+                <th:block th:if="${param.error}">
+                    <div th:replace="~{fragments/flash :: notice('error', 'Correo o contraseña incorrectos.')}"></div>
+                </th:block>
+                <th:block th:if="${param.logout}">
+                    <div th:replace="~{fragments/flash :: notice('success', 'Has cerrado sesión correctamente.')}"></div>
+                </th:block>
                 <div th:if="${param.reauth}" class="alert alert-info py-2 mb-3" role="status">
                     Vuelve a iniciar sesión para continuar. Los cambios sin guardar no se recuperarán.
                 </div>

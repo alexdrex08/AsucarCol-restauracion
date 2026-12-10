@@ -1,0 +1,5 @@
+# Sprint 4.9.4 — Aurora Performance + Notifications Refinement
+Base 65e6ae6 (4.9.3 validado 47/48; arrastre autorizado: mensajes inline y desplazamiento). Azoe v0.11.
+- Los payloads flash de Thymeleaf nacen hidden, no dependen de JavaScript para estar fuera del flujo. Fallback noscript solo sin scripting; Core descarta marcadores y fallback de ventanas remotas. Login usa el mismo fragmento, conserva aviso persistente reauth.
+- Se migran mensajes AJAX de clientes, proveedores, fotos de perfil, aviso de tema y Aurora Business a la cola existente; se retiran los contenedores AJAX antiguos. Confirmaciones, avisos de estado persistentes y errores de campo mantienen su propósito.
+- Operaciones de contactos/catálogo que recargaban a los 800 ms: se guarda exclusivamente un código de éxito predefinido (no texto libre), cuenta/rol, ámbito de sesión y ruta, máximo 30 segundos, una sola lectura, para mostrar el aviso después de la recarga, sin repetir la escritura. No recupera mensajes de otras sesiones ni rutas. Si no hay almacenamiento disponible, se muestra el aviso y se recarga tras 5.3 segundos. 

@@ -3,17 +3,7 @@
 // UTILIDADES
 // =============================================
 function mostrarMensaje(texto, tipo = 'success') {
-    const div = document.getElementById('mensajeAjax');
-    const span = document.getElementById('textoMensajeAjax');
-    const icon = document.getElementById('iconoMensaje');
-    div.className = `alert alert-${tipo} py-2 mb-3`;
-    icon.className = tipo === 'success'
-        ? 'fa-solid fa-circle-check me-2'
-        : 'fa-solid fa-circle-exclamation me-2';
-    span.textContent = texto;
-    div.classList.remove('d-none');
-    // Ocultar después de 3 segundos
-    setTimeout(() => div.classList.add('d-none'), 3000);
+    window.AuroraNotifications.show(tipo === 'danger' ? 'error' : tipo, texto);
 }
 
 function cerrarModal(id) {

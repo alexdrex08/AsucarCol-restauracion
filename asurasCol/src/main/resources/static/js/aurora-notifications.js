@@ -88,15 +88,46 @@
    for(const el of markers(root)){
      if(seen.has(el))continue;seen.add(el);
      const message=(el.querySelector('[data-ag-flash-text]')||el).textContent;
-     show(el.dataset.agFlash,message);el.remove();
+     el.remove();show(el.dataset.agFlash,message);
    }
+   for(const el of root.querySelectorAll('[data-ag-flash-fallback]'))el.remove();
  }
- function strip(root){for(const el of markers(root))el.remove();}
+ function strip(root){for(const el of markers(root))el.remove();for(const el of root.querySelectorAll('[data-ag-flash-fallback]'))el.remove();}
+ // Known, non-sensitive operation codes only. No arbitrary message or business data is stored.
+ const reloadMessages=Object.freeze({
+   correoAgregado:'Correo agregado correctamente.',correoEliminado:'Correo eliminado.',
+   telefonoAgregado:'Teléfono agregado correctamente.',telefonoEliminado:'Teléfono eliminado.',
+   direccionAgregada:'Dirección agregada correctamente.',direccionEliminada:'Dirección eliminada.',
+   productoAgregado:'Producto agregado al catálogo correctamente.',productoEliminado:'Producto removido del catálogo.'
+ });
+ const RELOAD='asuras.notice.reload.v1';
+ function reloadContext(){
+   const account=document.querySelector('meta[name="asuras-shell-account"]')?.content;
+   const scope=document.querySelector('meta[name="asuras-continuity-scope"]')?.content;
+   const path=window.location?.pathname;
+   if(!account||!scope||!path||! /\/(?:clientes|proveedores)\/[1-9]\d*$/.test(path))return null;
+   return {account,scope,path};
+ }
+ function reloadSuccess(code){
+   if(!Object.prototype.hasOwnProperty.call(reloadMessages,code))return false;
+   const context=reloadContext();
+   try{if(!context)throw Error();window.sessionStorage.setItem(RELOAD,JSON.stringify({...context,code,created:Date.now()}));}
+   catch(e){show('success',reloadMessages[code]);setTimeout(()=>window.location.reload(),5300);return true;}
+   window.location.reload();return true;
+ }
+ function consumeReload(){
+   try{
+     const raw=window.sessionStorage.getItem(RELOAD);window.sessionStorage.removeItem(RELOAD);
+     if(!raw)return;
+     const saved=JSON.parse(raw),context=reloadContext(),age=Date.now()-saved.created;
+     if(context&&saved.account===context.account&&saved.scope===context.scope&&saved.path===context.path&&Number.isFinite(age)&&age>=0&&age<30000&&Object.prototype.hasOwnProperty.call(reloadMessages,saved.code))show('success',reloadMessages[saved.code]);
+   }catch(e){/* Storage is optional; never replay an unknown message. */}
+ }
  function clear(){clearTimeout(timer);clearTimeout(exitTimer);timer=exitTimer=null;exiting=null;for(const item of visible)shifts.get(item.node)?.cancel();visible.length=pending.length=0;pausedAt=null;returnFocus=null;host?.remove();host=null;}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else resumeIfFree();});
  document.addEventListener('focusin',e=>{if(!host?.contains(e.target))returnFocus=e.target;});
  window.addEventListener('pagehide',clear);
  window.addEventListener('resize',()=>{refill();schedule();});
- window.AuroraNotifications=Object.freeze({show,consume,strip,dismiss,clear,diagnostics:()=>({visible:visible.length,pending:pending.length,exiting:exiting?.id??null,paused:pausedAt!==null})});
- consume();
+ window.AuroraNotifications=Object.freeze({show,consume,strip,dismiss,clear,reloadSuccess,diagnostics:()=>({visible:visible.length,pending:pending.length,exiting:exiting?.id??null,paused:pausedAt!==null})});
+ consume();consumeReload();
 })();

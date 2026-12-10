@@ -25,28 +25,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // FUNCIÓN PARA MOSTRAR ALERTAS
     // ============================================
     function mostrarAlerta(tipo, mensaje) {
-        const alertas = document.querySelectorAll('.alert-foto');
-        alertas.forEach(a => a.remove());
-
-        const alerta = document.createElement('div');
-        alerta.className = `alert alert-${tipo === 'success' ? 'success' : 'danger'} alert-dismissible fade show py-2 mb-3 alert-foto`;
-        alerta.innerHTML = `
-                    <i class="fa-solid fa-${tipo === 'success' ? 'circle-check' : 'circle-exclamation'} me-2"></i>
-                    <span></span>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                `;
-
-        alerta.querySelector("span").textContent = mensaje;
-        const titulo = document.querySelector('.d-flex.justify-content-between.align-items-center');
-        if (titulo && titulo.parentNode) {
-            titulo.parentNode.insertBefore(alerta, titulo.nextSibling);
-        }
-
-        setTimeout(() => {
-            if (alerta.parentNode) {
-                alerta.remove();
-            }
-        }, 5000);
+        window.AuroraNotifications.show(tipo === 'success' ? 'success' : 'error', mensaje);
     }
 
     // ============================================
