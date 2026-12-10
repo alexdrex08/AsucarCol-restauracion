@@ -240,10 +240,12 @@ class AzoeServiceTest {
         assertTrue(preview.datos().stream().anyMatch(d->d.etiqueta().equals("SPV")&&d.valor().equals(spv)));
         verify(escrituras,never()).guardarEstado(any(),anyLong(),anyString(),nullable(String.class),anyLong());
         String token=preview.opciones().get(0).valor();
+        assertEquals(token,chat.vista().historial().get(chat.vista().historial().size()-1).respuesta().opciones().get(0).valor());
         var fin=svc.consultar(chat,token,mes,null,hoy,spv,false);
         assertEquals("Estado actualizado",fin.titulo());assertEquals(List.of(2L),fin.cambio().restauraciones());
         svc.consultar(chat,token,mes,null,hoy,spv,false);
         verify(escrituras,times(1)).guardarEstado(estado,3L,"Tienda",null,7L);
+        assertTrue(chat.vista().historial().stream().flatMap(turno->turno.respuesta().opciones().stream()).noneMatch(o->o.valor().equals(token)));
         assertTrue(svc.consultar(chat,"Muchas gracias",mes,null,hoy,spv,false).mensaje().contains("Tivo"));
     }
 

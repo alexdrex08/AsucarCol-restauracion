@@ -24,7 +24,7 @@ check(!ask('Vamos a https://evil.test').navegacion,'external URLs not accepted')
 check(!ask('Elegir destino config-general').navegacion,'stale selection cannot navigate');
 check(!ask('Vamos a un apartado inexistente').navegacion,'unknown destination does not navigate');
 const az=read('static/js/azoe.js'),head=read('templates/fragments/head.html');
-check(az.includes('operando?null:window.AzoeNavigation?.handle'),'pending writes take priority');
+check(az.includes('serverPending||operando||negocio?null:window.AzoeNavigation?.handle'),'pending writes take priority');
 check(az.includes('navigation.navegacion.click()'),'uses existing link and confirmation guard');
 check(az.includes('window.AzoeNavigation?.reset()'),'reset on new conversation');
 check(head.includes('/js/azoe-navigation.js'),'script wired');

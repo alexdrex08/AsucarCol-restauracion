@@ -19,7 +19,7 @@ $('azoe-panel').hidden=true;$('azoe-date-row').hidden=true;$('azoe-root').datase
 $('azoe-form').querySelector=()=>$('submit');
 const document={getElementById:$,createElement:()=>new Element(),addEventListener(){},dispatchEvent(e){events.push(e)},body:new Element()};
 let record=null,fail=false,requests=0,blocked=false,lastBody=null,events=[],remoteCalls=0,localCalls=0,next=null;
-const window={AzoeWorkspace:{handle(){localCalls++;return null}},AzoeRemote:{async handle(){remoteCalls++;return null},reset(){record=null;blocked=false},clearPending(){},rememberRecord(spv){record=spv;blocked=false},blockWrites(){blocked=true},context(){return {record,writeBlocked:blocked}}}};
+const window={AzoeWorkspace:{reset(){},handle(){localCalls++;return null}},AzoeRemote:{async handle(){remoteCalls++;return null},reset(){record=null;blocked=false},clearPending(){},rememberRecord(spv){record=spv;blocked=false},blockWrites(){blocked=true},context(){return {record,writeBlocked:blocked}}}};
 const make=(titulo,mensaje,datos=[])=>({titulo,mensaje,datos,opciones:[],sugerencias:[],enlaces:[],pedirFecha:false});
 const welcome={bienvenida:make('Azoe','Bienvenido'),historial:[]};
 const response=async(url,options)=>{
@@ -55,6 +55,7 @@ async function run(){
  next=()=>{next=null;return {...make('Fecha pendiente','Selecciona fecha'),pedirFecha:true};};
  await send('cuanto vendi');rc=remoteCalls;lc=localCalls;await send('Consultar fecha');
  check(lastBody.pregunta==='Consultar fecha'&&remoteCalls===rc&&localCalls===lc,'server date bypasses local interpreters');
+ await send('SPV 2790');next=()=>{next=null;return {...make('Cliente encontrado','Cliente'),enlaces:[{texto:'Abrir cliente',ruta:'/clientes/3'}]};};await send('buscar cliente');await send('cambia estado a tienda');check(lastBody.contextoBloqueado,'client lookup blocks implicit old SPV');
  const before=requests;$('azoe-question').value='SPV 2790';$('azoe-form').events.submit({preventDefault(){}});$('azoe-form').events.submit({preventDefault(){}});await flush();
  check(requests===before+1,'simultaneous submissions only one request');
  console.log(checks+' comprobaciones de Azoe UI correctas (DOM y red simulados).');
