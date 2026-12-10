@@ -4,6 +4,7 @@
  const cache=new Map(),MAX=24;
  const stats={hits:0,misses:0,evictions:0,generated:0};
  function texture(w,h,tw,th,r,field){
+   if(![w,h,tw,th,r].every(Number.isFinite)||w<1||h<1||r<0||!Number.isInteger(tw)||!Number.isInteger(th)||tw<1||th<1||tw>260||th>160||tw*th>38400||typeof field!=='function')return null;
    const key=[w,h,tw,th,r].join(':');
    if(cache.has(key)){const url=cache.get(key);cache.delete(key);cache.set(key,url);stats.hits++;return url;}
    stats.misses++;

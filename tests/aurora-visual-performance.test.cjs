@@ -1,0 +1,17 @@
+/* Verify unchanged edge/indicator state does not mutate DOM. */
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const read=n=>fs.readFileSync(path.join(__dirname,'../asurasCol/src/main/resources/static/js',n),'utf8');
+let count=0,raf=0,queue=new Map(),observers=[],resizes=[];
+const check=(v,m)=>{assert.ok(v,m);count++};
+class El{constructor(){this.children=[];this.dataset={};this.clientWidth=100;this.clientHeight=100;this.scrollWidth=100;this.scrollHeight=300;this.scrollTop=0;this.scrollLeft=0;this.clientTop=0;this.clientLeft=0;this.offsetWidth=50;this.attrs={};this.cls=new Set();this.classList={add:(...v)=>v.forEach(x=>this.cls.add(x)),remove:(...v)=>v.forEach(x=>this.cls.delete(x)),contains:x=>this.cls.has(x)};this.style={setProperty(){}};}append(x){this.children.push(x);x.parent=this}prepend(x){this.children.unshift(x);x.parent=this}remove(){if(this.parent)this.parent.children=this.parent.children.filter(x=>x!==this)}querySelector(s){return s.includes('data-ag-scroll')?this.viewport:s==='.nav-link.active'?this.active:null}querySelectorAll(){return []}setAttribute(k,v){this.attrs[k]=v}getBoundingClientRect(){return {left:10,top:20,width:50,height:30}}addEventListener(){}removeEventListener(){}matches(){return false}}
+const document={createElement:()=>new El(),querySelectorAll:()=>[]};const window={addEventListener(){},removeEventListener(){}};
+class MO{constructor(f){this.f=f;observers.push(this)}observe(){}disconnect(){this.dead=true}}
+class RO{constructor(f){this.f=f;resizes.push(this)}observe(){}unobserve(){}disconnect(){this.dead=true}}
+const context={window,document,HTMLElement:El,ResizeObserver:RO,MutationObserver:MO,requestAnimationFrame:f=>{queue.set(++raf,f);return raf},cancelAnimationFrame:id=>queue.delete(id)};
+const flush=()=>{const jobs=[...queue.values()];queue.clear();jobs.forEach(f=>f())};
+vm.runInNewContext(read('aurora-scroll-edges.js'),context);const e=window.AuroraScrollEdges,frame=new El(),viewport=new El();frame.viewport=viewport;frame.append(viewport);const api=e.mount(frame);flush();
+check(e.diagnostics().active===1&&e.diagnostics().writes===1,'initial lower edge');const initial=e.diagnostics();
+for(let i=0;i<10;i++){api.refresh();observers[0].f([{type:'attributes',target:viewport}]);}flush();
+check(e.diagnostics().checks===initial.checks+1&&e.diagnostics().writes===initial.writes,'one frame and unchanged no writes');check(e.diagnostics().childScans===initial.childScans,'attribute mutation no child scan');
+viewport.scrollTop=50;api.refresh();flush();check(e.diagnostics().writes===2,'scroll changes upper edge');observers[0].f([{type:'childList',target:viewport}]);flush();check(e.diagnostics().childScans===initial.childScans+1,'direct children updated');api.destroy();check(!e.diagnostics().active&&observers[0].dead&&resizes[0].dead,'cleanup');
+vm.runInNewContext(read('aurora-optics.js'),context);const o=window.AuroraOptics,tabs=new El();tabs.active=new El();const t=o.mount(tabs);flush();check(o.diagnostics().writes===4,'first geometry');t.refresh();t.refresh();flush();check(o.diagnostics().checks===2&&o.diagnostics().writes===4,'unchanged geometry no writes');tabs.active.getBoundingClientRect=()=>({left:20,top:20,width:50,height:30});t.refresh();flush();check(o.diagnostics().writes===5,'only changed coordinate');t.destroy();check(!o.diagnostics().active,'optics cleanup');console.log(count+' comprobaciones de optimización visual correctas.');

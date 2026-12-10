@@ -2,9 +2,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const src=fs.readFileSync(path.join(__dirname,'../asurasCol/src/main/resources/static/js/aurora-notifications.js'),'utf8');
 let count=0;const check=(v,m)=>{assert.ok(v,m);count++};
-function setup(reduce=false,height=800){
+function setup(reduce=false,height=800,options={}){
  let now=0,seq=0,tasks=new Map(),pops=[],motions=[],document,window;
- const events={};
+ const events={},storage=options.storage||new Map();let reloads=0;
  class E{
   constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attrs={};this.handlers={};this.textContent='';this.parent=null;this.className='';this.hover=false;this.classList={add:v=>{this.className+=' '+v}}}
   append(...nodes){for(const n of nodes){n.remove();n.parent=this;this.children.push(n);}}
@@ -12,7 +12,7 @@ function setup(reduce=false,height=800){
   setAttribute(k,v){this.attrs[k]=v}
   addEventListener(k,f){(this.handlers[k]??=[]).push(f)}
   fire(k,e={target:this}){for(const f of this.handlers[k]||[])f(e)}
-  matches(s){return s===':hover'?this.hover:s==='[data-ag-flash]'?!!this.dataset.agFlash:s==='[data-ag-flash-text]'?this.attrs['data-ag-flash-text']!==undefined:false;}
+  matches(s){return s===':hover'?this.hover:s==='[data-ag-flash]'?!!this.dataset.agFlash:s==='[data-ag-flash-text]'?this.attrs['data-ag-flash-text']!==undefined:s==='[data-ag-flash-fallback]'?this.attrs['data-ag-flash-fallback']!==undefined:false;}
   contains(e){return e===this||this.children.some(x=>x.contains(e))}
   querySelectorAll(s){return this.children.flatMap(x=>[...(x.matches(s)?[x]:[]),...x.querySelectorAll(s)])}
   querySelector(s){return this.querySelectorAll(s)[0]||null}
@@ -21,14 +21,14 @@ function setup(reduce=false,height=800){
   focus(){document.activeElement=this}
   get isConnected(){return this===document.body||!!this.parent?.isConnected}
  }
- const body=new E('body');document={body,hidden:false,activeElement:body,createElement:t=>new E(t),querySelectorAll:s=>body.querySelectorAll(s),querySelector:s=>body.querySelector(s),addEventListener:(k,f)=>(events[k]??=[]).push(f)};
+ const body=new E('body');document={body,hidden:false,activeElement:body,createElement:t=>new E(t),querySelectorAll:s=>body.querySelectorAll(s),querySelector:s=>s.includes('asuras-shell-account')?{content:options.account||'1:ADMIN'}:s.includes('asuras-continuity-scope')?{content:options.scope||'scope-1'}:body.querySelector(s),addEventListener:(k,f)=>(events[k]??=[]).push(f)};
  const fire=k=>(events[k]||[]).forEach(f=>f({target:document.activeElement}));
- window={innerHeight:height,matchMedia:()=>({matches:reduce}),AuroraBubble:{pop(...args){pops.push(args);return true}},addEventListener:(k,f)=>(events[k]??=[]).push(f)};
+ window={location:{pathname:options.path||'/clientes/1',reload(){reloads++}},sessionStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},innerHeight:height,matchMedia:()=>({matches:reduce}),AuroraBubble:{pop(...args){pops.push(args);return true}},addEventListener:(k,f)=>(events[k]??=[]).push(f)};
  const tick=ms=>{const end=now+ms;while(true){const item=[...tasks].sort((a,b)=>a[1].at-b[1].at||a[0]-b[0])[0];if(!item||item[1].at>end)break;now=item[1].at;tasks.delete(item[0]);item[1].f()}now=end};
  vm.runInNewContext(src,{window,document,performance:{now:()=>now},setTimeout:(f,ms)=>{tasks.set(++seq,{at:now+ms,f});return seq},clearTimeout:id=>tasks.delete(id),queueMicrotask:f=>f()});
  const api=window.AuroraNotifications,host=()=>body.children.find(x=>x.className==='ag-notifications'),cards=()=>host()?.children||[];
  const marker=(type,msg)=>{const el=new E('div');el.dataset.agFlash=type;el.textContent=msg;return el};
- return {api,body,document,window,pops,motions,tick,host,cards,marker,fire,tasks};
+ return {api,body,document,window,pops,motions,tick,host,cards,marker,fire,tasks,storage,reloads:()=>reloads};
 }
 const t=setup(),a=t.api;
 check(a.show('success','')===null,'blank ignored');
@@ -47,4 +47,13 @@ small.document.hidden=true;small.fire('visibilitychange');small.tick(10000);chec
 const r=setup(true);r.api.show('info','Motion');r.cards()[0].children[2].fire('click');check(r.pops.length===0&&!r.host(),'reduced motion no bubble');r.api.show('success','Immediate');r.tick(5000);check(!r.host(),'reduced motion instant expiry');
 const q=setup();q.api.show('info','Focus');q.document.activeElement=q.cards()[0].children[2];q.host().fire('focusin');q.tick(9000);check(q.cards().length===1,'focus pauses');q.document.activeElement=q.body;q.host().fire('focusout');q.tick(5280);check(!q.host(),'focus resume');
 q.api.show('info','Pagehide');q.fire('pagehide');check(!q.host()&&!q.tasks.size,'pagehide disposes queue');
+const reload=setup();check(reload.api.reloadSuccess('correoAgregado')&&reload.reloads()===1,'reload immediately after confirmed write');
+check(!reload.host(),'do not show before reload');
+const saved=reload.storage.get('asuras.notice.reload.v1');check(!!saved&&!saved.includes('Correo agregado correctamente.'),'stores enum not arbitrary text');
+const resumed=setup(false,800,{storage:reload.storage});check(resumed.cards().length===1&&resumed.cards()[0].children[1].children[1].textContent==='Correo agregado correctamente.','after reload exact message');check(!reload.storage.size,'single use');
+resumed.tick(4999);check(resumed.api.diagnostics().exiting===null,'five seconds after reload');resumed.tick(281);check(!resumed.host(),'expire after full display');
+for(const options of [{scope:'other'},{account:'2:USER'},{path:'/proveedores/1'}]){const storage=new Map([['asuras.notice.reload.v1',saved]]);const other=setup(false,800,{...options,storage});check(!other.host()&&!storage.size,'reject mismatched scope/account/path');}
+const expired=JSON.parse(saved);expired.created=Date.now()-31000;check(!setup(false,800,{storage:new Map([['asuras.notice.reload.v1',JSON.stringify(expired)]])}).host(),'expired code discarded');
+check(!reload.api.reloadSuccess('arbitrary text')&&reload.reloads()===1,'unknown message rejected');
+const fallback=setup();const marker=fallback.marker('success','One');const no=fallback.document.createElement('noscript');no.setAttribute('data-ag-flash-fallback','');fallback.body.append(marker,no);fallback.api.consume(fallback.body);check(fallback.cards().length===1&&!marker.isConnected&&!no.isConnected,'remove hidden payload and noscript fallback');
 console.log(count+' comprobaciones de Aurora Notifications correctas.');

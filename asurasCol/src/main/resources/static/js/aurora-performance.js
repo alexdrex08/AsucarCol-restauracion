@@ -3,6 +3,7 @@
  'use strict';
  const samples=new Map(),MAX=40;
  function start(kind){
+   if(!['navigation','remote-open','live-sync'].includes(kind))return ()=>{};
    const t=performance.now();let done=false;
    return ()=>{if(done)return;done=true;const ms=Math.max(0,performance.now()-t);const values=samples.get(kind)||[];values.push(ms);if(values.length>MAX)values.shift();samples.set(kind,values);};
  }
