@@ -23,7 +23,12 @@ public class PrincipalViewController {
     private final ConfiguracionSistemaDAO configuracionSistemaDAO;
 
     @GetMapping("/principal")
-    public String principal(Model modelo, Authentication auth) {
+    public String principal(Model modelo, Authentication auth, jakarta.servlet.http.HttpSession session) {
+        String transition = com.sena.meciccolombia.mediccolombia.security.NovedadesAuthenticationSuccessHandler.TRANSITION_SESSION;
+        synchronized(session){
+            modelo.addAttribute("auroraLoginArrival",Boolean.TRUE.equals(session.getAttribute(transition)));
+            session.removeAttribute(transition);
+        }
         MyUserDetails user = (MyUserDetails) auth.getPrincipal();
         boolean esAdmin = "ADMIN".equals(user.getRol());
 

@@ -1,0 +1,37 @@
+/* Aurora Glass — independent login palette. Scoped to login only. */
+body.aurora-login{
+ --mc-text:#26394a;--mc-text-heading:#132c44;--mc-text-muted:#40566a;
+ --mc-surface:#f8fafc;--mc-border:#8399ac;--glass-accent:#315f7d;--glass-on-accent:#fff;--glass-focus:#145a88;
+ background:radial-gradient(ellipse at 14% 20%,#e9edf2 0%,transparent 52%),radial-gradient(ellipse at 74% 85%,#55758d 0%,transparent 56%),linear-gradient(125deg,#ccdce6 0%,#9ab4c7 42%,#26394e 72%,#142136 100%)!important;
+ background-attachment:fixed!important;color:#26394a!important;
+}
+.aurora-login .login-container{min-height:100vh;min-height:100dvh;height:auto;gap:clamp(0px,2vw,24px);padding:clamp(12px,3vw,36px);align-items:center;}
+.aurora-login .login-form{padding:clamp(4px,2vw,24px);}
+body.aurora-login .login-form>.card{
+ width:100%;max-width:440px!important;padding:clamp(20px,4vw,36px)!important;
+ background:rgba(248,250,252,.94)!important;border:1px solid rgba(255,255,255,.86)!important;
+ border-radius:28px!important;box-shadow:0 22px 65px rgba(12,27,46,.25),inset 0 1px 0 #fff!important;
+ backdrop-filter:blur(24px) saturate(120%)!important;-webkit-backdrop-filter:blur(24px) saturate(120%)!important;
+}
+body.aurora-login .banner{
+ align-self:stretch;min-height:420px;border:1px solid rgba(214,234,249,.32);border-radius:32px;
+ background:linear-gradient(145deg,rgba(26,40,57,.88),rgba(20,33,54,.96))!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 54px rgba(12,27,46,.18);
+ color:#f4f7fa!important;
+}
+.aurora-login .banner::before{border-radius:inherit;background:radial-gradient(ellipse at 75% 15%,rgba(168,206,231,.18),transparent 65%)!important;pointer-events:none;}
+.aurora-login .banner-content,.aurora-login .banner-content h2,.aurora-login .banner-content p{color:#f4f7fa!important;}
+.aurora-login .form-control,.aurora-login .input-group-text{background:#f8fafc!important;color:#26394a!important;border-color:#8399ac!important;}
+.aurora-login .form-control::placeholder{color:#52677a;opacity:1;}
+.aurora-login .login-form .text-muted{color:#40566a!important;}
+.aurora-login .login-form a{color:#145a88!important;text-decoration:underline!important;text-underline-offset:3px;}
+.aurora-login .login-form .btn-primary{min-height:44px;border-radius:14px!important;}
+.aurora-login .login-form .btn-outline-secondary{min-width:44px;}
+.aurora-login .login-form img,.aurora-login .banner img{object-fit:contain;}
+.aurora-login .banner img{background:#f8fafc;border-radius:18px;padding:10px;}
+.ag-login-arrival{animation:ag-login-focus 280ms ease-out;}
+@keyframes ag-login-focus{from{opacity:.45;filter:blur(6px)}to{opacity:1;filter:blur(0px)}}
+@media(max-width:992px){.aurora-login .login-container{justify-content:center}.aurora-login .login-form{flex:0 1 480px;min-width:0}}
+@media(prefers-reduced-motion:reduce){.ag-login-arrival{animation:none!important;}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){body.aurora-login .login-form>.card{background:#f8fafc!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}body.aurora-login .banner{background:#142136!important;}}
+@media(forced-colors:active){body.aurora-login,body.aurora-login .login-form>.card,body.aurora-login .banner{background:Canvas!important;color:CanvasText!important;border:1px solid CanvasText!important;box-shadow:none!important;backdrop-filter:none!important;}.aurora-login .banner-content,.aurora-login .banner-content h2,.aurora-login .banner-content p{color:CanvasText!important;}}

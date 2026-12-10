@@ -19,6 +19,12 @@ public class NovedadesAuthenticationSuccessHandler implements AuthenticationSucc
     @Autowired
     private ConfiguracionSistemaService configuracionService;
 
+    public static final String TRANSITION_HEADER = "X-Asuras-Login";
+    public static final String TRANSITION_SESSION = "aurora.login.transition";
+    public static boolean transitionRequested(HttpServletRequest request) {
+        return "transition-v1".equals(request.getHeader(TRANSITION_HEADER));
+    }
+
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
             Authentication authentication) throws IOException, ServletException {
@@ -35,6 +41,14 @@ public class NovedadesAuthenticationSuccessHandler implements AuthenticationSucc
             request.getSession().setAttribute("novedadesMostrar", true);
         }
 
-        response.sendRedirect("/principal");
+        request.getSession().removeAttribute(TRANSITION_SESSION);
+        if (transitionRequested(request)) {
+            request.getSession().setAttribute(TRANSITION_SESSION, true);
+            response.setHeader("Cache-Control", "no-store");
+            response.setHeader(TRANSITION_HEADER, "accepted");
+            response.setStatus(HttpServletResponse.SC_NO_CONTENT);
+        } else {
+            response.sendRedirect(request.getContextPath() + "/principal");
+        }
     }
 }

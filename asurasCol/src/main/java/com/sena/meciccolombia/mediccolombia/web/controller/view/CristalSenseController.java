@@ -30,7 +30,7 @@ public class CristalSenseController {
         var user=(MyUserDetails)auth.getPrincipal();
         model.addAttribute("cristalSense",normalizar(preferencias.obtenerPreferenciaUsuario(user.getId(),CLAVE,"50")));
         model.addAttribute("auroraWorkspace","true".equals(preferencias.obtenerPreferenciaUsuario(user.getId(),WORKSPACE,"false")));
-        model.addAttribute("temaAurora",temaValido(preferencias.obtenerPreferenciaUsuario(user.getId(),"tema","oscuro")));
+        model.addAttribute("temaAurora",temaValido(preferencias.obtenerPreferenciaUsuario(user.getId(),"tema","claro")));
         model.addAttribute("vistaActiva","configuracion-perfil");
         return "configuracion/cristal-sense";
     }
@@ -61,7 +61,7 @@ public class CristalSenseController {
         return "redirect:/configuracion/cristal-sense";
     }
 
-    public static String temaValido(String tema){return "claro".equals(tema)?"claro":"oscuro";}
+    public static String temaValido(String tema){return "oscuro".equals(tema)?"oscuro":"claro";}
 
     @PostMapping("/personalizar")
     public String personalizar(@RequestParam("nivel") int nivel,

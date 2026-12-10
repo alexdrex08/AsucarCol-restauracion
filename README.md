@@ -1,5 +1,5 @@
 # Asuras Col — Restauraciones
-Aplicación interna de gestión de restauraciones, clientes, marcaciones y módulos comerciales. 3.3 RC2 · Sprint 5.1 · Azoe v0.11. Candidata en validación; no estable.
+Aplicación interna de gestión de restauraciones, clientes, marcaciones y módulos comerciales. 3.3 RC3 · Sprint 5.2 · Azoe v0.11. Candidata en validación; no estable.
 
 ## Requisitos
 Java 17 o superior compatible con el proyecto, Maven, MySQL accesible, Node.js para pruebas JS (se recomienda una versión LTS). Spring Boot 4.0.5; aplicación WAR. Usa una base de datos de desarrollo/prueba aislada, nunca datos de producción para pruebas.

@@ -16,9 +16,12 @@
     <link rel="stylesheet" th:href="@{/css/temas.css}">
     <link rel="stylesheet" th:href="@{/css/liquid-glass.css}">
     <link rel="stylesheet" th:href="@{/css/aurora-components.css}">
+    <link rel="stylesheet" th:href="@{/css/aurora-login.css}">
+    <script th:src="@{/js/aurora-motion.js}" defer></script>
+    <script th:src="@{/js/auth/aurora-login.js}" defer></script>
 </head>
 
-<body class="asuras-auth">
+<body class="asuras-auth aurora-login">
     <div class="login-container">
 
         <!-- FORMULARIO -->
@@ -39,7 +42,7 @@
                 <div th:if="${param.reauth}" class="alert alert-info py-2 mb-3" role="status">
                     Vuelve a iniciar sesión para continuar. Los cambios sin guardar no se recuperarán.
                 </div>
-                <form th:action="@{/login}" method="post">
+                <form id="aurora-login-form" th:action="@{/login}" th:attr="data-destination=@{/principal}" method="post">
 
                     <div class="mb-3">
                         <label for="loginCorreo" class="form-label fw-bold">Correo electrónico</label>
@@ -61,7 +64,7 @@
                             <input type="password" name="contrasena" id="inputContrasena" autocomplete="current-password" class="form-control"
                                 placeholder="••••••••" required>
                             <button type="button" class="btn btn-outline-secondary"
-                                onclick="toggleContrasena('inputContrasena', this)" title="Mostrar/ocultar contraseña">
+                                onclick="toggleContrasena('inputContrasena', this)" title="Mostrar/ocultar contraseña" aria-label="Mostrar u ocultar contraseña">
                                 <i class="fa-solid fa-eye"></i>
                             </button>
                         </div>
@@ -81,6 +84,7 @@
                         <i class="fa-solid fa-right-to-bracket me-2"></i>Iniciar sesión
                     </button>
 
+                    <p id="aurora-login-status" class="visually-hidden" role="status" aria-live="polite"></p>
                 </form>
 
                 <div class="text-center mt-3">

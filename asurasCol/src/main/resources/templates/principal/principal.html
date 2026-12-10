@@ -3,7 +3,7 @@
 
 <head th:replace="~{fragments/head :: head(titulo='Inicio -  Asuras Col', linksExtra=~{})}"></head>
 
-<body class="toggled">
+<body class="toggled" th:classappend="${auroraLoginArrival == true} ? 'ag-login-arrival' : ''">
     <header th:replace="~{fragments/header ::  header}"></header>
     <div class="d-flex" id="wrapper">
         <div th:replace="~{fragments/sidebar :: menu}"></div>

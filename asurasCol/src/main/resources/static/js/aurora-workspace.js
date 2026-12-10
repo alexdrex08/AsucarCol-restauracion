@@ -121,10 +121,10 @@
    for(const node of root.querySelectorAll('[data-ag-window]'))register(node,owner);
    prune();emit('Workspace disponible.');
  }
- function openOrigin(key,kind,root=null){
+ function openOrigin(key,kind,root=null,quiet=false){
    if(!enabled||!shell)return {ok:false,message:'Activa Aurora Workspace primero.'};
    const existing=findSection(key,kind);
-   if(existing){const ok=open(existing.id,false);return {ok,id:existing.id,title:existing.title,message:ok?'':issue};}
+   if(existing){const ok=open(existing.id,false,quiet);return {ok,id:existing.id,title:existing.title,message:ok?'':issue};}
    if(!root||owners.has(key)||!canSwitch(key))return {ok:false,message:'El apartado no está disponible o hay otro periodo de Marcaciones abierto.'};
    const sections=[...root.querySelectorAll('[data-ag-window]')];
    if(sections.filter(n=>n.dataset.agWindow===kind).length!==1||new Set(sections.map(n=>n.dataset.agWindow)).size!==sections.length)return {ok:false,message:'La sección no está disponible para esta cuenta.'};
@@ -136,7 +136,7 @@
      window.AuroraBusiness?.mount(root);
      owners.set(key,owner);for(const n of sections)register(n,owner);
      const x=findSection(key,kind);if(!x)throw Error('section collision');
-     const ok=open(x.id,false);if(!ok){prune();return {ok:false,message:issue||'No se pudo abrir.'};}
+     const ok=open(x.id,false,quiet);if(!ok){prune();return {ok:false,message:issue||'No se pudo abrir.'};}
      mountEffects(x.node);return {ok:true,id:x.id,title:x.title};
    }catch(e){prune();return {ok:false,message:'No se pudo preparar la ventana. Abre el módulo e inténtalo nuevamente.'};}
  }
@@ -189,17 +189,24 @@
    function keys(e){const vec={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!vec||!(e.target===grip||e.altKey&&e.target===header))return;e.preventDefault();const [dx,dy]=vec.map(v=>v*24);if(e.target===grip||e.shiftKey)resizeBy(item.id,dx,dy);else move(item.id,dx,dy);}
    header.addEventListener('keydown',keys);grip.addEventListener('keydown',keys);
  }
- function open(id,focus=true){clearIssue();const x=registry.get(id);if(!enabled||!x)return false;
+ function open(id,focus=true,quiet=false){clearIssue();const x=registry.get(id);if(!enabled||!x)return false;
    if(x.state==='open'){genie?.cancel(x.win);raise(x);if(focus)x.header.focus({preventScroll:true});return true;}
    const b=view(),small=b.w<620,plan=planOpen([...registry.values()],id,small);
    if(!plan.ok)return inform(plan.reason==='dock'?'El Dock está lleno (5 de 5). Restaura una ventana del Dock y ciérrala, o cierra la ventana abierta.':'Ya tienes 3 ventanas abiertas. Minimiza o cierra una antes de abrir otra.');
+   const remoteBirth=x.state==='static'&&x.owner!==currentOwner;
    const source=x.state==='minimized'?dockTarget(id):x.launch.isConnected?rectOf(x.launch):null;
    if(x.win){x.motion?.cancel();genie?.cancel(x.win);}
    // Restoring frees a dock slot before a mobile swap. No content is destroyed.
    if(plan.swap){if(x.state==='minimized')x.state='open';for(const other of registry.values())if(other.id!==id&&other.state==='open')minimize(other.id,false,true);}
    if(!x.win){mountWindow(x);const i=[...registry.values()].filter(v=>v.state==='open').length;const w=Math.min(720,b.w),h=Math.min(520,b.h);x.rect={x:b.x+Math.min(i*28,Math.max(0,b.w-w)),y:b.y+Math.min(i*28,Math.max(0,b.h-h)),w,h};}
    x.state='open';x.win.hidden=false;x.placeholder.querySelector('[data-ag-window-status]').textContent='Abierto en una ventana';raise(x);updateDock();layout();
-   const target=rectOf(x.win);const previous=document.activeElement;transition(x,target,source,true,()=>{if(focus&&x.state==='open'&&(document.activeElement===previous||document.activeElement===document.body||!document.activeElement?.isConnected))x.header.focus({preventScroll:true});});
+   const target=rectOf(x.win);const previous=document.activeElement;
+   const done=()=>{if(focus&&x.state==='open'&&(document.activeElement===previous||document.activeElement===document.body||!document.activeElement?.isConnected))x.header.focus({preventScroll:true});};
+   if(remoteBirth){
+     if(!quiet)x.motion=window.AuroraMotion?.bubbleIn(x.win,reduced())||null;
+     done();
+   }else if(quiet)done();
+   else transition(x,target,source,true,done);
    if(focus&&!x.win.inert)x.header.focus({preventScroll:true});emit(x.title+' abierta.');return true;
  }
  function minimize(id,focus=true,batch=false){if(!batch)clearIssue();const x=registry.get(id);if(!x||x.state!=='open')return false;if(!canMinimize(state()))return batch?false:inform('El Dock está lleno (5 de 5). Restaura una ventana del Dock y ciérrala antes de minimizar otra.');x.motion?.cancel();genie?.cancel(x.win);const from=rectOf(x.win);x.state='minimized';x.placeholder.querySelector('[data-ag-window-status]').textContent='Minimizado en el dock';if(batch){x.win.hidden=true;return true;}updateDock();if(focus)focusDock(id);const target=dockTarget(id);transition(x,from,target,false,()=>{if(x.state==='minimized')x.win.hidden=true;});emit(x.title+' minimizada.');return true;}

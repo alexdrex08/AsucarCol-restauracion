@@ -109,7 +109,7 @@
    if(!allowed())return {ok:false,message:'Termina el diálogo o la operación actual antes de abrir otra ventana.'};
    if(id==='marcaciones'&&!url.search)url=new URL(ws.originFor(key(url)),origin);
    const ownerKey=key(url);
-   if(ws.sectionState(ownerKey,kind)){if(ws.sectionState(ownerKey,kind).stale&&ws.refreshOrigin&&!recovering)await refreshRemoteOrigin(ownerKey);if(remoteRevoked)return {ok:false,message:'La sesión cambió.'};return ws.openOrigin(ownerKey,kind);}
+   if(ws.sectionState(ownerKey,kind)){if(ws.sectionState(ownerKey,kind).stale&&ws.refreshOrigin&&!recovering)await refreshRemoteOrigin(ownerKey);if(remoteRevoked)return {ok:false,message:'La sesión cambió.'};return ws.openOrigin(ownerKey,kind,null,fromRecovery);}
    if(!ws.canSwitch(ownerKey))return {ok:false,message:'No hay espacio o hay otro periodo de Marcaciones abierto.'};
    remoteRequest?.abort();const req=new AbortController();remoteRequest=req;const epoch=remoteEpoch,finish=window.AuroraPerformance?.start('remote-open');
    try{
@@ -125,7 +125,7 @@
      const main=safeMain(doc,id);if(!main||!allowed()||!ws.canSwitch(ownerKey))return {ok:false,message:'El apartado no es compatible en este momento.'};
      // A user may have navigated to the origin while this GET was pending.
      const remote=imported(main,url);window.AuroraNotifications?.strip(remote);
-     const result=ws.sectionState(ownerKey,kind)?ws.openOrigin(ownerKey,kind):ws.openOrigin(ownerKey,kind,remote);
+     const result=ws.sectionState(ownerKey,kind)?ws.openOrigin(ownerKey,kind,null,fromRecovery):ws.openOrigin(ownerKey,kind,remote,fromRecovery);
      if(result.ok)remoteCount++;return result;
    }catch(e){return {ok:false,message:req.signal.aborted?'Solicitud cancelada.':'No pude cargar la ventana. Revisa la conexión.'};}
    finally{finish?.();if(remoteRequest===req)remoteRequest=null;}

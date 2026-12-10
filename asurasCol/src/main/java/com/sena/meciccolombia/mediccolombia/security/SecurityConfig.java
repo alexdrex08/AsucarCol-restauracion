@@ -68,7 +68,15 @@ public class SecurityConfig {
                         .usernameParameter("correo")
                         .passwordParameter("contrasena")
                         .successHandler(novedadesSuccessHandler)
-                        .failureUrl("/auth/login?error")
+                        .failureHandler((request,response,error)->{
+                            if(NovedadesAuthenticationSuccessHandler.transitionRequested(request)){
+                                response.setHeader("Cache-Control","no-store");
+                                response.setStatus(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED);
+                            }else{
+                                new org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler("/auth/login?error")
+                                        .onAuthenticationFailure(request,response,error);
+                            }
+                        })
                         .permitAll())
                 .logout(logout -> logout
                         .logoutUrl("/logout")

@@ -27,7 +27,7 @@ public class ConfiguracionUsuarioServiceImpl implements ConfiguracionUsuarioServ
                         ConfiguracionUsuario::getValor));
 
         // Rellenar defaults si el usuario no tiene esa clave guardada
-        preferencias.putIfAbsent("tema", "oscuro");
+        preferencias.putIfAbsent("tema", "claro");
         preferencias.putIfAbsent("idioma", "es");
         preferencias.putIfAbsent("filas_por_pagina", "10");
         preferencias.putIfAbsent("notificaciones", "true");

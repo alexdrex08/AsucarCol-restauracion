@@ -50,7 +50,7 @@ public class GlobalModelAttributes {
     public String temaAurora(){
         var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         if(auth==null||!(auth.getPrincipal() instanceof com.sena.meciccolombia.mediccolombia.security.MyUserDetails user))return null;
-        try{return com.sena.meciccolombia.mediccolombia.web.controller.view.CristalSenseController.temaValido(preferenciasUsuario.obtenerPreferenciaUsuario(user.getId(),"tema","oscuro"));}
+        try{return com.sena.meciccolombia.mediccolombia.web.controller.view.CristalSenseController.temaValido(preferenciasUsuario.obtenerPreferenciaUsuario(user.getId(),"tema","claro"));}
         catch(RuntimeException e){return null;}
     }
 
