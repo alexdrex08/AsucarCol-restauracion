@@ -37,6 +37,10 @@ class AuroraShieldSecurityTest {
         @PostMapping("/azoe") String azoe(){return "ok";}
         @PostMapping("/marcaciones/presupuesto") String presupuesto(){return "ok";}
         @PostMapping("/legacy-probe") String legacy(){return "ok";}
+        @PostMapping("/api/alertas/generar-alerta") String alerta(){return "ok";}
+        @PostMapping("/clientes/{id}/eliminar") String eliminarCliente(){return "ok";}
+        @PostMapping("/usuarios/{id}/restablecer-contrasena") String reset(){return "ok";}
+        @PostMapping("/api/ventas") String venta(){return "ok";}
     }
     @BeforeEach void setup(){
         context=new AnnotationConfigWebApplicationContext();
@@ -75,5 +79,15 @@ class AuroraShieldSecurityTest {
         mvc.perform(post("/logout").with(user("u").roles("USER")).with(csrf())).andExpect(redirectedUrl("/auth/login?logout"));
         mvc.perform(post("/legacy-probe").with(user("u").roles("USER"))).andExpect(status().isForbidden());
         mvc.perform(post("/legacy-probe").with(user("u").roles("USER")).with(csrf())).andExpect(status().isOk());
+    }
+    @Test void migracionLegacyYRecuperacionAdministrativa() throws Exception {
+        mvc.perform(post("/api/ventas").with(user("u").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/ventas").with(user("u").roles("USER")).with(csrf())).andExpect(status().isOk());
+        mvc.perform(post("/clientes/1/eliminar").with(user("u").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post("/clientes/1/eliminar").with(user("a").roles("ADMIN")).with(csrf())).andExpect(status().isOk());
+        mvc.perform(post("/usuarios/2/restablecer-contrasena").with(user("u").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post("/usuarios/2/restablecer-contrasena").with(user("a").roles("ADMIN")).with(csrf())).andExpect(status().isOk());
+        mvc.perform(get("/api/alertas/generar-alerta").with(user("a").roles("ADMIN"))).andExpect(status().isMethodNotAllowed());
+        mvc.perform(post("/api/alertas/generar-alerta").with(user("u").roles("USER")).with(csrf())).andExpect(status().isForbidden());
     }
 }

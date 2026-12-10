@@ -9,12 +9,13 @@ import org.springframework.security.web.authentication.LoginUrlAuthenticationEnt
 
 @Configuration
 public class MarcacionSecurityConfig {
-    // Protege Azoe, Marcaciones y APIs migradas; las demás rutas heredadas se migrarán por fases.
+    // Cadena específica: CSRF permanece habilitado, igual que en la cadena general.
     @Bean
     @Order(1)
-    public SecurityFilterChain marcacionSecurityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain marcacionSecurityFilterChain(HttpSecurity http, UsuarioSecurityService usuarios) throws Exception {
         var reauth=new LoginUrlAuthenticationEntryPoint("/auth/login?reauth");
         var denied=new org.springframework.security.web.access.AccessDeniedHandlerImpl();
+        http.addFilterBefore(new SesionVigenteFilter(usuarios), org.springframework.security.web.access.intercept.AuthorizationFilter.class);
         http.securityMatcher("/marcaciones","/marcaciones/**","/azoe","/azoe/**","/exportaciones","/exportaciones/**","/configuracion/cristal-sense","/configuracion/cristal-sense/**","/api/restauraciones","/api/restauraciones/**","/api/usuario","/api/usuario/**","/api/usuarios","/api/usuarios/**")
             .authorizeHttpRequests(auth->auth.requestMatchers("/marcaciones/presupuesto").hasRole("ADMIN")
                 .requestMatchers(org.springframework.http.HttpMethod.POST,"/api/usuarios","/api/usuarios/**").hasRole("ADMIN")
