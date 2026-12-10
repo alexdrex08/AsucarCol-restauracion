@@ -26,7 +26,13 @@ class RestablecerContrasenaTest {
         var admin=mock(Usuario.class);when(admin.getRol()).thenReturn("ADMIN");when(admin.getContrasena()).thenReturn("hash");
         when(admin.getActivo()).thenReturn(Boolean.TRUE);
         when(dao.findById(1L)).thenReturn(Optional.of(admin));
-        assertThrows(AccessDeniedException.class,()->c.reset(2L,"actual",clave,clave,true,auth,flash));
+        var claveIncorrecta=new RedirectAttributesModelMap();
+        assertEquals("redirect:/usuarios/2",c.reset(2L,"actual",clave,clave,true,auth,claveIncorrecta));
+        assertEquals("La contraseña de administrador es incorrecta. No se ha modificado la contraseña del usuario.",claveIncorrecta.getFlashAttributes().get("error"));
+        assertFalse(claveIncorrecta.getFlashAttributes().containsKey("mensaje"));
+        verify(dao,never()).findById(2L);
+        verify(dao,never()).save(any(Usuario.class));
+        verify(encoder,never()).encode(anyString());
         when(encoder.matches("actual","hash")).thenReturn(true);
         when(admin.getActivo()).thenReturn(Boolean.FALSE);
         assertThrows(AccessDeniedException.class,()->c.reset(2L,"actual",clave,clave,true,auth,flash));

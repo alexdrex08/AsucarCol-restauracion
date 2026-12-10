@@ -25,9 +25,14 @@ public class RestablecerContrasenaController {
         if(auth==null||!(auth.getPrincipal() instanceof MyUserDetails principal)||!"ADMIN".equals(principal.getRol()))
             throw new org.springframework.security.access.AccessDeniedException("Acceso denegado");
         var admin=usuarios.findById(principal.getId()).orElse(null);
-        if(admin==null||!"ADMIN".equals(admin.getRol())||Boolean.FALSE.equals(admin.getActivo())||!encoder.matches(contrasenaAdmin,admin.getContrasena()))
-            throw new org.springframework.security.access.AccessDeniedException("No se pudo verificar al administrador");
+        if(admin==null||!"ADMIN".equals(admin.getRol())||Boolean.FALSE.equals(admin.getActivo()))
+            throw new org.springframework.security.access.AccessDeniedException("Acceso denegado");
         String ruta="redirect:/usuarios/"+id;
+        // Incorrect confirmation password is a form validation error, not a privilege grant.
+        if(!encoder.matches(contrasenaAdmin,admin.getContrasena())){
+            flash.addFlashAttribute("error","La contraseña de administrador es incorrecta. No se ha modificado la contraseña del usuario.");
+            return ruta;
+        }
         if(principal.getId().equals(id)||!identidadVerificada||nuevaContrasena.length()<12||nuevaContrasena.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72||!nuevaContrasena.equals(confirmarContrasena)){
             flash.addFlashAttribute("error","Verifica la identidad y las contraseñas. Usa entre 12 caracteres y 72 bytes, y cambia tu propia contraseña desde configuración.");
             return ruta;
