@@ -61,9 +61,13 @@ async function run(){
  check(/\.login-form>\.card\s*\{[^}]*background:transparent!important;[^}]*border:0!important;[^}]*box-shadow:none!important;/.test(css),'transparent form, no card frame');
  check(/\.banner\s*\{[^}]*background:none!important;[^}]*border:0;box-shadow:none;/.test(css),'no solid side panel');
  check(css.includes('.banner-content::before')&&css.includes('filter:blur(24px)')&&css.includes('pointer-events:none'),'soft halo without interaction');
- check(css.includes('height:auto;min-height:100vh;min-height:100dvh')&&!css.includes('min-height:420px'),'no unnecessary minimum banner height');
+ check(css.includes('height:100vh;height:100dvh;min-height:0')&&!css.includes('min-height:420px'),'exact dynamic viewport grid height');
+ check(tpl.includes('class="aurora-login-page"')&&css.includes('html.aurora-login-page body.aurora-login'),'root reset scoped to login');
+ check(css.includes('grid-template-rows:minmax(min-content,1fr)')&&css.includes('width:100%;margin:0;padding:0;gap:0'),'intrinsic row only grows when content needs it');
+ check(/\.banner\s*\{[^}]*overflow:clip/.test(css),'clip decorative halo only');
+ check(css.includes('@media(max-height:760px)')&&css.includes('@media(max-height:540px)'),'two compact vertical breakpoints');
  check(!/overflow(?:-y)?\s*:\s*hidden/.test(css),'no forced clipping when content needs space');
- check(css.includes('@media(max-height:620px)')&&css.includes('@media(max-width:380px)'),'compact narrow and short screens');
+ check(css.includes('@media(max-height:760px)')&&css.includes('@media(max-width:380px)'),'compact narrow and short screens');
  check(!/url\s*\(/i.test(css),'no external image or copied artwork');
  check(css.includes('prefers-reduced-transparency:reduce')&&css.includes('forced-colors:active'),'accessible palette fallback');
  const theme=read('static/js/tema-init.js');

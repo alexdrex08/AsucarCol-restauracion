@@ -19,10 +19,24 @@ body.aurora-login{
  background-attachment:fixed!important;
  color:var(--mc-text)!important;
 }
-body.aurora-login .login-container{
- height:auto;min-height:100vh;min-height:100dvh;align-items:stretch;
+/* Login only: the grid has exactly the visible viewport height, not a
+   minimum height plus inherited page spacing. Its intrinsic row can grow
+   only if essential content actually cannot fit (zoom/keyboard). */
+html.aurora-login-page,html.aurora-login-page body.aurora-login{
+ margin:0;padding:0;min-height:0;height:auto;overflow-x:clip;
 }
-body.aurora-login .login-form{min-width:0;background:transparent;}
+body.aurora-login .login-container{
+ box-sizing:border-box;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ grid-template-rows:minmax(min-content,1fr);
+ height:100vh;height:100dvh;min-height:0;
+ width:100%;margin:0;padding:0;gap:0;align-items:stretch;
+}
+body.aurora-login .login-form{
+ min-width:0;min-height:0;background:transparent;
+ padding:clamp(8px,2vh,24px) clamp(12px,3vw,40px);
+ justify-content:center;align-items:center;
+}
+body.aurora-login .login-form>.card{flex:none;max-width:100%;}
 body.aurora-login .login-form>.card{
  /* The existing inline max-width:400px and Bootstrap padding stay intact. */
  background:transparent!important;border:0!important;box-shadow:none!important;
@@ -30,6 +44,7 @@ body.aurora-login .login-form>.card{
 }
 body.aurora-login .banner{
  min-width:0;min-height:0;background:none!important;
+ padding:clamp(12px,2vh,24px);overflow:clip;
  border:0;box-shadow:none;color:var(--mc-text-heading)!important;
 }
 body.aurora-login .banner::before{background:transparent!important;pointer-events:none;}
@@ -52,6 +67,7 @@ body.aurora-login .banner::before{background:transparent!important;pointer-event
 /* The brand stays hidden below the original breakpoint; keep the same
    continuous colour field, repositioned around a legible central form. */
 @media(max-width:992px){
+ body.aurora-login .login-container{grid-template-columns:minmax(0,1fr);}
  body.aurora-login{
   background:
    radial-gradient(ellipse 100% 64% at 49% 50%,rgba(242,246,249,.94) 0%,rgba(242,246,249,.82) 52%,transparent 100%),
@@ -63,14 +79,29 @@ body.aurora-login .banner::before{background:transparent!important;pointer-event
   background-attachment:fixed!important;
  }
 }
-/* Fit ordinary short screens without a decorative overflow. When zoom,
-   keyboard or reauthentication text needs space, allow normal scrolling. */
-@media(max-height:620px){
- body.aurora-login .login-form{padding:8px 16px;}
- body.aurora-login .login-form>.card{padding-block:12px!important;}
- .aurora-login .login-form>.card>.mb-4{margin-bottom:1rem!important;}
- .aurora-login .login-form form>.mb-3{margin-bottom:.75rem!important;}
- .aurora-login .login-form>.card>.mt-3{margin-top:.75rem!important;}
+/* Compact vertically before any overflow occurs. No font scaling or
+   clipping of interactive content. The original 400px form width remains. */
+@media(max-height:760px){
+ body.aurora-login .login-form{padding-block:8px;}
+ body.aurora-login .login-form>.card{padding-block:8px!important;}
+ .aurora-login .login-form>.card>.mb-4{margin-bottom:.8rem!important;}
+ .aurora-login .login-form>.card>.mb-4 img{max-height:58px;width:auto;}
+ .aurora-login .login-form>.card>.mb-4 p{margin-bottom:0;}
+ .aurora-login .login-form form>.mb-3{margin-bottom:.65rem!important;}
+ .aurora-login .login-form>.card>.mt-3{margin-top:.65rem!important;}
+ .aurora-login .login-form .form-label{margin-bottom:.3rem;}
+ .aurora-login .login-form .alert{margin-bottom:.6rem!important;}
+}
+@media(max-height:540px){
+ body.aurora-login .login-form{padding-block:4px;}
+ body.aurora-login .login-form>.card{padding-block:4px!important;}
+ .aurora-login .login-form>.card>.mb-4{margin-bottom:.5rem!important;}
+ .aurora-login .login-form>.card>.mb-4 img{max-height:40px;width:auto;}
+ .aurora-login .login-form>.card>.mb-4 h4{margin-top:.25rem!important;margin-bottom:.25rem;}
+ .aurora-login .login-form form>.mb-3{margin-bottom:.45rem!important;}
+ .aurora-login .login-form>.card>.mt-3{margin-top:.5rem!important;}
+ .aurora-login .banner-content>img{max-height:76px;width:auto;}
+ .aurora-login .banner-content>p{margin-bottom:0;}
 }
 @media(max-width:380px){
  body.aurora-login .login-form{padding-inline:8px;}
