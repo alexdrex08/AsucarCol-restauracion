@@ -46,8 +46,15 @@ class AuroraShieldSecurityTest {
     @BeforeEach void setup() throws java.io.IOException {
         context=new AnnotationConfigWebApplicationContext();
         context.setServletContext(new MockServletContext());
-        java.nio.file.Files.writeString(uploads.resolve("fixture.txt"),"fixture sin datos personales");
-        org.springframework.test.context.support.TestPropertySourceUtils.addInlinedPropertiesToEnvironment(context, "app.upload.dir="+uploads.toAbsolutePath());
+        var directorio = java.nio.file.Files.createDirectories(uploads.resolve("archivos de prueba"));
+        java.nio.file.Files.writeString(directorio.resolve("fixture.txt"),"fixture sin datos personales");
+        // A literal MapPropertySource avoids Properties.load interpreting Windows
+        // backslashes as escapes. Preserve spaces and the native path exactly.
+        String ruta = directorio.toAbsolutePath().toString();
+        context.getEnvironment().getPropertySources().addFirst(
+            new org.springframework.core.env.MapPropertySource("uploadsPrueba",
+                java.util.Map.of("app.upload.dir", ruta)));
+        org.junit.jupiter.api.Assertions.assertEquals(ruta,context.getEnvironment().getProperty("app.upload.dir"));
         context.register(Config.class);
         // Register already constructed test doubles directly. This avoids autowiring
         // persistence dependencies into Mockito instances during bean initialization.
@@ -99,5 +106,7 @@ class AuroraShieldSecurityTest {
             .andExpect(status().isOk())
             .andExpect(content().string("fixture sin datos personales"))
             .andExpect(header().string("Cache-Control",org.hamcrest.Matchers.containsString("no-store")));
+        mvc.perform(get("/uploads/no-existe.txt").with(user("u").roles("USER")))
+            .andExpect(status().isNotFound());
     }
 }
