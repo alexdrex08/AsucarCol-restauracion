@@ -124,5 +124,5 @@ main[data-ag-view="dashboard"] .nav-tabs .nav-link:focus-visible{outline-offset:
 .azoe-observation-choices .azoe-choice:focus-visible{outline-offset:1px;}
 
 /* Recovery offer is inline, not a modal: safe alongside the existing welcome modal. */
-.ag-recovery-offer,.ag-recovery-feedback{margin:0 0 1rem;padding:1rem;border:1px solid var(--glass-edge);border-radius:1.15rem;background:var(--ag-sense-solid,var(--mc-surface));color:var(--mc-text);box-shadow:var(--glass-shadow);}
+.ag-recovery-offer{margin:0 0 1rem;padding:1rem;border:1px solid var(--glass-edge);border-radius:1.15rem;background:var(--ag-sense-solid,var(--mc-surface));color:var(--mc-text);box-shadow:var(--glass-shadow);}
 .ag-recovery-offer h2{font-size:1.1rem;color:var(--mc-text-heading);margin-bottom:.5rem;}.ag-recovery-actions{display:flex;gap:.5rem;flex-wrap:wrap;}.ag-recovery-actions button:focus-visible{outline:3px solid var(--glass-focus);outline-offset:2px;}

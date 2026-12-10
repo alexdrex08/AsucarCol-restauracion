@@ -4,7 +4,7 @@ const src=n=>fs.readFileSync(path.join(__dirname,'../asurasCol/src/main/resource
 let checks=0;const check=(v,m)=>{assert.ok(v,m);checks++;};
 class E{
  constructor(){this.children=[];this.dataset={};this.className='';this.classList={add(){},remove(){}};this.hidden=false;this.textContent='';this.value='';this.events={};}
- append(...x){this.children.push(...x);}replaceChildren(...x){this.children=x;}setAttribute(){}addEventListener(n,f){this.events[n]=f;}querySelectorAll(){return [];}focus(){}getBoundingClientRect(){return {};}
+ append(...x){for(const n of x){n.parent=this;this.children.push(n);}}replaceChildren(...x){this.children=[];this.append(...x);}remove(){if(this.parent)this.parent.children=this.parent.children.filter(n=>n!==this);}setAttribute(){}addEventListener(n,f){this.events[n]=f;}querySelectorAll(){return [];}focus(){}getBoundingClientRect(){return {};}
 }
 const make=(titulo,mensaje,opciones=[])=>({titulo,mensaje,datos:[],opciones,sugerencias:[],enlaces:[],pedirFecha:false});
 function setup(initial={elegido:false,diferido:false,nombre:'Administrador General'},recovery=null){
@@ -48,7 +48,7 @@ async function run(){
  check(r.titles().includes('¡Bienvenido de nuevo, Tivo!'),'personalized recovery offer');
  const card=r.get('azoe-log').children.at(-1);check(card.children[1].textContent.includes('1 ventana(s) abierta(s) y 1 minimizada(s)'),'counts');
  await card.children[2].children[0].onclick();check(r.decision===true&&r.queries.length===0,'recover action does not submit business query');
- check(card.children[1].textContent.includes('2 de 2'),'result shown');
+ check(!r.get('azoe-log').children.includes(card),'result no longer inserted in chat; Core owns popup');
  await r.clear();check(!r.titles().includes('¡Bienvenido de nuevo, Tivo!'),'no repeated offer');
  const skip=setup({elegido:true,diferido:false,nombre:'Tivo'},{open:1,minimized:0,total:1});await skip.open();const sc=skip.get('azoe-log').children.at(-1);
  await sc.children[2].children[1].onclick();check(skip.decision===false&&skip.queries.length===0,'discard without query');

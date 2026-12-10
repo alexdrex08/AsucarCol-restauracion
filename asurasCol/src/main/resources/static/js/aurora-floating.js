@@ -13,6 +13,10 @@
    const height=Math.max(0,Math.min(660,end-start));
    return {top:end-height,bottom:end,height,compact,launcherBottom:bottom};
  }
+ // Reserve the actual width of the launcher, its right inset and one gap.
+ function dockReserve(launcherWidth,right,gap=8){
+   return Math.ceil(Math.max(0,launcherWidth)+Math.max(0,right)+Math.max(0,gap));
+ }
  function mount(root){
    const panel=root.querySelector('#azoe-panel'),launcher=root.querySelector('#azoe-launch');
    if(!panel||!launcher)return;
@@ -21,7 +25,7 @@
    document.body.append(root);
    root.classList.add('ag-floating-ready');
    const probe=document.createElement('span');probe.className='ag-safe-insets';probe.setAttribute('aria-hidden','true');root.append(probe);
-   let raf=0,buttonHeight=48;
+   let raf=0,buttonHeight=48,buttonWidth=112,lastReserve=null;
    const update=()=>{
      raf=0;
      const vv=window.visualViewport;
@@ -29,6 +33,7 @@
      const rect=nav?.getBoundingClientRect();
      const navBottom=rect&&rect.bottom>v.top&&rect.top<v.top+v.height?rect.bottom:v.top-12;
      if(launcher.offsetHeight>0)buttonHeight=launcher.offsetHeight;
+     if(launcher.offsetWidth>0)buttonWidth=launcher.offsetWidth;
      const gap=v.width<576?8:12;
      const safe=getComputedStyle(probe);
      const g=calculate(v,navBottom,buttonHeight,gap,parseFloat(safe.paddingBottom)||0,parseFloat(safe.paddingTop)||0);
@@ -37,6 +42,8 @@
      for(const [name,value] of Object.entries({top:g.top,height:g.height,right,width,'launch-bottom':Math.max(0,window.innerHeight-g.launcherBottom)})){
        root.style.setProperty('--ag-float-'+name,value+'px');
      }
+     const reserve=dockReserve(buttonWidth,right,gap);
+     if(lastReserve!==reserve){document.documentElement.style.setProperty('--ag-dock-reserve',reserve+'px');lastReserve=reserve;}
      root.classList.toggle('ag-floating-compact',g.compact);
      window.AuroraScrollEdges?.refresh(panel.querySelector('.azoe-scroll-frame'));
      window.AuroraScrollEdges?.refresh(panel.querySelector('.azoe-suggestion-frame'));
@@ -52,6 +59,6 @@
    nav?.addEventListener('shown.bs.collapse',refresh);nav?.addEventListener('hidden.bs.collapse',refresh);
    update();
  }
- window.AuroraFloating=Object.freeze({calculate,mount});
+ window.AuroraFloating=Object.freeze({calculate,dockReserve,mount});
  const root=document.getElementById('azoe-root');if(root)mount(root);
 })();

@@ -44,15 +44,18 @@
   if(!resp.ok||!resp.headers.get('content-type')?.includes('application/json'))throw Error();
   return resp.json();
  }
-  function mostrarRecuperacion(){
-   const info=window.AuroraCore?.recoveryOffer?.();if(!info)return;
-   const card=element('article','azoe-reply azoe-recovery');card.append(element('strong','azoe-reply-title','¡Bienvenido de nuevo'+(trato?.nombre?', '+trato.nombre:'')+'!'),element('p','','Podemos recuperar '+info.open+' ventana(s) abierta(s) y '+info.minimized+' minimizada(s) de tu espacio anterior.'));
+  let recoveryCard=null;
+ function retirarRecuperacion(){if(!recoveryCard)return;recoveryCard.remove();recoveryCard=null;scroll();}
+ document.addEventListener('aurora:recovery-resolved',retirarRecuperacion);
+ function mostrarRecuperacion(){
+   retirarRecuperacion();const info=window.AuroraCore?.recoveryOffer?.();if(!info)return;
+   const card=element('article','azoe-reply azoe-recovery');recoveryCard=card;card.append(element('strong','azoe-reply-title','¡Bienvenido de nuevo'+(trato?.nombre?', '+trato.nombre:'')+'!'),element('p','','Podemos recuperar '+info.open+' ventana(s) abierta(s) y '+info.minimized+' minimizada(s) de tu espacio anterior.'));
    const actions=element('div','azoe-choices');
    for(const [restore,label] of [[true,'Recuperar espacio de trabajo'],[false,'Comenzar de nuevo']]){
      const b=element('button','btn btn-outline-secondary azoe-recovery-action',label);b.type='button';b.onclick=async()=>{
        if(busy)return;
        if(operando||selectionPending||fechaPendiente){card.append(element('p','','Termina o cancela la operación actual antes de recuperar el espacio.'));scroll();return;}
-       lock(true);try{const r=await window.AuroraCore.decideRecovery(restore);if(r.ok||!window.AuroraCore.recoveryOffer()){card.replaceChildren(element('strong','azoe-reply-title',!r.ok?'Espacio anterior':r.discarded?'De acuerdo':'Recuperación finalizada'),element('p','',r.message));}else{card.append(element('p','',r.message));}}finally{lock(false);scroll();}
+       lock(true);try{const r=await window.AuroraCore.decideRecovery(restore);if(r.ok){retirarRecuperacion();}else if(!window.AuroraCore.recoveryOffer()){retirarRecuperacion();window.AuroraNotifications?.show('warning',r.message);}else{card.append(element('p','',r.message));}}finally{lock(false);scroll();if(!panel.hidden)input.focus({preventScroll:true});}
      };actions.append(b);
    }
    card.append(actions);log.append(card);scroll();

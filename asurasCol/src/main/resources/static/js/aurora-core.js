@@ -260,23 +260,26 @@
        if(recoveryCancelled||remoteRevoked)break;
        if(result.ok&&ws.recoverGeometry(result.id,x))restored++;
      }
-     if(!recoveryCancelled&&!remoteRevoked)report(restored+' de '+saved.length+' ventanas recuperadas. Las demás no estaban disponibles o superaban los límites.');
+     if(!newSessionRecovery&&!recoveryCancelled&&!remoteRevoked)report(restored+' de '+saved.length+' ventanas recuperadas.'+(restored<saved.length?' Las demás no estaban disponibles o superaban los límites.':''));
     }finally{recovering=false;if(!remoteRevoked)continuity.saveWindows(ws.snapshot());}
    return {restored,total:saved.length,cancelled:recoveryCancelled||remoteRevoked};
  }
  function recoveryOffer(){return ws?.enabled&&!remoteRevoked&&!recovering?continuity?.offer()||null:null;}
+ function recoveryResult(type,message){
+   if(window.AuroraNotifications?.show)window.AuroraNotifications.show(type,message);
+   else report(message);
+   document.dispatchEvent(new CustomEvent('aurora:recovery-resolved'));
+ }
  async function decideRecovery(restore){
    const offer=recoveryOffer();if(!offer)return {ok:false,message:'No hay un espacio pendiente.'};
    if(restore&&(!allowed()||loading))return {ok:false,message:'Cierra el diálogo o termina la operación actual antes de recuperar.'};
-   if(!restore){continuity.discard();renderOffer();report('Espacio anterior descartado.');return {ok:true,restored:0,total:offer.total,discarded:true,message:'Comenzaremos con un espacio limpio.'};}
+   if(!restore){continuity.discard();renderOffer();recoveryResult('info','Comenzaremos con un espacio limpio.');return {ok:true,restored:0,total:offer.total,discarded:true,message:'Comenzaremos con un espacio limpio.'};}
    const saved=continuity.take();renderOffer();newSessionRecovery=true;
    try{
      const result=await recover(saved);
      if(remoteRevoked)return {ok:false,message:'La sesión cambió durante la recuperación.'};
      const message=result.restored+' de '+result.total+' ventanas recuperadas.'+(result.restored<result.total?' Las demás no estaban disponibles, se cancelaron o superaban los límites.':'');
-     report(message);
-     // Visible, focus-neutral result even for recovery initiated outside Azoe.
-     const feedback=document.createElement('p');feedback.className='ag-recovery-feedback';feedback.setAttribute('role','status');feedback.textContent=message;current.prepend(feedback);
+     recoveryResult(result.restored===result.total&&!result.cancelled?'success':'warning',message);
      return {ok:true,...result,message};
    }finally{newSessionRecovery=false;}
  }
