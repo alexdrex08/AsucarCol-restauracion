@@ -1,5 +1,5 @@
 # Asuras Col — Restauraciones
-Aplicación interna de gestión de restauraciones, clientes, marcaciones y módulos comerciales. 3.3 RC1 · Sprint 5.0 · Azoe v0.11. Candidata en validación; no estable.
+Aplicación interna de gestión de restauraciones, clientes, marcaciones y módulos comerciales. 3.3 RC2 · Sprint 5.1 · Azoe v0.11. Candidata en validación; no estable.
 
 ## Requisitos
 Java 17 o superior compatible con el proyecto, Maven, MySQL accesible, Node.js para pruebas JS (se recomienda una versión LTS). Spring Boot 4.0.5; aplicación WAR. Usa una base de datos de desarrollo/prueba aislada, nunca datos de producción para pruebas.
@@ -23,3 +23,5 @@ Desde la raíz: `node tests/run-all.cjs`. Después, desde asurasCol, `mvn test`.
 
 ## Preparación de release
 El perfil optativo `release` exige una carpeta de uploads externa (`ASURAS_UPLOAD_DIR`), valida el esquema sin modificarlo y configura cookie Secure para HTTPS. No activarlo al probar por HTTP en la red local. Revisar [runbook RC1](docs/rc1-runbook.md) y [condiciones de release](docs/aurora-release-gates.md). `node tests/release-preflight.cjs` inventaría riesgos del árbol actual sin imprimir registros ni secretos; no es un escáner de vulnerabilidades ni autorización de despliegue.
+
+RC2: ver [guía de cuentas y privacidad](docs/rc2-cuentas-privacidad.md). No publicar como estable sin revisar los bloqueantes.

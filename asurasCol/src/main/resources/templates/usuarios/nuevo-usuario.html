@@ -97,14 +97,13 @@
 
                                         <!-- Contraseña solo en creación -->
                                         <div class="col-md-6" th:unless="${modoEdicion}">
-                                            <label class="form-label fw-semibold">
-                                                Contraseña inicial
+                                            <label for="contrasenaInicial" class="form-label fw-semibold">
+                                                Contraseña inicial <span class="text-danger">*</span>
                                             </label>
-                                            <input type="password" class="form-control" name="contrasena" minlength="8"
-                                                placeholder="Mínimo 8 caracteres (default: 12345678)">
-                                            <div class="form-text">
-                                                Si no se especifica, se usará
-                                                <code>12345678</code> como contraseña inicial.
+                                            <input type="password" class="form-control" id="contrasenaInicial" name="contrasena" required minlength="12" maxlength="72"
+                                                autocomplete="new-password" aria-describedby="ayudaContrasenaInicial">
+                                            <div class="form-text" id="ayudaContrasenaInicial">
+                                                Usa al menos 12 caracteres y máximo 72 bytes UTF-8. No hay contraseña predeterminada.
                                             </div>
                                         </div>
                                     </div>

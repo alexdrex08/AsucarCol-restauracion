@@ -2,6 +2,7 @@ package com.sena.meciccolombia.mediccolombia.web.controller.view;
 
 import com.sena.meciccolombia.mediccolombia.dao.UsuarioDAO;
 import com.sena.meciccolombia.mediccolombia.security.MyUserDetails;
+import com.sena.meciccolombia.mediccolombia.security.PoliticaContrasena;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
@@ -33,7 +34,7 @@ public class RestablecerContrasenaController {
             flash.addFlashAttribute("error","La contraseña de administrador es incorrecta. No se ha modificado la contraseña del usuario.");
             return ruta;
         }
-        if(principal.getId().equals(id)||!identidadVerificada||nuevaContrasena.length()<12||nuevaContrasena.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72||!nuevaContrasena.equals(confirmarContrasena)){
+        if(principal.getId().equals(id)||!identidadVerificada||!PoliticaContrasena.valida(nuevaContrasena)||!nuevaContrasena.equals(confirmarContrasena)){
             flash.addFlashAttribute("error","Verifica la identidad y las contraseñas. Usa entre 12 caracteres y 72 bytes, y cambia tu propia contraseña desde configuración.");
             return ruta;
         }

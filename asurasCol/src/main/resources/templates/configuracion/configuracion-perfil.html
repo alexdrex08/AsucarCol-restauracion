@@ -96,8 +96,8 @@
                                             Nueva contraseña <span class="text-danger">*</span>
                                         </label>
                                         <input type="password" class="form-control" name="nuevaContrasena"
-                                            id="nuevaContrasena" required minlength="8"
-                                            placeholder="Mínimo 8 caracteres">
+                                            id="nuevaContrasena" required minlength="12" maxlength="72" autocomplete="new-password"
+                                            placeholder="Mínimo 12 caracteres (máximo 72 bytes UTF-8)">
                                     </div>
 
                                     <div class="mb-4">
@@ -105,7 +105,7 @@
                                             Confirmar contraseña <span class="text-danger">*</span>
                                         </label>
                                         <input type="password" class="form-control" name="confirmarContrasena"
-                                            id="confirmarContrasena" required placeholder="Repite la nueva contraseña">
+                                            id="confirmarContrasena" required minlength="12" maxlength="72" autocomplete="new-password" placeholder="Repite la nueva contraseña">
                                         <div id="feedbackConfirmar" class="text-danger small mt-1"
                                             style="display:none;">
                                             Las contraseñas no coinciden.

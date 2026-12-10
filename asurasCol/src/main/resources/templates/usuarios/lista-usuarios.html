@@ -83,7 +83,7 @@
                         <i class="fa-solid fa-magnifying-glass text-muted"></i>
                     </span>
                     <input type="text" id="buscarUsuario" class="form-control"
-                        placeholder="Buscar por nombre, correo o identificación...">
+                        th:placeholder="${esAdmin ? 'Buscar por nombre, correo o identificación...' : 'Buscar por nombre...'}" aria-label="Buscar usuarios">
                 </div>
             </div>
             <div class="col-6 col-md-3">
@@ -108,8 +108,8 @@
                     <thead class="table-light">
                         <tr>
                             <th class="ps-3">Usuario</th>
-                            <th class="d-none d-md-table-cell">Correo</th>
-                            <th class="d-none d-lg-table-cell">Identificación</th>
+                            <th th:if="${esAdmin}" class="d-none d-md-table-cell">Correo</th>
+                            <th th:if="${esAdmin}" class="d-none d-lg-table-cell">Identificación</th>
                             <th>Rol</th>
                             <th>Estado actual</th>
                             <th class="text-center">Acciones</th>
@@ -117,12 +117,12 @@
                     </thead>
                     <tbody id="tablaUsuarios">
                         <tr th:if="${usuarios == null or usuarios.isEmpty()}">
-                            <td colspan="6" class="text-center text-muted py-4">
+                            <td th:colspan="${esAdmin ? 6 : 4}" class="text-center text-muted py-4">
                                 No hay usuarios registrados.
                             </td>
                         </tr>
                         <tr th:each="u : ${usuarios}"
-                            th:attr="data-nombre=${#strings.toLowerCase(u.nombre + ' ' + u.correo + ' ' + u.identificacion)}, data-rol=${u.rol}">
+                            th:attr="data-nombre=${#strings.toLowerCase(esAdmin ? u.nombre + ' ' + u.correo + ' ' + u.identificacion : u.nombre)}, data-rol=${u.rol}">
 
                             <td class="ps-3">
                                 <div class="d-flex align-items-center gap-2">
@@ -135,8 +135,8 @@
                                     <span class="fw-semibold small" th:text="${u.nombre}"></span>
                                 </div>
                             </td>
-                            <td class="text-muted small d-none d-md-table-cell" th:text="${u.correo}"></td>
-                            <td class="font-monospace small d-none d-lg-table-cell" th:text="${u.identificacion}"></td>
+                            <td th:if="${esAdmin}" class="text-muted small d-none d-md-table-cell" th:text="${u.correo}"></td>
+                            <td th:if="${esAdmin}" class="font-monospace small d-none d-lg-table-cell" th:text="${u.identificacion}"></td>
                             <td>
                                 <span class="badge"
                                     th:classappend="${u.rol == 'ADMIN'} ? 'bg-danger' :
@@ -156,7 +156,7 @@
                             </td>
                             <td class="text-center">
                                 <div class="d-flex justify-content-center gap-1 flex-wrap">
-                                    <a th:href="@{/usuarios/{id}(id=${u.id})}"
+                                    <a th:if="${esAdmin or u.id == idUsuarioActual}" th:href="@{/usuarios/{id}(id=${u.id})}"
                                         class="btn btn-sm btn-outline-primary" title="Ver detalle">
                                         <i class="fa-solid fa-eye"></i>
                                     </a>

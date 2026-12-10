@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.sena.meciccolombia.mediccolombia.security.MyUserDetails;
+import com.sena.meciccolombia.mediccolombia.security.PoliticaContrasena;
 import com.sena.meciccolombia.mediccolombia.service.ConfiguracionSistemaService;
 import com.sena.meciccolombia.mediccolombia.service.ConfiguracionUsuarioService;
 import com.sena.meciccolombia.mediccolombia.service.UsuarioService;
@@ -61,8 +62,6 @@ public class ConfiguracionViewController {
         model.addAttribute("esAdmin", "ADMIN".equals(user.getRol()));
         model.addAttribute("vistaActiva", "configuracion");
 
-        System.out.println(params);
-        System.out.println(params.size());
 
         return "configuracion/configuracion-sistema";
     }
@@ -182,6 +181,10 @@ public class ConfiguracionViewController {
             return "redirect:/configuracion/perfil";
         }
 
+        if (!PoliticaContrasena.valida(nuevaContrasena)) {
+            redirectAttributes.addFlashAttribute("error", PoliticaContrasena.MENSAJE);
+            return "redirect:/configuracion/perfil";
+        }
         try {
 
             UsuarioCambiarContrasenaDTO dto = UsuarioCambiarContrasenaDTO.builder()

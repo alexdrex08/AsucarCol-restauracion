@@ -15,6 +15,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.sena.meciccolombia.mediccolombia.dao.TipoEstadoDAO;
 import com.sena.meciccolombia.mediccolombia.security.MyUserDetails;
+import com.sena.meciccolombia.mediccolombia.security.PoliticaContrasena;
 import com.sena.meciccolombia.mediccolombia.service.ConfiguracionSistemaService;
 import com.sena.meciccolombia.mediccolombia.service.EstadoUsuarioService;
 import com.sena.meciccolombia.mediccolombia.service.IRestauracionService;
@@ -114,7 +115,11 @@ public class PerfilViewController {
 
                 MyUserDetails user = (MyUserDetails) auth.getPrincipal();
 
-                try {
+                if (!PoliticaContrasena.valida(nuevaContrasena)) {
+            redirectAttributes.addFlashAttribute("error", PoliticaContrasena.MENSAJE);
+            return "redirect:/perfil/cambiar-contrasena";
+        }
+        try {
                         UsuarioCambiarContrasenaDTO dto = UsuarioCambiarContrasenaDTO.builder()
                                         .contrasenaActual(contrasenaActual)
                                         .nuevaContrasena(nuevaContrasena)

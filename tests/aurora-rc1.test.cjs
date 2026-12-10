@@ -4,7 +4,7 @@ const {inventory}=require('./release-preflight.cjs');
 const root=path.join(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
 let count=0;const check=(v,m)=>{assert.ok(v,m);count++};
 const p='asurasCol/src/main/resources/',base=read(p+'application.properties'),release=read(p+'application-release.properties'),ignore=read('.gitignore'),web=read('asurasCol/src/main/java/com/sena/meciccolombia/mediccolombia/security/WebConfig.java');
-check(base.includes('app.version=3.3-rc.1'),'candidate version');
+check(base.includes('app.version=3.3-rc.2'),'candidate version');
 check(/^spring.jpa.hibernate.ddl-auto=update$/m.test(base),'development startup unchanged');
 check(!/^spring.profiles.active=/m.test(base),'release opt-in');
 check(!/^server.servlet.session.cookie.secure=true$/m.test(base),'HTTP dev not broken');

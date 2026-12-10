@@ -3,6 +3,7 @@ package com.sena.meciccolombia.mediccolombia.service.impl;
 import java.util.List;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
+import com.sena.meciccolombia.mediccolombia.security.PoliticaContrasena;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,13 +43,12 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional
     public UsuarioResponseDTO crear(UsuarioCreateRequestDTO dto) {
-        System.out.println("ENTRO AL SERVICE");
         if (dto == null)
             throw new IllegalArgumentException("El DTO no puede ser nulo");
         
+        PoliticaContrasena.exigir(dto.getContrasena());
         if (usuarioDAO.existsByIdentificacion(dto.getIdentificacion())) {
-            throw new IllegalStateException("Ya existe un usuario con la identificación "
-                    + dto.getIdentificacion() + ".");
+            throw new IllegalStateException("Ya existe un usuario con esa identificación.");
         }
         if (usuarioDAO.existsByCorreo(dto.getCorreo())) {
             throw new ResourceNotFoundException("Ya existe un usuario con este correo");
@@ -133,7 +133,8 @@ public class UsuarioServiceImpl implements UsuarioService {
         Usuario usuario = usuarioDAO.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "El Usuario con el ID:" + id + " no encontrado o no existe"));
-        if (!passwordEncoder.matches(dto.getContrasenaActual(), usuario.getContrasena())) {
+        PoliticaContrasena.exigir(dto.getNuevaContrasena());
+        if (dto.getContrasenaActual() == null || !passwordEncoder.matches(dto.getContrasenaActual(), usuario.getContrasena())) {
             throw new IllegalArgumentException("La contraseña actual es incorrecta");
         }
 

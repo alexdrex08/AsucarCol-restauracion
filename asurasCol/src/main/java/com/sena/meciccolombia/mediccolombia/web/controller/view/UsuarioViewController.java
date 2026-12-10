@@ -22,6 +22,8 @@ import com.sena.meciccolombia.mediccolombia.dao.EstadoUsuarioDAO;
 import com.sena.meciccolombia.mediccolombia.dao.TipoEstadoDAO;
 import com.sena.meciccolombia.mediccolombia.domain.EstadoUsuario;
 import com.sena.meciccolombia.mediccolombia.security.MyUserDetails;
+import com.sena.meciccolombia.mediccolombia.security.AccesoCuenta;
+import com.sena.meciccolombia.mediccolombia.security.PoliticaContrasena;
 import com.sena.meciccolombia.mediccolombia.service.ConfiguracionSistemaService;
 import com.sena.meciccolombia.mediccolombia.service.EstadoUsuarioService;
 import com.sena.meciccolombia.mediccolombia.service.IRestauracionService;
@@ -100,7 +102,10 @@ public class UsuarioViewController {
                         Collectors.counting()));
 
         model.addAttribute("vistaActiva", "usuarios-lista");
-        model.addAttribute("usuarios", usuarios);
+        model.addAttribute("usuarios", esAdmin ? usuarios : usuarios.stream()
+                .map(u -> UsuarioResponseDTO.builder().id(u.getId()).nombre(u.getNombre()).rol(u.getRol()).build())
+                .toList());
+        model.addAttribute("idUsuarioActual", user.getId());
         model.addAttribute("totalUsuarios", usuarios.size());
         model.addAttribute("usuariosActivos", activos);
         model.addAttribute("usuariosInactivos", inactivos);
@@ -116,6 +121,7 @@ public class UsuarioViewController {
     // ─────────────────────────────────────────────────────────────────
     @GetMapping("/{id}")
     public String verDetalle(@PathVariable Long id, Model model, Authentication auth) {
+        AccesoCuenta.propiaOAdmin(auth,id);
         MyUserDetails user = (MyUserDetails) auth.getPrincipal();
         boolean esAdmin = "ADMIN".equals(user.getRol());
 
@@ -201,15 +207,17 @@ public class UsuarioViewController {
             return "redirect:/usuarios";
         }
 
+        if (!PoliticaContrasena.valida(contrasena)) {
+            ra.addFlashAttribute("error", PoliticaContrasena.MENSAJE);
+            return "redirect:/usuarios/nuevo";
+        }
         try {
             UsuarioCreateRequestDTO dto = UsuarioCreateRequestDTO.builder()
                     .nombre(nombre)
                     .identificacion(identificacion)
                     .correo(correo)
                     .rol(rol)
-                    .contrasena(contrasena != null && !contrasena.isBlank()
-                            ? contrasena
-                            : "12345678")
+                    .contrasena(contrasena)
                     .build();
 
             UsuarioResponseDTO nuevo = usuarioService.crear(dto);

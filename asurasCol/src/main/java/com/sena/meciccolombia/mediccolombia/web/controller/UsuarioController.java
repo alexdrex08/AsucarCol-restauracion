@@ -14,6 +14,8 @@ import com.sena.meciccolombia.mediccolombia.web.dto.response.UsuarioResponseDTO;
 import lombok.RequiredArgsConstructor;
 
 import java.util.List;
+import org.springframework.security.core.Authentication;
+import com.sena.meciccolombia.mediccolombia.security.AccesoCuenta;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -38,7 +40,8 @@ public class UsuarioController {
 
     @PostMapping
     public ResponseEntity<UsuarioResponseDTO> crear(@RequestBody UsuarioCreateRequestDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.crear(dto));
+        try { return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.crear(dto)); }
+        catch (IllegalArgumentException e) { return ResponseEntity.badRequest().build(); }
     }
     @PutMapping("/{id}")
     public ResponseEntity<UsuarioResponseDTO> actualizar(@PathVariable Long id, @RequestBody UsuarioUpdateRequest dto) {
@@ -51,29 +54,36 @@ public class UsuarioController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<UsuarioResponseDTO> obtenerPorId(@PathVariable Long id) {
+    public ResponseEntity<UsuarioResponseDTO> obtenerPorId(@PathVariable Long id, Authentication auth) {
+        AccesoCuenta.propiaOAdmin(auth,id);
         return ResponseEntity.ok(usuarioService.obtenerPorId(id));
     }
     @GetMapping
-    public ResponseEntity<List<UsuarioResponseDTO>> listar() {
+    public ResponseEntity<List<UsuarioResponseDTO>> listar(Authentication auth) {
+        AccesoCuenta.administrador(auth);
         return ResponseEntity.ok(usuarioService.listar());
     }
 
     @GetMapping("/correo/{correo}")
-    public ResponseEntity<UsuarioResponseDTO> buscarPorCorreo(@PathVariable String correo) {
+    public ResponseEntity<UsuarioResponseDTO> buscarPorCorreo(@PathVariable String correo, Authentication auth) {
+        AccesoCuenta.administrador(auth);
         return ResponseEntity.ok(usuarioService.buscarPorCorreo(correo));
     }
     @PatchMapping("/{id}/cambiar-contrasena")
-    public ResponseEntity<Void> cambiarContrasena(@PathVariable Long id,@RequestBody UsuarioCambiarContrasenaDTO dto){
-        usuarioService.cambiarContrasena(id, dto);
+    public ResponseEntity<Void> cambiarContrasena(@PathVariable Long id,@RequestBody UsuarioCambiarContrasenaDTO dto, Authentication auth){
+        AccesoCuenta.propia(auth,id);
+        try { usuarioService.cambiarContrasena(id, dto); }
+        catch (IllegalArgumentException e) { return ResponseEntity.badRequest().build(); }
         return ResponseEntity.noContent().build();
     }
     @GetMapping("/{id}/estados")
-    public ResponseEntity<UsuarioDetalleResponseDTO> obtenerDetalleEstados(@PathVariable Long id) {
+    public ResponseEntity<UsuarioDetalleResponseDTO> obtenerDetalleEstados(@PathVariable Long id, Authentication auth) {
+        AccesoCuenta.propiaOAdmin(auth,id);
         return ResponseEntity.ok(usuarioService.obtenerDetalle(id));
     }
     @GetMapping("/{id}/movimientos")
-    public ResponseEntity<UsuarioDetalleMovimientosResponseDto> obtenerDetalleMovimiento(@PathVariable Long id) {
+    public ResponseEntity<UsuarioDetalleMovimientosResponseDto> obtenerDetalleMovimiento(@PathVariable Long id, Authentication auth) {
+        AccesoCuenta.propiaOAdmin(auth,id);
         return ResponseEntity.ok(usuarioService.obtenerDetalleMovimiento(id));
     }
 

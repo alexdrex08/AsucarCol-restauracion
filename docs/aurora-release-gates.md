@@ -1,5 +1,5 @@
 # Aurora Foundation — Condiciones de salida hacia Release Candidate
-Estado de referencia: Aurora Foundation 4.9.6 aprobado por el usuario 42/42 (ajuste visual trasladado a 5.0). RC1 pendiente de pruebas locales y cierre de riesgos de despliegue. Una Release Candidate no equivale a producción.
+Estado de referencia: Aurora Foundation 4.9.6 aprobado por el usuario 42/42 (ajuste visual trasladado a 5.0). RC1 validada funcionalmente 54/54 por el usuario; RC2 en validación. Persisten riesgos de despliegue. Una Release Candidate no equivale a producción.
 
 | Condición | Estado / evidencia necesaria |
 |---|---|
@@ -22,3 +22,8 @@ Ninguna casilla se considera cerrada solo por estar documentada. No se añade an
 - Se añade perfil release optativo, protección de caché de archivos y exclusión de futuros uploads/backups locales mediante gitignore. No hay HTTPS configurado automáticamente ni autorización por registro completa. Las lecturas de `/api/usuarios` incluyen identificación/correo de usuarios y actualmente admiten cuentas autenticadas: verificar necesidad y política de acceso con el propietario antes de producción. `/uploads/**` exige sesión pero no distingue pertenencia por registro. No se ha endurecido esa matriz sin validar el modelo de trabajo compartido.
 - Bootstrap 5.3.3, Font Awesome 6.5.2 y Chart.js 4.4.3 aparecen en referencias CDN inspeccionadas; inventario y revisión integral de terceros/licencias/SRI pendientes. No se afirma que sean versiones actuales o libres de vulnerabilidades.
 - Los tests locales previos 23/23 suites y Maven fueron aprobados para 4.9.6; volver a ejecutarlos en RC1. No se ha realizado escaneo SCA ni probado backup/rollback o HTTPS desde aquí. No publicar etiqueta estable ni desplegar hasta cerrar condiciones aplicables.
+
+## RC2
+- Se elimina la contraseña inicial predeterminada y se valida toda nueva contraseña en los flujos revisados (12 caracteres como mínimo y 72 bytes UTF-8 como máximo). No se invalidan contraseñas históricas automáticamente. Rotación de credenciales y revisión de cuentas débiles siguen pendientes.
+- API de usuarios: lista y correo solo administración; datos por ID, estados y movimientos titular o administración; API de estados, consulta por usuario titular/admin y lectura global/por ID solo administración. Cambio de clave API exige titular (mantiene filtro ADMIN existente; el empleado usa Configuración). El listado HTML normal conserva nombre, rol y estado actual, sin correo/identificación; el detalle de otros usuarios queda reservado al administrador. Validar necesidades del equipo. No se modifica autorización de restauraciones ni archivos históricos por registro.
+- 54/54 RC1 incluyen validación funcional y empaquetado local, no certifican perfil HTTPS, respaldo restaurado, SCA ni cumplimiento legal. Azoe permanece v0.11. Pendiente validar RC2.
