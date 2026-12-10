@@ -3,9 +3,9 @@ package com.sena.meciccolombia.mediccolombia.security;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import com.sena.meciccolombia.mediccolombia.service.ConfiguracionSistemaService;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
@@ -23,10 +23,9 @@ class AuroraShieldSecurityTest {
     private MockMvc mvc;
     @Configuration
     @EnableWebMvc
-    @Import({SecurityConfig.class,MarcacionSecurityConfig.class,Endpoints.class})
+    @Import({SecurityConfig.class,MarcacionSecurityConfig.class,NovedadesAuthenticationSuccessHandler.class,Endpoints.class})
     static class Config {
-        @Bean UsuarioSecurityService usuarios(){return mock(UsuarioSecurityService.class);}
-        @Bean NovedadesAuthenticationSuccessHandler novedades(){return mock(NovedadesAuthenticationSuccessHandler.class);}
+        // The actual security chains and authentication success handler are imported.
     }
     // Test-only endpoints: exercise real filters without database mutations.
     @RestController
@@ -43,6 +42,12 @@ class AuroraShieldSecurityTest {
         context=new AnnotationConfigWebApplicationContext();
         context.setServletContext(new MockServletContext());
         context.register(Config.class);
+        // Register already constructed test doubles directly. This avoids autowiring
+        // persistence dependencies into Mockito instances during bean initialization.
+        context.addBeanFactoryPostProcessor(factory -> {
+            factory.registerSingleton("usuariosPrueba", mock(UsuarioSecurityService.class));
+            factory.registerSingleton("configuracionSistemaPrueba", mock(ConfiguracionSistemaService.class));
+        });
         context.refresh();
         mvc=MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
     }

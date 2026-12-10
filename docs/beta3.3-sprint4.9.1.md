@@ -13,3 +13,6 @@ Base b1c7f2b (Sprint 4.8 aprobado 55/55). Azoe permanece v0.11. Rama aislada.
 - `node tests/aurora-shield.test.cjs`: 20 comprobaciones ejecutadas en V8 con adaptadores URL/Headers y HTTP simulado. Se verifica cabecera, cuerpo intacto, rechazo de origen externo, ausencia de token, 403 y redirecciones, sin reintento. Nuevas pruebas JUnit de imágenes y permisos pendientes Maven.
 
 - `AuroraShieldSecurityTest` prepara las cadenas reales con MVC y endpoints aislados sin DB; casos CSRF, roles, GET de diagnóstico, logout y excepción temporal. Pruebas añadidas, aún no ejecutadas. Se utiliza PathPatternRequestMatcher para que la excepción temporal comparta las reglas de rutas del framework.
+
+## Corrección de inicialización de pruebas
+La ejecución local del usuario reportó 69 pruebas, 0 fallos de aserción y 3 errores en `AuroraShieldSecurityTest.setup`: faltaba `ConfiguracionSistemaService` durante la autoinyección de `NovedadesAuthenticationSuccessHandler`. Se importa el handler real y se registran dobles de los servicios de usuarios y configuración como singletons ya construidos antes del refresh. Se mantienen las cadenas de seguridad y todas las aserciones; no se modifican archivos de producción. Pendiente repetir Maven localmente.
