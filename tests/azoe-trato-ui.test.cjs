@@ -11,7 +11,7 @@ function setup(initial={elegido:false,diferido:false,nombre:'Administrador Gener
  const ids=['azoe-root','azoe-panel','azoe-launch','azoe-log','azoe-form','azoe-question','azoe-date','azoe-date-row','azoe-status','azoe-suggestions','azoe-clear','azoe-close','azoe-date-toggle','submit'];
  const nodes=Object.fromEntries(ids.map(x=>[x,new E()])),get=id=>nodes[id];
  get('azoe-panel').hidden=true;get('azoe-root').dataset={endpoint:'/azoe',base:'/'};get('azoe-form').querySelector=()=>get('submit');
- const document={getElementById:get,createElement:()=>new E(),addEventListener(){},body:new E()};
+ const listeners={};const document={getElementById:get,createElement:()=>new E(),addEventListener(n,f){(listeners[n]??=[]).push(f)},body:new E()};
  let decision=null;
  const window={AuroraCore:{recoveryOffer:()=>recovery,async decideRecovery(restore){decision=restore;recovery=null;return {ok:true,discarded:!restore,message:restore?'2 de 2 ventanas recuperadas.':'Comenzaremos con un espacio limpio.'};}},AzoeRemote:{async handle(){return null},reset(){},clearPending(){},rememberRecord(){}}};
  vm.runInNewContext(src('azoe-trato.js'),{window});
@@ -28,7 +28,7 @@ function setup(initial={elegido:false,diferido:false,nombre:'Administrador Gener
  vm.runInNewContext(src('azoe.js'),{window,document,fetch,requestAnimationFrame:f=>f()});
  async function send(q){get('azoe-question').value=q;get('azoe-form').events.submit({preventDefault(){}});for(let i=0;i<60;i++)await Promise.resolve();}
  const titles=()=>get('azoe-log').children.map(x=>x.children[0]?.textContent||'');
- return {send,titles,writes,queries,get,get decision(){return decision;},next:r=>next=r,open:()=>get('azoe-launch').events.click(),clear:()=>get('azoe-clear').events.click(),get trato(){return trato;}};
+ return {send,titles,writes,queries,get,resolveExternally(){recovery=null;for(const f of listeners['aurora:recovery-resolved']||[])f();},get decision(){return decision;},next:r=>next=r,open:()=>get('azoe-launch').events.click(),clear:()=>get('azoe-clear').events.click(),get trato(){return trato;}};
 }
 async function run(){
  const t=setup();await t.open();check(!t.titles().includes('Personalicemos nuestras conversaciones'),'no prompt on open');
@@ -50,6 +50,10 @@ async function run(){
  await card.children[2].children[0].onclick();check(r.decision===true&&r.queries.length===0,'recover action does not submit business query');
  check(!r.get('azoe-log').children.includes(card),'result no longer inserted in chat; Core owns popup');
  await r.clear();check(!r.titles().includes('¡Bienvenido de nuevo, Tivo!'),'no repeated offer');
+ const external=setup({elegido:true,diferido:false,nombre:'Tivo'},{open:1,minimized:1,total:2});await external.open();
+ const externalCard=external.get('azoe-log').children.at(-1);external.resolveExternally();
+ check(!external.get('azoe-log').children.includes(externalCard),'page recovery also removes chat consent card');
+ external.resolveExternally();check(!external.titles().includes('¡Bienvenido de nuevo, Tivo!'),'event is idempotent');
  const skip=setup({elegido:true,diferido:false,nombre:'Tivo'},{open:1,minimized:0,total:1});await skip.open();const sc=skip.get('azoe-log').children.at(-1);
  await sc.children[2].children[1].onclick();check(skip.decision===false&&skip.queries.length===0,'discard without query');
  const opRecovery=setup({elegido:true,diferido:false,nombre:'Tivo'},{open:1,minimized:0,total:1});await opRecovery.open();const oc=opRecovery.get('azoe-log').children.at(-1);

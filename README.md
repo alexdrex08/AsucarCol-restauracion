@@ -8,7 +8,7 @@ Java 17 o superior compatible con el proyecto, Maven, MySQL accesible, Node.js p
 Desde la raíz del repositorio:
 ```bash
 cd asurasCol
-cp asuras-local.example.properties asuras-local.properties
+test -f asuras-local.properties || cp asuras-local.example.properties asuras-local.properties
 ```
 Edita el archivo ignorado con tu propia URL, usuario y contraseña de la base de datos de prueba. Alternativamente configura ASURAS_DB_URL, ASURAS_DB_USER y ASURAS_DB_PASSWORD. No publiques credenciales. Verifica la ruta de uploads local y permisos de lectura/escritura. Las credenciales históricas deben rotarse antes de desplegar. El proyecto utiliza ddl-auto=update; no apuntes a producción para arrancar pruebas.
 

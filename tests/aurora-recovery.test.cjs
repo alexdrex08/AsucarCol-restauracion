@@ -60,6 +60,7 @@ async function run(){
  check(!offer.main.children.some(n=>n.className==='ag-recovery-feedback'),'no inline result');
  const full=setup([entry(base+'/marcaciones','registro','minimized',1)],{pending:true});await flush();await full.window.AuroraCore.decideRecovery(true);
  check(full.notices.length===1&&full.notices[0].type==='success'&&full.notices[0].message.includes('1 de 1'),'complete recovery one success popup');
+ check(!(await full.window.AuroraCore.decideRecovery(true)).ok&&full.notices.length===1,'no duplicate result after offer consumed');
  const skip=setup([entry(base+'/restauraciones/2','guias','open',1)],{pending:true});await flush();check((await skip.window.AuroraCore.decideRecovery(false)).discarded&&skip.requests.length===0,'discard does not fetch');check(!skip.window.AuroraCore.recoveryOffer(),'discard consumed');check(skip.notices.length===1&&skip.notices[0].type==='info','discard popup');
  console.log(checks+' comprobaciones de recuperación de Aurora Core correctas (DOM y red simulados).');
 }

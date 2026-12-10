@@ -14,3 +14,6 @@ Base aprobada 9f7e292 (4.9.5, 48/48). Se incorporan dos observaciones visuales d
 - tests/run-all.cjs descubre y ejecuta todas las suites *.test.cjs, aisladas en procesos Node, reporta suites fallidas y devuelve código no cero si falla alguna. No necesita npm ni dependencias adicionales. Maven sigue separado y requiere base de datos de prueba.
 - README, guía de operación/validación, arquitectura y matriz de condiciones de release: [Guía técnica](aurora-foundation-guia.md), [Release gates](aurora-release-gates.md).
 - No se declara release estable ni se fusionan ramas. Azoe v0.11 se conserva; no se cambia la versión Maven, el esquema ni las dependencias. El sprint siguiente es 5.0 RC si se supera la validación y se acuerdan los bloqueantes.
+
+## Resultados de verificación
+883/883 comprobaciones en seis suites ejecutadas en V8 con adaptadores Node y DOM/red/reloj simulados: Mobile Dock 474, Recovery 26, Azoe Trato UI 29, Workspace Limits 224, Workspace 84, Notifications 46. Incluye rechazo de repetición y retiro de consentimiento en Azoe al decidir desde la página. No son pruebas de renderizado real. El runner descubre 23 suites en esta rama; la ejecución completa del runner con Node local, Maven y Safari real quedan pendientes. Sin merge ni despliegue.
