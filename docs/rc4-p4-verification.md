@@ -15,3 +15,15 @@ Exige árbol versionado limpio antes y después y mismo commit; ejecuta suites J
 - Despliegue real: validar HTTPS, proxy de confianza, cookies, permisos, migraciones y backups, acceso por registro, SCA, terceros/licencias, responsable legal y autorización cuando aplique. Nuevas credenciales independientes. Las políticas preliminares y prueba funcional no equivalen a conformidad jurídica.
 ## Salida
 Entregar resumen del script y checklist manual con resultados reales o pendientes. No compartir logs con datos sensibles. Los puntos de producción no probados siguen abiertos. La aprobación de P4 permite preparar la versión candidata estable para entorno local de pruebas, no desplegar públicamente; publicación, merge y etiqueta requieren aprobación explícita.
+
+## Aceptación P4 — 11/12/2026
+El usuario reportó 41/41 en c468965: 20 comprobaciones nuevas, suites JS, Maven, verificador integrado y WAR correctos, localVerification true. También aprobó regresiones Aurora, Azoe v0.11, clientes, restauraciones, marcaciones, exportaciones, autenticación, seguridad, privacidad y estabilidad. La primera ejecución se detuvo con cleanBefore false por CSS Tailwind generado modificado; se indicó respaldarlo con stash limitado al archivo. No se confirma eliminación de stash ni publicación de package-lock.json no versionado. No alterar cambios locales del usuario.
+Mediciones de usuario en Brave (segundos, tres observaciones, precisión indicada por el usuario):
+| Operación | Muestras | Mediana | Máximo |
+|---|---|---:|---:|
+| Login | 1, 1, 1 | 1 | 1 |
+| Listado restauraciones | 1, 1, 2 | 1 | 2 |
+| Ventana Aurora | 3, 2, 1 | 2 | 3 |
+| Consulta Azoe | 1, 1, 1 | 1 | 1 |
+| Exportación marcaciones | 2, 1, 1 | 1 | 2 |
+No hay dispositivo, red, tamaño del dataset o medición instrumentada informados; referencia orientativa local, no SLA. No se recibieron resultados de backup/restore, SCA, revisión integral de licencias, HTTPS ni validación legal de producción. RC4 queda validado funcionalmente en entorno local, no autorizado para producción pública.

@@ -77,3 +77,15 @@ Commit b249e60 aprobado 18/18 por el usuario; P3 funcionalmente aprobado, 33/36 
 
 ## P4 — Release Verification
 Se agrega verificador integrado local con confirmación explícita de entorno de pruebas, suites JS, auditorías de datos, Maven clean verify, comprobación de commit/árbol limpio e inventario de nombres de entradas WAR; resumen sin valores sensibles. No interpreta históricos ficticios como bloqueo funcional local ni oculta advertencias. No autoriza producción. Procedimiento de mediciones reales, recuperación aislada y condiciones de salida en docs/rc4-p4-verification.md. Pruebas nuevas de contrato escritas, ejecución local pendiente. Sin cambios de aplicación, versión Azoe, esquema, merge ni despliegue.
+
+## Aceptación P4 — 11/12/2026
+El usuario reportó 41/41 en c468965: 20 comprobaciones nuevas, suites JS, Maven, verificador integrado y WAR correctos, localVerification true. También aprobó regresiones Aurora, Azoe v0.11, clientes, restauraciones, marcaciones, exportaciones, autenticación, seguridad, privacidad y estabilidad. La primera ejecución se detuvo con cleanBefore false por CSS Tailwind generado modificado; se indicó respaldarlo con stash limitado al archivo. No se confirma eliminación de stash ni publicación de package-lock.json no versionado. No alterar cambios locales del usuario.
+Mediciones de usuario en Brave (segundos, tres observaciones, precisión indicada por el usuario):
+| Operación | Muestras | Mediana | Máximo |
+|---|---|---:|---:|
+| Login | 1, 1, 1 | 1 | 1 |
+| Listado restauraciones | 1, 1, 2 | 1 | 2 |
+| Ventana Aurora | 3, 2, 1 | 2 | 3 |
+| Consulta Azoe | 1, 1, 1 | 1 | 1 |
+| Exportación marcaciones | 2, 1, 1 | 1 | 2 |
+No hay dispositivo, red, tamaño del dataset o medición instrumentada informados; referencia orientativa local, no SLA. No se recibieron resultados de backup/restore, SCA, revisión integral de licencias, HTTPS ni validación legal de producción. RC4 queda validado funcionalmente en entorno local, no autorizado para producción pública.
