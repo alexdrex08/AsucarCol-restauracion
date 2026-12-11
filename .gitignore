@@ -11,3 +11,17 @@
 .env.*
 !.env.example
 /asurasCol/asuras-local.properties
+
+# RC4: private runtime/backup artifacts at any module depth.
+**/uploads/
+**/backups/
+**/local-data/
+**/asuras-local.properties
+*.sql.xz
+*.sql.bz2
+*.sql.7z
+*.p12
+*.pfx
+*.jks
+*.key
+*.pem
