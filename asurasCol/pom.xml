@@ -14,7 +14,7 @@
     
     <groupId>com.sena.meciccolombia</groupId>
     <artifactId>mediccolombia</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>3.3.0</version>
     <packaging>war</packaging>
     <name>mediccolombia</name>
     <description>Proyecto Medic Colombia</description>

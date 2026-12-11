@@ -1,5 +1,5 @@
 # Asuras Col — Restauraciones
-Aplicación interna de gestión de restauraciones, clientes, marcaciones y módulos comerciales. 3.3 RC4 · Sprint 5.3 · Azoe v0.11. RC4 validado funcionalmente en entorno local (41/41 P4); versión estable pendiente de consolidación y aprobación.
+Aplicación interna de gestión de restauraciones, clientes, marcaciones y módulos comerciales. AsurasCol 3.3.0 · Azoe v1.0 · Consolidación de versión para pruebas locales, pendiente de aprobación final. Base RC4 validada funcionalmente (41/41 P4). No autorizada para producción pública.
 
 ## Requisitos
 Java 17 o superior compatible con el proyecto, Maven, MySQL accesible, Node.js para pruebas JS (se recomienda una versión LTS). Spring Boot 4.0.5; aplicación WAR. Usa una base de datos de desarrollo/prueba aislada, nunca datos de producción para pruebas.
@@ -31,4 +31,7 @@ RC4 P2: [procedimiento de datos y credenciales](docs/rc4-p2-data-runbook.md). Ej
 RC4 P3: [privacidad y preparación de despliegue](docs/rc4-p3-privacy-deployment.md). Páginas preliminares para pruebas; no habilitar datos reales sin completar las condiciones de salida.
 
 
-[Notas preliminares de consolidación 3.3](docs/3.3-release-consolidation.md). No equivalen a autorización de producción.
+[Notas de consolidación 3.3](docs/3.3-release-consolidation.md). No equivalen a autorización de producción.
+
+## Paquete 3.3.0
+Desde la raíz, `node tests/release-verify.cjs --confirm-test-db` comprueba la compilación y el paquete `asurasCol/target/mediccolombia-3.3.0.war`. Verificar que MySQL y uploads son de pruebas antes de ejecutar. No activar el perfil release en HTTP local. La versión del paquete npm de compilación visual es independiente.
