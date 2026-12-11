@@ -7,6 +7,8 @@ import com.sena.meciccolombia.mediccolombia.web.dto.response.ProductoHistorialDT
 import com.sena.meciccolombia.mediccolombia.web.dto.response.ProductoResumenDTO;
 import com.sena.meciccolombia.mediccolombia.service.ProductoService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import com.sena.meciccolombia.mediccolombia.security.AccesoCuenta;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,7 +23,9 @@ public class ProductoController {
     private final ProductoService productoService;
 
     @PostMapping
-    public ResponseEntity<ProductoDetalleDTO> crearProducto(@RequestBody ProductoCreateRequestDto dto) {
+    public ResponseEntity<ProductoDetalleDTO> crearProducto(@RequestBody ProductoCreateRequestDto dto, Authentication auth) {
+        AccesoCuenta.administrador(auth);
+        dto.setIdUsuario(AccesoCuenta.operador(auth, dto.getIdUsuario()));
         ProductoDetalleDTO creado = productoService.crearProducto(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(creado);
     }

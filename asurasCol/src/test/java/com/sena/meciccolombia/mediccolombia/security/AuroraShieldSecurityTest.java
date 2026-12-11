@@ -49,6 +49,10 @@ class AuroraShieldSecurityTest {
         @PostMapping("/clientes/{id}/eliminar") String eliminarCliente(){return "ok";}
         @PostMapping("/usuarios/{id}/restablecer-contrasena") String reset(){return "ok";}
         @PostMapping("/api/ventas") String venta(){return "ok";}
+        @RequestMapping(value={"/api/categorias","/api/tipo_movimientos","/api/estado_pedidos","/api/tipo_correos","/api/tipo_direccions","/api/tipo_telefonos","/api/tipo_proyeccions",
+            "/api/categorias/1","/api/tipo_movimientos/1","/api/estado_pedidos/1","/api/tipo_correos/1","/api/tipo_direccions/1","/api/tipo_telefonos/1","/api/tipo_proyeccions/1"},
+            method={RequestMethod.GET,RequestMethod.POST,RequestMethod.PUT,RequestMethod.PATCH,RequestMethod.DELETE})
+        String catalogo(){return "ok";}
     }
     @BeforeEach void setup() throws java.io.IOException {
         context=new AnnotationConfigWebApplicationContext();
@@ -98,6 +102,16 @@ class AuroraShieldSecurityTest {
         mvc.perform(post("/debug/generar-alertas").with(user("a").roles("ADMIN")).with(csrf())).andExpect(status().isOk());
         mvc.perform(get("/debug/generar-alertas").with(user("a").roles("ADMIN"))).andExpect(status().isMethodNotAllowed());
         mvc.perform(post("/marcaciones/presupuesto").with(user("u").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+    }
+    @Test void catalogosGlobalesSoloAdminPuedeModificar() throws Exception {
+        for(String ruta:java.util.List.of("/api/categorias","/api/tipo_movimientos","/api/estado_pedidos","/api/tipo_correos","/api/tipo_direccions","/api/tipo_telefonos","/api/tipo_proyeccions")){
+            mvc.perform(get(ruta).with(user("u").roles("USER"))).andExpect(status().isOk());
+            for(var metodo:java.util.List.of(org.springframework.http.HttpMethod.POST,org.springframework.http.HttpMethod.PUT,org.springframework.http.HttpMethod.PATCH,org.springframework.http.HttpMethod.DELETE)){
+                String objetivo=metodo.equals(org.springframework.http.HttpMethod.POST)?ruta:ruta+"/1";
+                mvc.perform(request(metodo,objetivo).with(user("u").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+                mvc.perform(request(metodo,objetivo).with(user("a").roles("ADMIN")).with(csrf())).andExpect(status().isOk());
+            }
+        }
     }
     @Test void loginLogoutYCsrfGlobal() throws Exception {
         mvc.perform(post("/login").param("correo","u").param("contrasena","x")).andExpect(status().isForbidden());

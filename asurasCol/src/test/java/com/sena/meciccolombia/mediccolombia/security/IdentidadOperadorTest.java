@@ -37,6 +37,25 @@ class IdentidadOperadorTest {
         assertEquals(7L, dto.getIdUsuario());
         verify(servicio).registrarVenta(dto);
     }
+    @Test void reporteYProductoConResponsableDeSesion() {
+        var reportes = mock(com.sena.meciccolombia.mediccolombia.service.ReporteInvService.class);
+        var productos = mock(com.sena.meciccolombia.mediccolombia.service.ProductoService.class);
+        var apiR = new com.sena.meciccolombia.mediccolombia.web.controller.ReporteInvController(reportes);
+        var apiP = new com.sena.meciccolombia.mediccolombia.web.controller.ProductoController(productos);
+        var r = new com.sena.meciccolombia.mediccolombia.web.dto.request.ReporteInvRequestDTO();
+        var p = new com.sena.meciccolombia.mediccolombia.web.dto.request.ProductoCreateRequestDto();
+        r.setIdUsuario(8L);p.setIdUsuario(8L);
+        assertThrows(AccessDeniedException.class,()->apiR.generarReporte(r,auth("EMPLEADO",true)));
+        assertThrows(AccessDeniedException.class,()->apiP.crearProducto(p,auth("ADMIN",true)));
+        p.setIdUsuario(7L);
+        assertThrows(AccessDeniedException.class,()->apiP.crearProducto(p,auth("EMPLEADO",true)));
+        verifyNoInteractions(reportes,productos);
+        r.setIdUsuario(null);p.setIdUsuario(null);
+        apiR.generarReporte(r,auth("EMPLEADO",true));
+        apiP.crearProducto(p,auth("ADMIN",true));
+        assertEquals(7L,r.getIdUsuario());assertEquals(7L,p.getIdUsuario());
+        verify(reportes).generarReporte(r);verify(productos).crearProducto(p);
+    }
     @Test void movimientoNoPermiteAtribuirResponsabilidadAjena() {
         var servicio = mock(MovimientoProdService.class);
         var api = new MovimientoProdController(servicio);

@@ -28,3 +28,28 @@ Conservar resumen de resultados, sin publicar credenciales, datos personales ni 
 5. Regresión integrada, evidencia, changelog y aprobación explícita de publicación. Sin nueva versión estable ni merge a main.
 ## Estado
 Solo inicio documental y revisión estática de archivos seleccionados. No se han ejecutado tests, SCA ni Maven desde el entorno de esta entrega, no se han corregido todavía riesgos de RC4. No modifica aplicación, esquema, roles ni datos. La nomenclatura RC4 Release Readiness es propuesta para organizar las condiciones de salida ya documentadas en aurora-release-gates.md.
+
+## P1 — primera entrega de seguridad y permisos (10/12/2026)
+Se revisaron las dos cadenas SecurityConfig y MarcacionSecurityConfig, controladores de cuentas, restauraciones, clientes, inventario, ventas, reportes, pedidos, marcaciones, Azoe y catálogos seleccionados; además, la escritura y entrega de fotos. No equivale a auditoría exhaustiva de cada servicio, DTO o método.
+### Cambios
+- Identidad de la sesión obligatoria en POST de venta, movimiento de inventario, generación de reporte y alta de producto REST. ID omitido se completa con titular; ID distinto se rechaza antes de invocar servicio, incluso ADMIN. La creación de producto sigue reservada a ADMIN. No se modifican servicios internos ni registros históricos.
+- Lecturas /uploads/** solo para perfil o restauracion, nombre simple JPEG/PNG y referencia actual en Usuario.fotoPerfil o FotoRestauracion.urlFoto. El recurso debe resolver a su ruta real dentro del directorio configurado; no se sirven archivos arbitrarios o huérfanos. Se conserva el uso compartido de las fotos referenciadas entre cuentas autenticadas, incluido el historial de restauraciones. No elimina archivos del disco, ni restringe por propietario o tienda. Fotos antiguas con otros formatos/rutas o nombres deben inventariarse antes de publicar. Cache privada no-store y sin caché de resolución.
+- Mutaciones POST/PUT/PATCH/DELETE de siete catálogos globales (categorías, tipos de movimientos, estados de pedidos, tipos de correo/dirección/teléfono/proyección) reservadas a ADMIN; lectura autenticada. Decisión de mínimo privilegio propuesta para validación funcional, no regla previamente aprobada. No afecta la creación operativa de pedidos, clientes, ventas, restauraciones o marcaciones.
+### Matriz inicial
+| Recurso | Lectura | Escritura |
+|---|---|---|
+| Cuentas e historial privado | titular/admin (RC2); directorio mínimo compartido | admin; clave propia |
+| Fotos perfil | sesión + referencia actual | titular/admin |
+| Fotos restauración | sesión + referencia histórica registrada | sesión, reglas existentes |
+| Restauraciones y clientes | sesión, compartido actual | sesión, reglas existentes; borrar cliente admin |
+| Ventas/movimiento/reportes | sesión, compartido actual | sesión + actor real |
+| Productos | sesión | admin + actor real en alta |
+| Marcaciones | sesión | sesión + actor real; presupuesto admin |
+| Azoe | sesión, contexto de la cuenta | sesión, confirmaciones y revalidación existentes |
+| Catálogos seleccionados | sesión | admin |
+| Pedidos | sesión | sesión, reglas actuales |
+| Debug y generación manual de alertas inventario | sin GET mutante | admin y CSRF |
+### Pendientes
+Confirmar si el equipo necesita acceso compartido a clientes, ventas, reportes y fotos o aislamiento por tienda/registro; no inferir propiedad a partir del usuario creador. Evaluar políticas de eliminación de fotos, DTO de contacto, otras APIs de mantenimiento, catálogos/filtros restantes, recuperación del último admin y permisos de diagnósticos en release. Los datos existentes, credenciales y SCA continúan en P2/P3. No ejecutar pruebas con registros reales.
+### Evidencia
+IdentidadOperadorTest y AuroraShieldSecurityTest incluyen regresiones de identidad ajena, catálogo, archivos no referenciados, revocación de referencia, lectura permitida, login, CSRF y caché. Tests escritos y revisados estáticamente; Maven y runner completos pendientes de ejecución local. No se afirma que el build haya pasado. Sin merge, despliegue o versionado estable.

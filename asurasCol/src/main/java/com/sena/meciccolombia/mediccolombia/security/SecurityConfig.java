@@ -17,6 +17,17 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
+    // Global catalogs define shared business rules. Reading remains available to staff.
+    private static final String[] CATALOGOS_ADMIN = {
+        "/api/categorias", "/api/categorias/**",
+        "/api/tipo_movimientos", "/api/tipo_movimientos/**",
+        "/api/estado_pedidos", "/api/estado_pedidos/**",
+        "/api/tipo_correos", "/api/tipo_correos/**",
+        "/api/tipo_direccions", "/api/tipo_direccions/**",
+        "/api/tipo_telefonos", "/api/tipo_telefonos/**",
+        "/api/tipo_proyeccions", "/api/tipo_proyeccions/**"
+    };
+
     private final UsuarioSecurityService usuarioSecurityService;
     private final NovedadesAuthenticationSuccessHandler novedadesSuccessHandler;
 
@@ -52,6 +63,10 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.PUT,"/api/productos","/api/productos/**","/api/estado_usuarios","/api/estado_usuarios/**","/api/tipo_estados","/api/tipo_estados/**").hasRole("ADMIN")
                         .requestMatchers(org.springframework.http.HttpMethod.PATCH,"/api/productos","/api/productos/**","/api/estado_usuarios","/api/estado_usuarios/**","/api/tipo_estados","/api/tipo_estados/**").hasRole("ADMIN")
                         .requestMatchers(org.springframework.http.HttpMethod.DELETE,"/api/productos","/api/productos/**","/api/clientes","/api/clientes/**","/api/proveedores","/api/proveedores/**","/api/estado_usuarios","/api/estado_usuarios/**","/api/tipo_estados","/api/tipo_estados/**").hasRole("ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, CATALOGOS_ADMIN).hasRole("ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.PUT, CATALOGOS_ADMIN).hasRole("ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.PATCH, CATALOGOS_ADMIN).hasRole("ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.DELETE, CATALOGOS_ADMIN).hasRole("ADMIN")
                         .anyRequest().authenticated())
 
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint("/auth/login?reauth"))

@@ -17,6 +17,8 @@ import com.sena.meciccolombia.mediccolombia.web.dto.response.ReporteDetalleRespo
 import com.sena.meciccolombia.mediccolombia.web.dto.response.ReporteInvResponseDTO;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import com.sena.meciccolombia.mediccolombia.security.AccesoCuenta;
 
 @RestController
 @RequestMapping("/api/reportes")
@@ -27,7 +29,8 @@ public class ReporteInvController {
 
     @PostMapping("/generar")
     public ResponseEntity<ReporteDetalleResponseDTO> generarReporte(
-            @RequestBody ReporteInvRequestDTO dto) {
+            @RequestBody ReporteInvRequestDTO dto, Authentication auth) {
+        dto.setIdUsuario(AccesoCuenta.operador(auth, dto.getIdUsuario()));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(reporteInvService.generarReporte(dto));
     }
