@@ -49,6 +49,8 @@ class AuroraShieldSecurityTest {
         @PostMapping("/clientes/{id}/eliminar") String eliminarCliente(){return "ok";}
         @PostMapping("/usuarios/{id}/restablecer-contrasena") String reset(){return "ok";}
         @PostMapping("/api/ventas") String venta(){return "ok";}
+        @GetMapping({"/privacidad","/terminos","/cookies","/reembolsos"}) String legal(){return "ok";}
+        @PostMapping("/contacto") String contacto(){return "must not execute";}
         @RequestMapping(value={"/api/categorias","/api/tipo_movimientos","/api/estado_pedidos","/api/tipo_correos","/api/tipo_direccions","/api/tipo_telefonos","/api/tipo_proyeccions",
             "/api/categorias/1","/api/tipo_movimientos/1","/api/estado_pedidos/1","/api/tipo_correos/1","/api/tipo_direccions/1","/api/tipo_telefonos/1","/api/tipo_proyeccions/1"},
             method={RequestMethod.GET,RequestMethod.POST,RequestMethod.PUT,RequestMethod.PATCH,RequestMethod.DELETE})
@@ -112,6 +114,14 @@ class AuroraShieldSecurityTest {
                 mvc.perform(request(metodo,objetivo).with(user("a").roles("ADMIN")).with(csrf())).andExpect(status().isOk());
             }
         }
+    }
+    @Test void privacidadPublicaYContactoSuspendido() throws Exception {
+        for(String ruta:java.util.List.of("/privacidad","/terminos","/cookies","/reembolsos")){
+            mvc.perform(get(ruta)).andExpect(status().isOk()).andExpect(header().string("Referrer-Policy","no-referrer"));
+        }
+        mvc.perform(post("/contacto").with(user("u").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post("/contacto").with(user("a").roles("ADMIN")).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post("/azoe").with(user("u").roles("USER")).with(csrf())).andExpect(status().isOk()).andExpect(header().string("Referrer-Policy","no-referrer"));
     }
     @Test void loginLogoutYCsrfGlobal() throws Exception {
         mvc.perform(post("/login").param("correo","u").param("contrasena","x")).andExpect(status().isForbidden());

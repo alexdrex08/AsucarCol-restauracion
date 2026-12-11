@@ -44,6 +44,7 @@
                                 <form th:action="${modoEdicion}
                                         ? @{/usuarios/{id}/actualizar(id=${usuario.id})}
                                         : @{/usuarios}" method="post" id="formUsuario" novalidate>
+                                    <p class="small mb-3">Registra únicamente los datos necesarios. Antes de tratar datos de terceros, verifica que el titular haya recibido la información y que exista autorización cuando corresponda. No adjuntes documentos ni información sensible innecesaria. <a th:href="@{/privacidad}" target="_blank" rel="noopener noreferrer">Aviso de privacidad (nueva pestaña)</a>.</p>
 
                                     <div class="row g-4">
                                         <div class="col-md-6">

@@ -34,12 +34,13 @@
                             </div>
                             <div class="card-body p-4">
 
+                                <p class="small mb-3">Registra únicamente los datos necesarios. Antes de tratar datos de terceros, verifica que el titular haya recibido la información y que exista autorización cuando corresponda. No adjuntes documentos ni información sensible innecesaria. <a th:href="@{/privacidad}" target="_blank" rel="noopener noreferrer">Aviso de privacidad (nueva pestaña)</a>.</p>
                                 <!-- Campos ocultos para el JS -->
                                 <input type="hidden" id="clienteId" th:value="${modoEdicion} ? ${cliente.id} : ''">
                                 <input type="hidden" id="esModoEdicion" th:value="${modoEdicion}">
 
                                 <div class="mb-4">
-                                    <label class="form-label fw-bold">
+                                    <label for="nombreCliente" class="form-label fw-bold">
                                         Nombre completo <span class="text-danger">*</span>
                                     </label>
                                     <div class="input-group">
@@ -55,7 +56,7 @@
                                 </div>
 
                                 <div class="mb-4">
-                                    <label class="form-label fw-bold">
+                                    <label for="identificacion" class="form-label fw-bold">
                                         Número de Identificación <span class="text-danger">*</span>
                                     </label>
                                     <div class="input-group">

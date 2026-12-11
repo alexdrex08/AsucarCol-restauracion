@@ -27,3 +27,5 @@ El perfil optativo `release` exige una carpeta de uploads externa (`ASURAS_UPLOA
 RC2: ver [guía de cuentas y privacidad](docs/rc2-cuentas-privacidad.md). No publicar como estable sin revisar los bloqueantes.
 
 RC4 P2: [procedimiento de datos y credenciales](docs/rc4-p2-data-runbook.md). Ejecuta `node tests/release-data-audit.cjs` para obtener un inventario sin valores sensibles. El modo `--strict` bloquea hallazgos; no significa autorización de publicación aun si devuelve 0.
+
+RC4 P3: [privacidad y preparación de despliegue](docs/rc4-p3-privacy-deployment.md). Páginas preliminares para pruebas; no habilitar datos reales sin completar las condiciones de salida.
