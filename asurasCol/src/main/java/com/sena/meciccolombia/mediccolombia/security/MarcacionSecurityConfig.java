@@ -17,6 +17,7 @@ public class MarcacionSecurityConfig {
         var denied=new org.springframework.security.web.access.AccessDeniedHandlerImpl();
         http.addFilterBefore(new SesionVigenteFilter(usuarios), org.springframework.security.web.access.intercept.AuthorizationFilter.class);
         http.securityMatcher("/marcaciones","/marcaciones/**","/azoe","/azoe/**","/exportaciones","/exportaciones/**","/configuracion/cristal-sense","/configuracion/cristal-sense/**","/api/restauraciones","/api/restauraciones/**","/api/usuario","/api/usuario/**","/api/usuarios","/api/usuarios/**")
+            .headers(h -> h.addHeaderWriter(new org.springframework.security.web.header.writers.StaticHeadersWriter("Referrer-Policy", "no-referrer")))
             .authorizeHttpRequests(auth->auth.requestMatchers("/marcaciones/presupuesto").hasRole("ADMIN")
                 .requestMatchers(org.springframework.http.HttpMethod.POST,"/api/usuarios","/api/usuarios/**").hasRole("ADMIN")
                 .requestMatchers(org.springframework.http.HttpMethod.PUT,"/api/usuarios","/api/usuarios/**").hasRole("ADMIN")

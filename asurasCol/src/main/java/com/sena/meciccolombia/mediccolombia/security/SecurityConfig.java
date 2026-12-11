@@ -47,7 +47,11 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .addFilterBefore(new SesionVigenteFilter(usuarioSecurityService), org.springframework.security.web.access.intercept.AuthorizationFilter.class)
+                .headers(h -> h.addHeaderWriter(new org.springframework.security.web.header.writers.StaticHeadersWriter("Referrer-Policy", "no-referrer")))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/contacto").denyAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/privacidad", "/terminos", "/cookies", "/reembolsos").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.HEAD, "/privacidad", "/terminos", "/cookies", "/reembolsos").permitAll()
                         .requestMatchers(
                                 "/",
                                 "/auth/login",
