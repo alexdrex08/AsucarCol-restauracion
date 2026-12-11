@@ -55,6 +55,7 @@
                                         Cambiarla de estado reabrirá el proceso y quedará registrado en el historial.
                                     </div>
                                     <div th:if="${restauracion.estadoActual == 'Validación'}" class="alert alert-info">Producto físicamente en tienda, pendiente de resolución. No se puede entregar ni marcar abandono hasta resolver la validación.</div>
+                                    <aside class="alert alert-info py-2 mb-3 small" aria-label="Aviso de privacidad"><strong class="d-block mb-1">Privacidad de los datos</strong> Registra únicamente los datos necesarios. Antes de tratar datos de terceros, verifica que el titular haya recibido la información y que exista autorización cuando corresponda. Evita datos sensibles innecesarios. <a th:href="@{/privacidad}" target="_blank" rel="noopener noreferrer">Consultar aviso de privacidad (nueva pestaña)</a>.</aside>
                                     <label class="form-label small fw-bold" for="selectEstadoNuevo">Nuevo estado *</label>
                                     <select id="selectEstadoNuevo" class="form-select" required>
                                         <option value="">Selecciona...</option>
@@ -80,7 +81,7 @@
                                 </div>
 
                                 <div class="mb-3">
-                                    <label class="form-label small fw-bold">
+                                    <label for="inputComentarioEstado" class="form-label small fw-bold">
                                         Comentario <span class="text-muted fw-normal">(opcional)</span>
                                     </label>
                                     <textarea id="inputComentarioEstado" class="form-control" rows="3"
@@ -88,7 +89,7 @@
                                 </div>
 
                                 <div class="mb-3">
-                                    <label class="form-label small fw-bold">
+                                    <label for="inputFotosEstado" class="form-label small fw-bold">
                                         Fotos <span class="text-muted fw-normal">(máximo 4, opcional)</span>
                                     </label>
                                     <input type="file" id="inputFotosEstado" class="form-control" accept="image/png,image/jpeg"

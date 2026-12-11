@@ -22,7 +22,6 @@
                 <div id="alertaAjax" role="status" class="alert d-none py-2 mb-3"></div>
 
                 <form id="formRestauracion" enctype="multipart/form-data">
-                    <p class="small mb-3">Registra únicamente los datos necesarios. Antes de tratar datos de terceros, verifica que el titular haya recibido la información y que exista autorización cuando corresponda. No adjuntes documentos ni información sensible innecesaria. <a th:href="@{/privacidad}" target="_blank" rel="noopener noreferrer">Aviso de privacidad (nueva pestaña)</a>.</p>
                     <div class="row g-4">
                         <div class="col-12 col-lg-8">
 
@@ -53,6 +52,7 @@
                                     <i class="fa-solid fa-user me-2 text-info"></i>Cliente
                                 </div>
                                 <div class="card-body">
+                                    <aside class="alert alert-info py-2 mb-3 small" aria-label="Aviso de privacidad"><strong class="d-block mb-1">Privacidad de los datos</strong> Registra únicamente los datos necesarios. Antes de tratar datos de terceros, verifica que el titular haya recibido la información y que exista autorización cuando corresponda. Evita datos sensibles innecesarios. <a th:href="@{/privacidad}" target="_blank" rel="noopener noreferrer">Consultar aviso de privacidad (nueva pestaña)</a>.</aside>
                                     <div class="row g-2 align-items-end mb-3">
                                         <div class="col-md-6">
                                             <label for="inputCcCliente" class="form-label">Cédula</label>
@@ -137,7 +137,7 @@
                                 </div>
                                 <div class="card-body">
                                     <input type="file" id="inputFotos" aria-label="Fotos del producto o factura, máximo cuatro" class="form-control" accept="image/png,image/jpeg" multiple>
-                                    <small class="text-muted">Fotos del producto y/o factura de restauración.</small>
+                                    <small class="text-muted">Fotos del producto y/o factura de restauración. Evita incluir datos personales o documentos que no sean necesarios.</small>
                                     <div id="previewFotos" class="row g-2 mt-3"></div>
                                 </div>
                             </div>
