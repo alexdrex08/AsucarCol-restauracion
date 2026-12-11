@@ -21,5 +21,7 @@ public interface UsuarioDAO extends JpaRepository<Usuario, Long> {
 
     List<Usuario> findByActivoTrue();
 
+    boolean existsByFotoPerfil(String fotoPerfil);
+
 
 }

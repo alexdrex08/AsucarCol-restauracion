@@ -8,6 +8,8 @@ import com.sena.meciccolombia.mediccolombia.web.dto.request.MovimientoProdReques
 import com.sena.meciccolombia.mediccolombia.web.dto.response.MovimientoProdResponseDTO;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import com.sena.meciccolombia.mediccolombia.security.AccesoCuenta;
 
 import java.util.List;
 
@@ -31,7 +33,8 @@ public class MovimientoProdController {
     }
 
     @PostMapping
-    public ResponseEntity<MovimientoProdResponseDTO> crear(@RequestBody MovimientoProdRequestDTO dto) {
+    public ResponseEntity<MovimientoProdResponseDTO> crear(@RequestBody MovimientoProdRequestDTO dto, Authentication auth) {
+        dto.setIdUsuario(AccesoCuenta.operador(auth, dto.getIdUsuario()));
         return ResponseEntity.ok(movimientoProdService.registrarMovimiento(dto));
     }
 

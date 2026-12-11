@@ -10,6 +10,8 @@ import com.sena.meciccolombia.mediccolombia.web.dto.response.TotalVendidosDTO;
 import com.sena.meciccolombia.mediccolombia.web.dto.response.VentaRegistroResponseDTO;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import com.sena.meciccolombia.mediccolombia.security.AccesoCuenta;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -38,7 +40,8 @@ public class VentaRegistroController {
     private final IVentaRegistroService ventaRegistroService;
 
     @PostMapping
-    public ResponseEntity<VentaRegistroResponseDTO> registrarVenta(@RequestBody VentaRegistroRequestDTO dto) {
+    public ResponseEntity<VentaRegistroResponseDTO> registrarVenta(@RequestBody VentaRegistroRequestDTO dto, Authentication auth) {
+        dto.setIdUsuario(AccesoCuenta.operador(auth, dto.getIdUsuario()));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ventaRegistroService.registrarVenta(dto));
     }

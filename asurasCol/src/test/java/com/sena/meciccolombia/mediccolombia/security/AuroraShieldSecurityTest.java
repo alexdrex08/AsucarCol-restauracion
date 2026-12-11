@@ -22,6 +22,13 @@ class AuroraShieldSecurityTest {
     private AnnotationConfigWebApplicationContext context;
     private MockMvc mvc;
     @org.junit.jupiter.api.io.TempDir java.nio.file.Path uploads;
+    private static final String FOTO = "/uploads/perfil/fixture.png";
+    private static final byte[] PNG = java.util.Base64.getDecoder().decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=");
+    private final com.sena.meciccolombia.mediccolombia.dao.UsuarioDAO cuentas =
+        mock(com.sena.meciccolombia.mediccolombia.dao.UsuarioDAO.class);
+    private final com.sena.meciccolombia.mediccolombia.dao.FotoRestauracionDAO fotos =
+        mock(com.sena.meciccolombia.mediccolombia.dao.FotoRestauracionDAO.class);
     @Configuration
     @EnableWebMvc
     @Import({SecurityConfig.class,MarcacionSecurityConfig.class,NovedadesAuthenticationSuccessHandler.class,WebConfig.class,Endpoints.class})
@@ -47,7 +54,14 @@ class AuroraShieldSecurityTest {
         context=new AnnotationConfigWebApplicationContext();
         context.setServletContext(new MockServletContext());
         var directorio = java.nio.file.Files.createDirectories(uploads.resolve("archivos de prueba"));
+        var perfil = java.nio.file.Files.createDirectories(directorio.resolve("perfil"));
+        var restauracion = java.nio.file.Files.createDirectories(directorio.resolve("restauracion"));
+        java.nio.file.Files.write(perfil.resolve("fixture.png"), PNG);
+        java.nio.file.Files.write(perfil.resolve("huerfana.png"), PNG);
+        java.nio.file.Files.write(restauracion.resolve("fixture.png"), PNG);
         java.nio.file.Files.writeString(directorio.resolve("fixture.txt"),"fixture sin datos personales");
+        org.mockito.Mockito.when(cuentas.existsByFotoPerfil(FOTO)).thenReturn(true);
+        org.mockito.Mockito.when(fotos.existsByUrlFoto("/uploads/restauracion/fixture.png")).thenReturn(true);
         // A literal MapPropertySource avoids Properties.load interpreting Windows
         // backslashes as escapes. Preserve spaces and the native path exactly.
         String ruta = directorio.toAbsolutePath().toString();
@@ -60,6 +74,8 @@ class AuroraShieldSecurityTest {
         // persistence dependencies into Mockito instances during bean initialization.
         context.addBeanFactoryPostProcessor(factory -> {
             factory.registerSingleton("usuariosPrueba", mock(UsuarioSecurityService.class));
+            factory.registerSingleton("cuentasPrueba", cuentas);
+            factory.registerSingleton("fotosPrueba", fotos);
             factory.registerSingleton("configuracionSistemaPrueba", mock(ConfiguracionSistemaService.class));
         });
         context.refresh();
@@ -101,13 +117,17 @@ class AuroraShieldSecurityTest {
         mvc.perform(post("/api/alertas/generar-alerta").with(user("u").roles("USER")).with(csrf())).andExpect(status().isForbidden());
     }
     @Test void archivoPrivadoNoSeCacheaNiSeSirveSinSesion() throws Exception {
-        mvc.perform(get("/uploads/fixture.txt")).andExpect(status().is3xxRedirection());
-        mvc.perform(get("/uploads/fixture.txt").with(user("u").roles("USER")))
+        mvc.perform(get(FOTO)).andExpect(status().is3xxRedirection());
+        mvc.perform(get(FOTO).with(user("u").roles("USER")))
             .andExpect(status().isOk())
-            .andExpect(content().string("fixture sin datos personales"))
+            .andExpect(content().bytes(PNG))
             .andExpect(header().string("Cache-Control",org.hamcrest.Matchers.containsString("no-store")));
-        mvc.perform(get("/uploads/no-existe.txt").with(user("u").roles("USER")))
-            .andExpect(status().isNotFound());
+        mvc.perform(get("/uploads/restauracion/fixture.png").with(user("u").roles("USER"))).andExpect(status().isOk());
+        mvc.perform(get("/uploads/fixture.txt").with(user("u").roles("USER"))).andExpect(status().isNotFound());
+        mvc.perform(get("/uploads/perfil/huerfana.png").with(user("u").roles("USER"))).andExpect(status().isNotFound());
+        mvc.perform(get("/uploads/perfil/no-existe.png").with(user("u").roles("USER"))).andExpect(status().isNotFound());
+        org.mockito.Mockito.when(cuentas.existsByFotoPerfil(FOTO)).thenReturn(false);
+        mvc.perform(get(FOTO).with(user("u").roles("USER"))).andExpect(status().isNotFound());
     }
 
     @Test void transicionSoloTrasAutenticacionReal() throws Exception {
@@ -127,7 +147,7 @@ class AuroraShieldSecurityTest {
             .andExpect(status().isNoContent()).andExpect(header().string("X-Asuras-Login","accepted"))
             .andExpect(header().string("Cache-Control",org.hamcrest.Matchers.containsString("no-store")))
             .andExpect(request().sessionAttribute(NovedadesAuthenticationSuccessHandler.TRANSITION_SESSION,true)).andReturn();
-        mvc.perform(get("/uploads/fixture.txt").session((org.springframework.mock.web.MockHttpSession)resultado.getRequest().getSession(false)))
+        mvc.perform(get(FOTO).session((org.springframework.mock.web.MockHttpSession)resultado.getRequest().getSession(false)))
             .andExpect(status().isOk());
         mvc.perform(post("/login").with(csrf()).param("correo",correo).param("contrasena",clave))
             .andExpect(redirectedUrl("/principal")).andExpect(header().doesNotExist("X-Asuras-Login"));

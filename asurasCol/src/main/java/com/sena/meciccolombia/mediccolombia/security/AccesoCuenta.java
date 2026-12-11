@@ -13,6 +13,13 @@ public final class AccesoCuenta {
             throw new AccessDeniedException("Acceso denegado");
         return user;
     }
+    /** A commercial operation is attributed to its actual authenticated actor. */
+    public static Long operador(Authentication auth, Long declarado) {
+        Long id = titular(auth).getId();
+        if (declarado != null && !Objects.equals(id, declarado))
+            throw new AccessDeniedException("El responsable debe coincidir con la sesión.");
+        return id;
+    }
     public static void administrador(Authentication auth) {
         if (!"ADMIN".equals(titular(auth).getRol())) throw new AccessDeniedException("Acceso denegado");
     }

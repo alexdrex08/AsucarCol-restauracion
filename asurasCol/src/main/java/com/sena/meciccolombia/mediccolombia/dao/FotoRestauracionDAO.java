@@ -10,4 +10,5 @@ import com.sena.meciccolombia.mediccolombia.domain.FotoRestauracion;
 @Repository
 public interface FotoRestauracionDAO extends JpaRepository<FotoRestauracion, Long> {
     List<FotoRestauracion> findByHistorialId(Long historialId);
+    boolean existsByUrlFoto(String urlFoto);
 }
