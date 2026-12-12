@@ -1,0 +1,9 @@
+# Trazabilidad y control de cambios
+Estados: propuesto -> especificado -> implementado -> pruebas ejecutadas -> validado por usuario -> aprobado. Incidencia puede reabrir requisito. No aplicar aprobaciones automáticamente a otro commit o ambiente.
+## Registro por entrega
+Sprint/parche, requisito(s), descripción, rama/commit, archivos, pruebas ejecutadas con resultado y entorno, checklist real, riesgos y deuda aceptada, reversión no destructiva, decisión del usuario. Mantener bitácora privada fuera de GitHub; este documento contiene únicamente metodología y requisitos técnicos.
+## Inicio
+6.0 P1: ramas stable/3.3 y beta-4/sprint-6.0-foundation creadas desde 5fb3bce. P1 separación Git implementada; separación LAB/WORK efectiva pendiente.
+6.0 P2: inventario estático y deuda documentados. Sin cambios de runtime. P3-P6 requisitos preliminares; especificación y criterios finales pendientes. No ejecutar pruebas de DB hasta confirmar LAB. La validación inicial es documental, no 31 suites ni Maven.
+## Condiciones de salida transversales
+No exponer datos del trabajo. Revisar dependencias y licencias, terceros, datos mínimos, políticas, autorización, retención y derechos; no afirmar cumplimiento legal. Guardar evidencias de pruebas sin información privada. Las incidencias graves detienen entrega. Mantener modo degradado ante fallo y rollback probado antes de despliegue. La estabilidad 3.3 se limita a aprobación funcional; no declara seguridad de producción.

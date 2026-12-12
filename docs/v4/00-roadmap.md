@@ -1,0 +1,23 @@
+# AsurasCol 4 — Aurora Next Generation (nombre de trabajo)
+Estado: Sprint 6.0 P1/P2, planificación en validación. Base 3.3.0 / Azoe 1.0 aprobada 34/34 en 5fb3bce; usuario informa instalación laboral funcional. No certificar producción ni modificarla desde esta rama.
+## Visión aprobada
+Azoe 2 será integral con el contenido de la aplicación; navegación, widgets y Asuras Home Workspace son ejes prioritarios. Azoe debe colaborar con todos los módulos habilitados y permitidos, no tener acceso indiscriminado ni sustituir las reglas de negocio.
+## Ramas
+stable/3.3 apunta a 5fb3bce; beta-4/sprint-6.0-foundation comienza en esa misma base. main y beta-3.3/sprint-5.3-rc4 intactas. Hotfix 3.3.x separado; portar a 4 únicamente cambios revisados y probados. Sin tag, release público, despliegue ni cambio de versión runtime en esta entrega.
+## Plan de sprints (alcance general acordado; detalles sujetos a especificación)
+| Sprint | Tipo | Resultado |
+|---|---|---|
+| 6.0 Foundation Audit | Q | P1 ramas/entornos; P2 inventario; P3 navegación; P4 widgets/home; P5 Azoe; P6 contratos y aceptación |
+| 6.1 Aurora Navigation | F | Registro de destinos, navegación, historial, búsqueda y accesos |
+| 6.2 Aurora Widget Engine | F | Catálogo, representación, estados, acciones y preferencias |
+| 6.3 Asuras Home Workspace | I | Integrar navegación/widgets y personalización por cuenta |
+| 6.4 Aurora Refinement | C | Correcciones visuales, móviles, continuidad, accesibilidad |
+| 6.5 Azoe Intelligence | F | Intenciones, entidades, contexto y ambigüedad |
+| 6.6 Azoe Advanced Queries | F | Rangos, agrupaciones, comparaciones, resultados estructurados |
+| 6.7 Azoe Actions & Navigation | I | Integración Azoe con módulos, navegación, Home y ventanas |
+| 6.8 Azoe Reliability | C | Casos límite, permisos, confirmaciones y coherencia |
+| 6.9 Quality & Performance | Q | Regresión integrada, seguridad, accesibilidad, recuperación y mediciones |
+| 7.0 AsurasCol 4 Pre-Release | Q | Versiones, artefacto, documentación y criterios de RC |
+F = funcionalidad; I = integración; C = corrección; Q = calidad. Seguridad, privacidad, accesibilidad y rendimiento son transversales. Parches críticos no esperan sprint C. No calendarizar plazos sin capacidad confirmada.
+## Definición de terminado
+Requisito identificado; alcance y no-alcance; caso positivo, negativo, permisos y error; pruebas reales con evidencia de commit; checklist del usuario; regresión, documentación y riesgos; aprobación explícita. Parches conservan identificador original y evidencia. No marcar pruebas no ejecutadas como aprobadas.
