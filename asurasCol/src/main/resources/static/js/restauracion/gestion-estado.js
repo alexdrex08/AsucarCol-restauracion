@@ -111,6 +111,7 @@ function cambiarEstado() {
                 });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || 'Error al cambiar estado');
+                window.AuroraDrafts?.saved(document.querySelector('[data-ag-draft]'));
                 location.reload();
             } catch (e) {
                 mostrarMensajeSistema('Error', e.message, 'danger');

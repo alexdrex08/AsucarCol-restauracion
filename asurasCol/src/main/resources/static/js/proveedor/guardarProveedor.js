@@ -33,6 +33,7 @@ async function guardarProveedor() {
             : 'Proveedor registrado correctamente.');
 
         setTimeout(() => {
+            window.AuroraDrafts?.saved(document.querySelector('[data-ag-draft]'));
             window.location.href = `/proveedores/${data.id}`;
         }, 1000);
 
