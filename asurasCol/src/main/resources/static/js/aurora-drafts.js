@@ -3,7 +3,7 @@
  'use strict';
  const baselines=new WeakMap(),extras=new WeakMap(),skipped=new WeakSet();
  const controls='input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]),select,textarea';
- function scopes(root=document){return [...root.querySelectorAll('[data-ag-draft],form[method=post i]')].filter(el=>!el.closest('[data-ag-window]')&&!el.parentElement?.closest('[data-ag-draft]')&&!el.matches('#azoe-form')&&(el.matches('[data-ag-draft]')||el.querySelector(controls)||el.elements?.length));}
+ function scopes(root=document){return [...root.querySelectorAll('[data-ag-draft],form[method=post i]')].filter(el=>(!window.AuroraWorkspace?.enabled||!el.closest('[data-ag-window]'))&&!el.parentElement?.closest('[data-ag-draft]')&&!el.matches('#azoe-form')&&(el.matches('[data-ag-draft]')||el.querySelector(controls)||el.elements?.length));}
  function signature(el){const fields=el.tagName==='FORM'?[...el.elements].filter(f=>f.matches?.(controls)):[...el.querySelectorAll(controls)];return JSON.stringify([fields.map(f=>[f.name||f.id||'',f.type,['checkbox','radio'].includes(f.type)?f.checked:f.type==='file'?[...f.files].map(x=>[x.name,x.size,x.lastModified]):f.multiple&&f.tagName==='SELECT'?[...f.selectedOptions].map(x=>x.value):f.value]),extras.get(el)?.()??null]);}
  function mount(root=document){for(const el of scopes(root))if(!baselines.has(el))baselines.set(el,signature(el));}
  function extra(el,fn){if(!el)return;extras.set(el,fn);if(!baselines.has(el))baselines.set(el,signature(el));}

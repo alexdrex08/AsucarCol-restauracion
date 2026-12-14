@@ -36,7 +36,7 @@ const inputTipo = document.getElementById('inputTipoRestauracion');
 const resultadosTipo = document.getElementById('resultadosTipo');
 let debounceTipo, revisionTipo=0;
 const cerrarTipos=()=>window.AuroraSuggestions ? window.AuroraSuggestions.hide(resultadosTipo) : (resultadosTipo.style.display='none');
-const abrirTipos=()=>window.AuroraSuggestions ? window.AuroraSuggestions.show(resultadosTipo,inputTipo.closest('.input-group')||inputTipo) : (resultadosTipo.style.display='block');
+const abrirTipos=()=>window.AuroraSuggestions ? window.AuroraSuggestions.show(resultadosTipo,inputTipo) : (resultadosTipo.style.display='block');
 
 inputTipo?.addEventListener('input', function () {
     clearTimeout(debounceTipo);revisionTipo++;

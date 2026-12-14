@@ -147,8 +147,7 @@
    if(window.AuroraDrafts?.dirty?.()){
      if(!await window.AuroraConfirm.ask('Cambios sin guardar','Hay datos sin guardar en este formulario. ¿Deseas salir?')){if(pop)restoreHistory(restore);return false;}
      // Full navigation retains native beforeunload as a last resort; partial views are not committed while dirty.
-     if(pop)restoreHistory(restore);
-     window.AuroraConfirm.leaveTo(url.href);return false;
+     window.AuroraConfirm.leaveTo(url.href,pop);return false;
    }
    const id=identify(url);if(!id){full(url,pop);return false;}
    if(!allowed()||!canSwitch(url)){if(pop)restoreHistory(restore);return blocked('Cierra el diálogo o las ventanas del otro periodo antes de continuar. Los borradores se conservan.');}
