@@ -120,7 +120,7 @@
    let remote=null;try{remote=await window.AzoeRemote.handle(q,root.dataset.base);}finally{lock(false);status.textContent='';}
    if(remote){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(personalizarLocal(remote),true,true,"local");maybeTrato(remote);if(!panel.hidden)input.focus({preventScroll:true});return;}
   }
-  const negocio=/\b(?:export\w*|excel|xlsx|imprim\w*|spv)\b/i.test(q)||(/\b\d{4}\b/.test(q)&&/\b(?:cambia\w*|fecha|producto|cliente)\b/i.test(q));
+  const negocio=/\b(?:export\w*|excel|xlsx|imprim\w*|spv|psv)\b/i.test(q)||intentoSpv(q)||(/\b\d{4}\b/.test(q)&&/\b(?:cambia\w*|fecha|producto|cliente)\b/i.test(q));
   const navigation=serverPending||operando||negocio?null:window.AzoeNavigation?.handle(q,root.dataset.base);
   if(navigation){window.AzoeWorkspace?.clearPending?.();window.AzoeRemote?.clearPending();}
   const local=serverPending||operando||negocio?null:(navigation||window.AzoeWorkspace?.handle(q));

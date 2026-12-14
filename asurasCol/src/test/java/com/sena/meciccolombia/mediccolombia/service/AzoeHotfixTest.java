@@ -28,4 +28,16 @@ class AzoeHotfixTest {
    svc.consultar(chat,"ubica 2790 y cambia el estado a tienda sin observación",mes,null,hoy);
    assertEquals("Identifica el registro",svc.consultar(chat,"Documento",mes,null,hoy).titulo());verifyNoInteractions(rest,write);
  }
+
+ @Test void fechaAmbiguaConConsultaDeLecturaSolicitaFechaReal(){
+   var rest=mock(IRestauracionService.class);var write=mock(AzoeEscrituras.class);
+   var svc=new AzoeService(null,null,rest,null,null,null,new AzoeOperaciones(rest,write));
+   var chat=new AzoeService.Conversacion();chat.identificar(7L,"Prueba");var hoy=LocalDate.of(2026,12,13);var mes=YearMonth.from(hoy);
+   assertEquals("¿Qué identificador es?",svc.consultar(chat,"ubica 1212 y cuantas marcaciones hice",mes,null,hoy).titulo());
+   var r=svc.consultar(chat,"Fecha",mes,null,hoy);
+   assertTrue(r.pedirFecha());verifyNoInteractions(rest,write);
+   assertTrue(AzoeHotfix.lecturaCliente("muestra sus restauraciones"));
+   assertFalse(AzoeHotfix.lecturaCliente("cambia su estado a tienda"));
+   assertEquals("13",AzoeHotfix.buscar("ubica 13").numero());
+ }
 }

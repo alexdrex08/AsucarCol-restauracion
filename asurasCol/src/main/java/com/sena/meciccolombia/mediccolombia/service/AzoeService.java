@@ -158,9 +158,28 @@ public class AzoeService {
                             else {efectiva="SPV "+b.numero();corregirSegundaParte=true;}
                         }
                     }else if("documento".equals(b.tipo())){
-                        if(b.resto().isBlank())efectiva="documento "+b.numero();
-                        else r=texto("Identifica el registro","Para una instrucción compuesta sobre un cliente, ubica primero el documento y después indica la consulta o el SPV exacto. No cambiaré una restauración por documento.",List.of("Documento "+b.numero()));
-                    }else if("fecha".equals(b.tipo()))r=texto("Aclaremos la fecha","Indica la fecha completa (día/mes/año) y qué módulo deseas consultar. No interpretaré el número como una fecha sin esos datos.",INICIO);
+                        if(!b.numero().matches("[0-9]{4,20}"))r=texto("Identifica el registro","Indica un documento de cliente completo.",INICIO);
+                        else if(b.resto().isBlank())efectiva="documento "+b.numero();
+                        else if(sistema==null)r=texto("Identifica el registro","Indica primero el documento y después la consulta o el SPV exacto.",INICIO);
+                        else {
+                            var encontrado=sistema.documento(b.numero());
+                            if(encontrado.isEmpty())r=texto("Cliente no encontrado","No encontré un cliente activo con ese documento.",INICIO);
+                            else {
+                                boolean lectura=AzoeHotfix.lecturaCliente(b.resto());
+                                r=seleccionar(c,List.of(seleccionCliente(encontrado.get())),lectura?normalizar(b.resto()):"cliente");
+                                if(!lectura)r=r.conMensaje(r.mensaje()+" No ejecuté la segunda parte. Si quieres cambiar una restauración, indica el SPV exacto; si es una consulta, reformúlala.");
+                            }
+                        }
+                    }else if("fecha".equals(b.tipo())){
+                        String resto=normalizar(b.resto());
+                        if(!b.resto().isBlank()&&!AzoeHotfix.posibleEscritura(b.resto())&&marcacion(resto)&&!restauracion(resto)){
+                            c.consultaFecha=b.resto();
+                            r=respuesta("Selecciona una fecha","Necesito el día, mes y año para continuar tu consulta de marcaciones.",List.of(),List.of(),List.of(),true);
+                        }else if(!b.resto().isBlank()&&!AzoeHotfix.posibleEscritura(b.resto())&&AzoeRecuento.cantidad(resto)&&AzoeRecuento.tema(resto)&&!marcacion(resto)){
+                            c.preguntaRecuento=b.resto();
+                            r=respuesta("Selecciona una fecha","Necesito el día, mes y año para continuar tu consulta de restauraciones.",List.of(),List.of(),List.of(),true);
+                        }else r=texto("Aclaremos la fecha","Indica la fecha completa (día/mes/año) y qué módulo deseas consultar. No interpretaré el número como una fecha sin esos datos.",INICIO);
+                    }
                     else r=texto("Aclaremos la consulta","Especifica qué representa el número y qué deseas consultar.",INICIO);
                 }
             }
