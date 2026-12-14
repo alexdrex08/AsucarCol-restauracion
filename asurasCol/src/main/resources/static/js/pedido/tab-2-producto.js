@@ -7,19 +7,21 @@ const inputArticulo = document.getElementById('inputBuscarArticulo');
 const resultadosArt = document.getElementById('resultadosBusquedaArticulo');
 
 // Búsqueda con debounce (espera 300ms después de dejar de escribir)
-let debounceArt;
+let debounceArt, revisionArticulo=0;
+const cerrarArt=()=>window.AuroraSuggestions?window.AuroraSuggestions.hide(resultadosArt):(resultadosArt.style.display='none');
+const abrirArt=()=>window.AuroraSuggestions?window.AuroraSuggestions.show(resultadosArt,inputArticulo):(resultadosArt.style.display='block');
 inputArticulo.addEventListener('input', function () {
-    clearTimeout(debounceArt);
+    clearTimeout(debounceArt);revisionArticulo++;cerrarArt();
     const q = this.value.trim();
     if (q.length < 2) { 
-        resultadosArt.style.display = 'none'; 
+        cerrarArt(); 
         return; 
     }
-    debounceArt = setTimeout(() => buscarArticulo(q), 300);
+    const revision=revisionArticulo;debounceArt = setTimeout(() => buscarArticulo(q,revision), 300);
 });
 
 // Busca productos en la API por nombre
-async function buscarArticulo(nombre) {
+async function buscarArticulo(nombre,revision) {
     try {
         const res = await fetch(
             `/api/productos/buscar?nombre=${encodeURIComponent(nombre)}`,
@@ -27,6 +29,7 @@ async function buscarArticulo(nombre) {
         );
         if (!res.ok) return;
         const lista = await res.json();
+        if(revision!==revisionArticulo||inputArticulo.value.trim()!==nombre)return;
         resultadosArt.innerHTML = '';
         
         if (lista.length === 0) {
@@ -37,17 +40,16 @@ async function buscarArticulo(nombre) {
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'list-group-item list-group-item-action';
-                btn.innerHTML = `
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span class="fw-bold">${p.nombreProducto}</span>
-                        <span class="badge bg-info text-dark">Stock: ${p.stock}</span>
-                    </div>
-                    <small class="text-muted">${p.lote ?? ''}</small>`;
+                const row=document.createElement('div');row.className='d-flex justify-content-between align-items-center';
+                const title=document.createElement('span');title.className='fw-bold';title.textContent=p.nombreProducto||'';
+                const badge=document.createElement('span');badge.className='badge bg-info text-dark';badge.textContent='Stock: '+p.stock;
+                const lote=document.createElement('small');lote.className='text-muted';lote.textContent=p.lote??'';
+                row.append(title,badge);btn.append(row,lote);
                 btn.onclick = () => seleccionarArticulo(p);
                 resultadosArt.appendChild(btn);
             });
         }
-        resultadosArt.style.display = 'block';
+        abrirArt();
     } catch (e) { 
         console.error(e); 
     }
@@ -57,7 +59,7 @@ async function buscarArticulo(nombre) {
 async function seleccionarArticulo(p) {
     articuloActual = p;
     inputArticulo.value = p.nombreProducto;
-    resultadosArt.style.display = 'none';
+    cerrarArt();
     document.getElementById('nombreArticuloBadge').textContent = p.nombreProducto;
     document.getElementById('articuloBadge').classList.remove('d-none');
     document.getElementById('msgBuscaArticulo').style.display = 'none';
@@ -66,13 +68,14 @@ async function seleccionarArticulo(p) {
 
 // Cerrar resultados al hacer clic fuera
 document.addEventListener('click', e => {
-    if (!inputArticulo.contains(e.target)) {
-        resultadosArt.style.display = 'none';
+    if (!inputArticulo.contains(e.target)&&!resultadosArt.contains(e.target)) {
+        clearTimeout(debounceArt);revisionArticulo++;cerrarArt();
     }
 });
 
 // Limpia la búsqueda y el badge del Tab 2
 function limpiarBusquedaArticulo() {
+    clearTimeout(debounceArt);revisionArticulo++;cerrarArt();
     articuloActual = null;
     inputArticulo.value = '';
     limpiarBadgeTab2(); // Función del bloque 2

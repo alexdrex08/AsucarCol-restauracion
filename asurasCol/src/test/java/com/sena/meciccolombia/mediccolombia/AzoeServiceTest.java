@@ -81,7 +81,7 @@ class AzoeServiceTest {
 
     @Test void identidadYRecuentoPersonalPaginado(){
         chat.identificar(7L,"Ana Prueba");
-        assertEquals("0.11",chat.vista().version());
+        assertEquals("1.0.1",chat.vista().version());
         assertTrue(chat.vista().bienvenida().titulo().contains("Ana Prueba"));
         when(restauraciones.estadosAzoe()).thenReturn(List.of(new AzoeRecuento.Estado(3L,"Tienda")));
         var f=new AzoeRecuento.Filtro(7L,null,null,hoy,hoy,null);
@@ -277,5 +277,48 @@ class AzoeServiceTest {
         var largo=svc.consultar(chat,"cambia estado a tienda con observación "+"x".repeat(251),mes,null,hoy,spv,false);
         assertEquals("Operación · datos pendientes",largo.titulo());
         assertTrue(largo.mensaje().contains("250"));
+    }
+
+    @Test void hotfixCompuestoPsvYEleccionAmbiguaConConfirmacion(){
+        var escrituras=mock(AzoeEscrituras.class);
+        var svc=new AzoeService(marcaciones,datos,restauraciones,clientes,alertas,null,new AzoeOperaciones(restauraciones,escrituras));
+        String spv="539400000002",nota="Cliente recibe correctamente. Ref. SPV 9999.";
+        var estado=new AzoeEscrituras.Estado(2L,spv,"Validación",1L,false);
+        when(restauraciones.buscarPorSpv(spv)).thenReturn(Optional.of(resumen(2,spv)));
+        when(escrituras.estado(2L)).thenReturn(estado);
+        when(restauraciones.estadosAzoe()).thenReturn(List.of(new AzoeRecuento.Estado(3L,"Tienda")));
+        chat.identificar(7L,"Prueba");
+        var r=svc.consultar(chat,"ubica el psv "+spv+" y cambia el estado a tienda con observación "+nota,mes,null,hoy,null,true);
+        assertEquals("Operación · confirmar",r.titulo());
+        assertEquals(nota,r.datos().stream().filter(d->d.etiqueta().equals("Observación")).findFirst().orElseThrow().valor());
+        verify(escrituras,never()).guardarEstado(any(),anyLong(),anyString(),nullable(String.class),anyLong());
+        svc.consultar(chat,"cancelar",mes,null,hoy);
+        r=svc.consultar(chat,"ubica "+spv+" y cambia el estado a tienda sin observación",mes,null,hoy);
+        assertEquals("¿Qué identificador es?",r.titulo());
+        assertTrue(r.sugerencias().contains("SPV"));
+        r=svc.consultar(chat,"SPV",mes,null,hoy,null,true);
+        assertEquals("Operación · confirmar",r.titulo());
+        assertTrue(r.datos().stream().anyMatch(d->d.etiqueta().equals("Observación")&&d.valor().equals("Sin observación")));
+        verify(escrituras,never()).guardarEstado(any(),anyLong(),anyString(),nullable(String.class),anyLong());
+        String token=r.opciones().get(0).valor();
+        assertEquals("Estado actualizado",svc.consultar(chat,token,mes,null,hoy).titulo());
+        verify(escrituras,times(1)).guardarEstado(estado,3L,"Tienda",null,7L);
+        svc.consultar(chat,token,mes,null,hoy);
+        verify(escrituras,times(1)).guardarEstado(estado,3L,"Tienda",null,7L);
+    }
+
+    @Test void hotfixRetomaSpvConfirmadoTrasInstruccionNoComprendida(){
+        var escrituras=mock(AzoeEscrituras.class);
+        var svc=new AzoeService(marcaciones,datos,restauraciones,clientes,alertas,null,new AzoeOperaciones(restauraciones,escrituras));
+        String spv="539400000002";
+        when(restauraciones.buscarPorSpv(spv)).thenReturn(Optional.of(resumen(2,spv)));
+        when(restauraciones.obtenerDetalle(2L)).thenReturn(detalle(2,spv));
+        when(escrituras.estado(2L)).thenReturn(new AzoeEscrituras.Estado(2L,spv,"Validación",1L,false));
+        when(restauraciones.estadosAzoe()).thenReturn(List.of(new AzoeRecuento.Estado(3L,"Tienda")));
+        chat.identificar(7L,"Prueba");
+        assertEquals("Restauración "+spv,svc.consultar(chat,"ubica SPV "+spv+" y accion desconocida",mes,null,hoy).titulo());
+        assertEquals("Aclaremos la instrucción",svc.consultar(chat,"cambia su xxyy a tienda",mes,null,hoy,spv,false).titulo());
+        assertEquals("Operación · confirmar",svc.consultar(chat,"cambia su stdo a tienda sin observación",mes,null,hoy,spv,false).titulo());
+        verify(escrituras,never()).guardarEstado(any(),anyLong(),anyString(),nullable(String.class),anyLong());
     }
 }

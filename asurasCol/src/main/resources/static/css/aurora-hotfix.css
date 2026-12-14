@@ -1,0 +1,4 @@
+/* Raise only the open menu's own surface, not every card, dialog or window. */
+.card:has(.dropdown-menu.show),.card:has([data-ag-suggestions][style*="display: block"]){position:relative;z-index:20!important;overflow:visible!important}
+[data-ag-suggestions]{z-index:1055!important;max-height:250px;overflow-y:auto;overscroll-behavior:contain}
+[data-ag-suggestions]:popover-open{position:fixed!important;inset:auto!important;top:var(--ag-list-y)!important;left:var(--ag-list-x)!important;width:var(--ag-list-w)!important;max-height:var(--ag-list-h,250px)!important;margin:0!important;padding:0;border:0;background:transparent;overflow-y:auto;box-shadow:0 8px 24px #0003}

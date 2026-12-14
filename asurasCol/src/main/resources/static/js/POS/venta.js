@@ -25,6 +25,7 @@ async function registrarVenta() {
         // VentaRegistroResponseDTO: { id, fechaVenta, nombreCliente, nombreUsuario, totalVenta, detalles }
         const ventaGuardada = await res.json();
         // Redirigir al detalle de la venta recién creada
+        window.AuroraDrafts?.saved(document.querySelector('[data-ag-draft]'));
         window.location.href = '/ventas/' + ventaGuardada.id;
     } catch (e) {
         mostrarMensaje("Sistema", 'Error de conexión al registrar la venta.');

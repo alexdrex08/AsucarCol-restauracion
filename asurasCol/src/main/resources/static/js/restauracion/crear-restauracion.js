@@ -34,18 +34,22 @@ function limpiarCliente() {
 // ── Buscar tipo de restauración ──
 const inputTipo = document.getElementById('inputTipoRestauracion');
 const resultadosTipo = document.getElementById('resultadosTipo');
-let debounceTipo;
+let debounceTipo, revisionTipo=0;
+const cerrarTipos=()=>window.AuroraSuggestions ? window.AuroraSuggestions.hide(resultadosTipo) : (resultadosTipo.style.display='none');
+const abrirTipos=()=>window.AuroraSuggestions ? window.AuroraSuggestions.show(resultadosTipo,inputTipo) : (resultadosTipo.style.display='block');
 
 inputTipo?.addEventListener('input', function () {
-    clearTimeout(debounceTipo);
+    clearTimeout(debounceTipo);revisionTipo++;
+    document.getElementById('inputIdTipoRestauracion').value='';cerrarTipos();
     const q = this.value.trim();
-    if (q.length < 2) { resultadosTipo.style.display = 'none'; return; }
-    debounceTipo = setTimeout(() => buscarTipo(q), 300);
+    if (q.length < 2) { cerrarTipos(); return; }
+    const revision=revisionTipo;debounceTipo = setTimeout(() => buscarTipo(q,revision), 300);
 });
 
-async function buscarTipo(texto) {
+async function buscarTipo(texto,revision) {
     const res = await fetch('/api/restauraciones/tipo/buscar?texto=' + encodeURIComponent(texto));
     const lista = await res.json();
+    if(revision!==revisionTipo||inputTipo.value.trim()!==texto)return;
 
     resultadosTipo.innerHTML = '';
     if (lista.length === 0) {
@@ -60,17 +64,17 @@ async function buscarTipo(texto) {
             btn.onclick = () => {
                 inputTipo.value = t.tipo + ' - ' + t.descripcion;
                 document.getElementById('inputIdTipoRestauracion').value = t.id;
-                resultadosTipo.style.display = 'none';
+                cerrarTipos();
             };
             resultadosTipo.appendChild(btn);
         });
     }
-    resultadosTipo.style.display = 'block';
+    abrirTipos();
 }
 
 document.addEventListener('click', e => {
     if (inputTipo && !inputTipo.contains(e.target) && !resultadosTipo.contains(e.target)) {
-        resultadosTipo.style.display = 'none';
+        clearTimeout(debounceTipo);revisionTipo++;cerrarTipos();
     }
 });
 
@@ -79,6 +83,7 @@ document.addEventListener('click', e => {
 const MAX_FOTOS = 4;
 const inputFotos = document.getElementById('inputFotos');
 let fotosAcumuladas = [];
+document.addEventListener('DOMContentLoaded',()=>window.AuroraDrafts?.extra(document.getElementById('formRestauracion'),()=>fotosAcumuladas.map(f=>[f.name,f.size,f.lastModified])));
 
 function renderPreviewFotos() {
     const preview = document.getElementById('previewFotos');
@@ -181,6 +186,7 @@ async function enviarFormulario(crearCliente) {
         const res = await window.AuroraShield.request('/api/restauraciones/crear', { method: 'POST', body: formData });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Error al guardar');
+        window.AuroraDrafts?.saved(document.getElementById('formRestauracion'));
         window.location.href = '/restauraciones/' + data.id;
     } catch (e) {
         mostrarMensajeSistema('Error al guardar', e.message, 'danger');

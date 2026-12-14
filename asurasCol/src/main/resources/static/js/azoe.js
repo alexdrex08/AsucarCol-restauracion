@@ -22,7 +22,7 @@
    }
    if(dl.childElementCount)box.append(dl);if(rows.childElementCount)box.append(rows);
   }
-  if(r.opciones?.length){const observaciones=r.titulo.startsWith('Operación · observaciones')||r.titulo==='Operación · elegir SPV para observación';const opts=element('div','azoe-choices'+(observaciones?' azoe-observation-choices':''));for(const o of r.opciones){const b=element('button','azoe-choice',observaciones?o.etiqueta:o.numero+'. '+o.etiqueta);b.type='button';b.disabled=!activo;b.onclick=()=>enviar(o.valor);opts.append(b);}box.append(opts);}
+  if(r.opciones?.length&&!(r.titulo==='¿Qué identificador es?'&&r.sugerencias?.length)){const observaciones=r.titulo.startsWith('Operación · observaciones')||r.titulo==='Operación · elegir SPV para observación';const opts=element('div','azoe-choices'+(observaciones?' azoe-observation-choices':''));for(const o of r.opciones){const b=element('button','azoe-choice',observaciones?o.etiqueta:o.numero+'. '+o.etiqueta);b.type='button';b.disabled=!activo;b.onclick=()=>enviar(o.valor);opts.append(b);}box.append(opts);}
   if(r.enlaces?.length){const links=element('div','azoe-links');for(const e of r.enlaces){if(!/^\/(?:restauraciones|clientes)\/\d+(?:\/gestion)?$|^\/marcaciones$|^\/exportaciones\/xlsx\?modulo=(?:restauraciones|clientes|marcaciones)(?:&(?:columnas|estado|fisico|spv|desde|hasta)=[A-Za-z0-9%,_-]+)+$/.test(e.ruta))continue;const a=element('a','',e.texto);a.href=root.dataset.base.replace(/\/$/,'')+e.ruta;links.append(a);}box.append(links);}
   log.append(box);
   if(activo){selectionPending=r.tipo!=='trato'&&!!r.opciones?.length;operando=r.titulo.startsWith('Operación ·');confirmToken=r.opciones?.find(o=>/^confirmar [a-f0-9]{32}$/.test(o.valor))?.valor||null;fechaPendiente=!!r.pedirFecha;serverPending=origen==="servidor"&&(operando||selectionPending||fechaPendiente);sugerir(r.sugerencias);if(fechaPendiente)mostrarFecha(true);}
@@ -36,7 +36,7 @@
    if(/^(?:(?:ahora|entonces|luego|por favor)\s+)*(?:cambia(?:r|le|lo|la)?|actualiza(?:r)?|modifica(?:r)?|pasa(?:r|lo|la)?|mu[eé]velo|mu[eé]vela|c[aá]mbiale|c[aá]mbialo|c[aá]mbiala|p[aá]salo|p[aá]sala)\b/iu.test(q.trim())){
      q=q.split(/\s+con\s+(?:(?:la|el)\s+)?(?:observaci[oó]n(?:es)?|comentarios?)\s+/iu,1)[0];
    }
-   return /\bspv\s*\d{4,50}\b/i.test(q)||/^\d{4,50}$/.test(q.trim())||/\b(?:restauraci[oó]n|estado)\s+(?:con |n[uú]mero )?\d{4,50}\b/i.test(q)||/^consultar restauraci[oó]n por spv$/i.test(q.trim());}
+   return /\b(?:spv|psv)\s*\d{4,50}\b/i.test(q)||/^(?:ubica(?:r|me)?|localiza(?:r|me)?|busca(?:r|me)?|consulta(?:r|me)?)\s+(?:(?:el|la)\s+)?(?:\d{1,20}|(?:spv|psv|documento|c[eé]dula|identificaci[oó]n)\s+\d{1,20})\b/iu.test(q.trim())||/^\d{4,50}$/.test(q.trim())||/\b(?:restauraci[oó]n|estado)\s+(?:con |n[uú]mero )?\d{4,50}\b/i.test(q)||/^consultar restauraci[oó]n por spv$/i.test(q.trim());}
  function vista(v,conservar=false,recuperar=false){log.classList.add('ag-chat-replay');window.AzoeWorkspace?.reset();window.AzoeNavigation?.reset();if(conservar)window.AzoeRemote?.clearPending();else window.AzoeRemote?.reset(recuperar);tratoPrompt=false;fechaPendiente=false;date.value='';mostrarFecha(false);log.replaceChildren();mostrar(v.bienvenida,!v.historial.length,false);v.historial.forEach((t,i)=>{log.append(element('div','azoe-question-bubble',t.pregunta));mostrar(t.respuesta,i===v.historial.length-1,false);});scroll();requestAnimationFrame(()=>log.classList.remove('ag-chat-replay'));}
  async function request(url,options={}){
   const resp=await fetch(url,{credentials:'same-origin',cache:'no-store',...options,headers:{Accept:'application/json',...(options.headers||{})}});
@@ -120,7 +120,7 @@
    let remote=null;try{remote=await window.AzoeRemote.handle(q,root.dataset.base);}finally{lock(false);status.textContent='';}
    if(remote){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(personalizarLocal(remote),true,true,"local");maybeTrato(remote);if(!panel.hidden)input.focus({preventScroll:true});return;}
   }
-  const negocio=/\b(?:export\w*|excel|xlsx|imprim\w*|spv)\b/i.test(q)||(/\b\d{4}\b/.test(q)&&/\b(?:cambia\w*|fecha|producto|cliente)\b/i.test(q));
+  const negocio=/\b(?:export\w*|excel|xlsx|imprim\w*|spv|psv)\b/i.test(q)||intentoSpv(q)||(/\b\d{4}\b/.test(q)&&/\b(?:cambia\w*|fecha|producto|cliente)\b/i.test(q));
   const navigation=serverPending||operando||negocio?null:window.AzoeNavigation?.handle(q,root.dataset.base);
   if(navigation){window.AzoeWorkspace?.clearPending?.();window.AzoeRemote?.clearPending();}
   const local=serverPending||operando||negocio?null:(navigation||window.AzoeWorkspace?.handle(q));

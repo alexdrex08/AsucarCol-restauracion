@@ -2,6 +2,7 @@
 const MAX_FOTOS_ESTADO = 4;
 const inputFotosEstado = document.getElementById('inputFotosEstado');
 let fotosEstadoAcumuladas = [];
+document.addEventListener('DOMContentLoaded',()=>window.AuroraDrafts?.extra(document.querySelector('[data-ag-draft]'),()=>fotosEstadoAcumuladas.map(f=>[f.name,f.size,f.lastModified])));
 function renderPreviewFotosEstado() {
     const preview = document.getElementById('previewFotosEstado');
     preview.innerHTML = '';
@@ -111,6 +112,7 @@ function cambiarEstado() {
                 });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || 'Error al cambiar estado');
+                window.AuroraDrafts?.saved(document.querySelector('[data-ag-draft]'));
                 location.reload();
             } catch (e) {
                 mostrarMensajeSistema('Error', e.message, 'danger');

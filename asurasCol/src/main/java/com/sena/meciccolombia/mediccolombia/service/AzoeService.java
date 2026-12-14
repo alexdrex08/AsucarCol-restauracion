@@ -52,7 +52,7 @@ public class AzoeService {
         private Tema tema=Tema.GENERAL;
         private int varianteSocial, varianteTrato;
         public synchronized Tema tema(){return tema;}
-        private void cancelarConsulta(){opciones=List.of();actual=null;pendiente=null;consultaFecha=null;preguntaRecuento=null;marcacion=null;fechaMarcacion=null;filtroRest=null;paginaRest=0;dominio="";listadoEspecial=null;paginaEspecial=0;numeroPendiente=null;flujo.limpiar();}
+        private void cancelarConsulta(){opciones=List.of();actual=null;pendiente=null;consultaFecha=null;preguntaRecuento=null;marcacion=null;fechaMarcacion=null;filtroRest=null;paginaRest=0;dominio="";listadoEspecial=null;paginaEspecial=0;numeroPendiente=null;busquedaPendiente=null;venceBusqueda=null;flujo.limpiar();}
         private Long usuarioId;
         private String usuarioNombre;
         private String tratoNombre;
@@ -64,6 +64,8 @@ public class AzoeService {
         private String listadoEspecial;
         private int paginaEspecial;
         private String numeroPendiente;
+        private AzoeHotfix.Busqueda busquedaPendiente;
+        private Instant venceBusqueda;
         private final AzoeOperaciones.Flujo flujo=new AzoeOperaciones.Flujo();
         public synchronized void identificar(Long id,String nombre){usuarioId=id;usuarioNombre=nombre;}
         private Respuesta saludo(){return bienvenida(nombreTrato());}
@@ -83,7 +85,7 @@ public class AzoeService {
                 }
                 turnos.add(new Turno(turno.pregunta(),r));
             }
-            return new Vista("0.11",List.copyOf(turnos),saludo());
+            return new Vista("1.0.1",List.copyOf(turnos),saludo());
         }
         public synchronized void limpiar(){historial.clear();cancelarConsulta();tema=Tema.GENERAL;varianteSocial=0;varianteTrato=0;}
         private void guardar(String pregunta,Respuesta r){
@@ -123,20 +125,82 @@ public class AzoeService {
             c.hoyConsulta=hoy;
             String efectiva=pregunta.trim();
             boolean libre=c.flujo.paso==null;
-            var cambio=libre?AzoeContexto.cambio(efectiva):null;
             Respuesta r=null;
-            if(cambio!=null){
+            AzoeContexto.Cambio explicito=null;
+            boolean corregirSegundaParte=false;
+            if(libre){
+                efectiva=AzoeHotfix.corregirEstado(efectiva);
+                var b=AzoeHotfix.buscar(efectiva);
+                String tipo=AzoeHotfix.tipo(efectiva);
+                if(c.busquedaPendiente!=null){
+                    var pendiente=c.busquedaPendiente;
+                    var vence=c.venceBusqueda;
+                    c.busquedaPendiente=null;c.venceBusqueda=null;
+                    if(b==null&&tipo!=null){
+                        if(vence==null||!Instant.now().isBefore(vence))r=texto("Identifica el registro","La selección caducó. Escribe de nuevo el número.",INICIO);
+                        else b=new AzoeHotfix.Busqueda(tipo,pendiente.numero(),pendiente.resto());
+                    }
+                }
+                if(r==null&&b!=null){
+                    // A new target invalidates any previous selection, even if the lookup fails.
+                    c.cancelarConsulta();
+                    if(b.tipo()==null){
+                        c.busquedaPendiente=b;c.venceBusqueda=Instant.now().plusSeconds(300);
+                        r=new Respuesta("¿Qué identificador es?","Selecciona qué representa el número. Conservaré la instrucción pendiente durante cinco minutos.",List.of(),List.of(new Opcion(1,"SPV","SPV"),new Opcion(2,"Documento","Documento"),new Opcion(3,"Fecha","Fecha"),new Opcion(4,"Otro","Otro")),List.of("SPV","Documento","Fecha","Otro"),List.of(),false);
+                    }else if("spv".equals(b.tipo())){
+                        if(!AzoeHotfix.spv(b.numero()))r=texto("Identifica el registro","Indica el SPV completo o sus últimas cuatro cifras.",INICIO);
+                        else if(b.resto().isBlank())efectiva="SPV "+b.numero();
+                        else{
+                            String resto=AzoeHotfix.corregirEstado(b.resto());
+                            explicito=AzoeContexto.cambio(resto);
+                            if(explicito!=null)efectiva="cambiar estado SPV "+b.numero()+(explicito.destino()==null?"":" a "+explicito.destino());
+                            else if(AzoeContexto.lectura(resto))efectiva="SPV "+b.numero()+" "+resto;
+                            else {efectiva="SPV "+b.numero();corregirSegundaParte=true;}
+                        }
+                    }else if("documento".equals(b.tipo())){
+                        if(!b.numero().matches("[0-9]{4,20}"))r=texto("Identifica el registro","Indica un documento de cliente completo.",INICIO);
+                        else if(b.resto().isBlank())efectiva="documento "+b.numero();
+                        else if(sistema==null)r=texto("Identifica el registro","Indica primero el documento y después la consulta o el SPV exacto.",INICIO);
+                        else {
+                            var encontrado=sistema.documento(b.numero());
+                            if(encontrado.isEmpty())r=texto("Cliente no encontrado","No encontré un cliente activo con ese documento.",INICIO);
+                            else {
+                                boolean lectura=AzoeHotfix.lecturaCliente(b.resto());
+                                r=seleccionar(c,List.of(seleccionCliente(encontrado.get())),lectura?normalizar(b.resto()):"cliente");
+                                if(!lectura)r=r.conMensaje(r.mensaje()+" No ejecuté la segunda parte. Si quieres cambiar una restauración, indica el SPV exacto; si es una consulta, reformúlala.");
+                            }
+                        }
+                    }else if("fecha".equals(b.tipo())){
+                        String resto=normalizar(b.resto());
+                        if(!b.resto().isBlank()&&!AzoeHotfix.posibleEscritura(b.resto())&&marcacion(resto)&&!restauracion(resto)){
+                            c.consultaFecha=b.resto();
+                            r=respuesta("Selecciona una fecha","Necesito el día, mes y año para continuar tu consulta de marcaciones.",List.of(),List.of(),List.of(),true);
+                        }else if(!b.resto().isBlank()&&!AzoeHotfix.posibleEscritura(b.resto())&&AzoeRecuento.cantidad(resto)&&AzoeRecuento.tema(resto)&&!marcacion(resto)){
+                            c.preguntaRecuento=b.resto();
+                            r=respuesta("Selecciona una fecha","Necesito el día, mes y año para continuar tu consulta de restauraciones.",List.of(),List.of(),List.of(),true);
+                        }else r=texto("Aclaremos la fecha","Indica la fecha completa (día/mes/año) y qué módulo deseas consultar. No interpretaré el número como una fecha sin esos datos.",INICIO);
+                    }
+                    else r=texto("Aclaremos la consulta","Especifica qué representa el número y qué deseas consultar.",INICIO);
+                }
+            }
+            var cambio=libre&&r==null&&explicito==null?AzoeContexto.cambio(efectiva):null;
+            if(r==null&&cambio!=null){
                 if(contextoBloqueado||!AzoeContexto.valido(spvActivo)||!c.opciones.isEmpty()||c.consultaFecha!=null||c.preguntaRecuento!=null)
                     r=texto("Operación no ejecutada","Indica el SPV exacto antes de preparar el cambio. No utilizaré un registro anterior sin confirmar.",List.of("Consultar restauración por SPV"));
                 else efectiva=AzoeContexto.expandir(cambio,spvActivo);
-            }else if(libre&&c.opciones.isEmpty()&&c.consultaFecha==null&&c.preguntaRecuento==null&&AzoeContexto.lectura(efectiva)){
+            }else if(r==null&&explicito==null&&libre&&c.opciones.isEmpty()&&c.consultaFecha==null&&c.preguntaRecuento==null&&AzoeContexto.lectura(efectiva)){
                 if(contextoBloqueado)r=texto("Identifica el registro","La última búsqueda no quedó resuelta. Indica el SPV que deseas consultar.",List.of("Consultar restauración por SPV"));
                 else if(AzoeContexto.valido(spvActivo))efectiva=AzoeComprension.reformular(efectiva,"restauracion")+" SPV "+spvActivo;
             }
-            if(r==null)r=operaciones==null?null:operaciones.procesar(c.flujo,efectiva,c.usuarioId,hoy,fechaElegida,cambio);
+            boolean respuestaPrevia=r!=null;
+            if(r==null)r=operaciones==null?null:operaciones.procesar(c.flujo,efectiva,c.usuarioId,hoy,fechaElegida,explicito!=null?explicito:cambio);
+            if(r==null&&libre&&AzoeHotfix.posibleEscritura(efectiva))
+                r=texto("Aclaremos la instrucción","No entendí el cambio solicitado. Escribe de nuevo la instrucción; no modifiqué ningún registro.",List.of("Cambiar su estado a tienda","Consultar restauración por SPV"));
             if(r==null)r=resolver(c,efectiva,periodo,fechaElegida,hoy);
-            else {c.opciones=List.of();c.actual=null;c.pendiente=null;c.consultaFecha=null;c.filtroRest=null;c.preguntaRecuento=null;c.listadoEspecial=null;c.numeroPendiente=null;c.dominio="";c.tema="venta".equals(c.flujo.tipo)||r.titulo().contains("Marcaciones")?Tema.MARCACIONES:"restauracion".equals(c.flujo.tipo)||r.titulo().contains("Estado")?Tema.RESTAURACIONES:c.tema;}
+            else if(!respuestaPrevia&&!"Aclaremos la instrucción".equals(r.titulo())) {c.opciones=List.of();c.actual=null;c.pendiente=null;c.consultaFecha=null;c.filtroRest=null;c.preguntaRecuento=null;c.listadoEspecial=null;c.numeroPendiente=null;c.dominio="";c.tema="venta".equals(c.flujo.tipo)||r.titulo().contains("Marcaciones")?Tema.MARCACIONES:"restauracion".equals(c.flujo.tipo)||r.titulo().contains("Estado")?Tema.RESTAURACIONES:c.tema;}
 
+            if(corregirSegundaParte&&r.titulo().startsWith("Restauración "))
+                r=r.conMensaje(r.mensaje()+" No entendí la segunda parte. Conserva este SPV y vuelve a escribir el cambio o la consulta. No ejecuté ninguna modificación.");
             r=personalizar(c,r,pregunta);
             c.guardar(pregunta.trim().replaceAll("(?i)^confirmar [a-f0-9]{32}$","Confirmar operación").replaceAll("(?<![0-9])([0-9]{5,50})(?![0-9])","[identificador]"),r);return r;
         }

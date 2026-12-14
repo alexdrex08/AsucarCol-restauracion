@@ -34,6 +34,7 @@ async function guardarCliente() {
             : 'Cliente registrado correctamente.');
 
         setTimeout(() => {
+            window.AuroraDrafts?.saved(document.querySelector('[data-ag-draft]'));
             window.location.href = `/clientes/${data.id}`;
         }, 1000);
 
