@@ -1,5 +1,5 @@
 # 6.0 P5 — Azoe 2 Specification
-Estado: propuesta para validación documental. Referencia prioritaria 12-original-scope-and-layout.md y aprobación 13-p41-approval.md. Sin cambios de runtime, DB ni versión.
+Estado: aprobado documentalmente 15/15 por usuario en 394fd48, 14 diciembre 2026. Referencia prioritaria 12-original-scope-and-layout.md y aprobación 13-p41-approval.md. Sin cambios de runtime, DB ni versión.
 ## 1. Propósito
 Azoe 2 será una capa transversal de asistencia sobre los módulos autorizados, no una base paralela de datos ni un chatbot externo. Integrar con Aurora Navigation, Layout Engine, Widget Engine, Home flotante y Aurora Workspace (ventanas/Dock). Inicio permanece independiente; Dashboard deja de ser apartado. Reutilizar servicios y UI existentes. No eliminar ni debilitar flujos aprobados de 3.3.1. API de IA externa, LLM, envío de datos a terceros o entrenamiento no se autorizan en esta fase.
 ## 2. Inventario técnico y estrategia
@@ -34,3 +34,5 @@ Preparación sin mutación -> resolución inequívoca -> previsualización del o
 6.6 Advanced Queries: P1 contrato temporal y filtros, P2 restauraciones, P3 marcaciones/presupuesto, P4 clientes/reportes y exportaciones permitidas, P5 respuestas estructuradas y pruebas.
 6.7 Actions & Integration: P1 bridge Navigation/Workspace, P2 widgets y Home/Layout, P3 acciones autorizadas y confirmaciones, P4 UI y Live Sync, P5 regresión integrada.
 6.8 Reliability: corrección de ambigüedad, fallos, concurrencia, seguridad, accesibilidad, rendimiento y casos extremos. 6.9 calidad global; 7.0 Pre-Release. Subdivisiones propuestas; dependencias 6.1–6.3 y contratos P6 antes de implementar. No desplazar el desarrollo de Layout ni confundir pilotos con versión final.
+
+Aclaración aprobada: las modificaciones de widgets vía Azoe usan exactamente el contrato de persistencia por cuenta de Layout, incluido control de revisión y reset global propio. No confundir contexto de sesión con preferencias persistentes. Ver 17-layout-persistence-contract.md.

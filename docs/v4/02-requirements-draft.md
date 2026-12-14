@@ -35,3 +35,5 @@ Definir barra/sidebar, buscador y destinos. Antes de 6.2: tamaños, edición, cu
 | HWS-004 | Persistencia de Home por cuenta y reset global coordinado con LAY-004 | 6.3 | refresh/logout/login, aislamiento y reset |
 | NOV-001 | Novedades resumidas, Ver más y acceso voluntario Perfil | 6.4 | modal activado/desactivado, detalle versión/parche |
 Ver 12-original-scope-and-layout.md; estos IDs amplían requisitos iniciales sin invalidar aprobaciones de hotfix.
+
+P5 aprobado 15/15; LAY-004/HWS-004/WGT-002 se refuerzan con aislamiento entre cuentas en mismo navegador y sesiones sucesivas, reset propio atómico, rechazo de revisiones obsoletas y limpieza de estado transitorio. Ver 17-layout-persistence-contract.md. P6 pendiente de aprobación.

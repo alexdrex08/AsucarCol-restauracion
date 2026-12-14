@@ -10,3 +10,6 @@ No exponer datos del trabajo. Revisar dependencias y licencias, terceros, datos 
 
 ## P4.1 — 14 diciembre 2026
 Informe 31/31 en ff80cbd, P4 documental y piloto aprobados para continuar; deuda visual AGB-REF-001 abierta. LAB aislado y Maven arranque según informe de usuario, verificación integral no acreditada. Ver 13-p41-approval.md. P5 entregado para aceptación documental: 14-azoe2-specification.md y 15-azoe2-acceptance.md. No cambiar código ni stable.
+
+## P5/P6 — 14 diciembre 2026
+P5 aprobado 15/15 en 394fd48, aclaración: layouts y widgets únicos por cuenta, persistentes entre páginas, logout/login y alternancia de usuarios. P6 contratos entregados en 16–18; revisión documental y verificador integrado pendientes. AGB-REF-001 abierto. No cambios runtime/DB ni autorización de producción.
