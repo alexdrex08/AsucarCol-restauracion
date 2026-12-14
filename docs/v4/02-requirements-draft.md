@@ -23,3 +23,15 @@ Los siguientes son contratos propuestos, no funcionalidades entregadas. La visi�
 Usuario -> Azoe / Sidebar / Home / Widget -> intención o acción tipada -> registro de capacidades -> servicio autorizado -> resultado estructurado -> vista / widget / ventana. El registro resuelve qué puede hacer el sistema; nunca autoriza por sí solo. Cada servicio comprueba identidad, rol y recurso. No permitir SQL arbitrario, URL arbitraria ni ejecución de texto. No trasladar datos de clientes al almacenamiento de preferencias. Las escrituras comerciales mantienen confirmaciones y trazabilidad existentes; distinguir acciones reversibles de UI de escrituras comerciales.
 ## Pendientes de diseño antes de 6.1
 Definir barra/sidebar, buscador y destinos. Antes de 6.2: tamaños, edición, cuadrícula, catálogo inicial. Antes de 6.3: Home flotante inicialmente vacío, retiro Dashboard, persistencia y restablecimiento global. Antes de 6.5: qué módulos en operación, límites de contexto, lenguaje, resultados y acciones. Antes de 6.7: capacidades mutantes explícitamente permitidas y confirmaciones. No activar inventario/proveedores u otros módulos por inferencia. No contratar API IA externa sin decisión específica.
+
+## Requisitos complementarios de fuente primaria (14 diciembre)
+| ID | Requisito | Sprint | Evidencia prevista |
+|---|---|---|---|
+| LAY-001 | Modo edición con lápiz por vista y tarjetas resumen | 6.2–6.3 | varias vistas conservan controles y datos al editar/salir |
+| LAY-002 | Arrastre y resize con límites propios y formatos horizontales | 6.2 | tamaños permitidos/rechazados, teclado/touch |
+| LAY-003 | Reflow, colisiones y recomposición válida sin solapamientos | 6.2 | mover y escalar con/sin espacio, rollback y no pérdida |
+| LAY-004 | Persistencia por cuenta/superficie y reset global de todas las organizaciones propias | 6.3 | refresh/logout/login, reset atómico y aislamiento |
+| HWS-003 | Home adaptable a espacio útil sin scroll en pantallas grandes | 6.3 | cabida, cambios viewport, no ocultar widgets |
+| HWS-004 | Blur dependiente de cobertura real, fondo inerte y cierre suave | 6.3 | parcial/completa, fuera de blur, mismo botón X |
+| NOV-001 | Novedades resumidas, Ver más y acceso voluntario Perfil | 6.4 | modal activado/desactivado, detalle versión/parche |
+Ver 12-original-scope-and-layout.md; estos IDs amplían requisitos iniciales sin invalidar aprobaciones de hotfix.

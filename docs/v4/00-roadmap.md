@@ -9,9 +9,9 @@ stable/3.3 apunta a 5fb3bce; beta-4/sprint-6.0-foundation comienza en esa misma 
 |---|---|---|
 | 6.0 Foundation Audit | Q | P1 ramas/entornos; P2 inventario; P3 navegación; P4 widgets/home; P5 Azoe; P6 contratos y aceptación |
 | 6.1 Aurora Navigation | F | Registro de destinos, navegación, historial, búsqueda y accesos |
-| 6.2 Aurora Widget Engine | F | Catálogo, representación, estados, acciones y preferencias |
-| 6.3 Asuras Home Workspace | I | Integrar navegación/widgets y personalización por cuenta |
-| 6.4 Aurora Refinement | C | Correcciones visuales, móviles, continuidad, accesibilidad |
+| 6.2 Aurora Layout & Widget Engine | F | Motor común de organización, tarjetas resumen, restricciones, arrastre, resize, colisiones, reflow y catálogo de widgets |
+| 6.3 Home Workspace & Layout Integration | I | Integrar organización en vistas y centro flotante, persistencia por cuenta y reset global |
+| 6.4 Aurora Refinement | C | Correcciones visuales, móviles, continuidad, accesibilidad y entrega NOV-001 |
 | 6.5 Azoe Intelligence | F | Intenciones, entidades, contexto y ambigüedad |
 | 6.6 Azoe Advanced Queries | F | Rangos, agrupaciones, comparaciones, resultados estructurados |
 | 6.7 Azoe Actions & Navigation | I | Integración Azoe con módulos, navegación, Home y ventanas |
@@ -21,3 +21,5 @@ stable/3.3 apunta a 5fb3bce; beta-4/sprint-6.0-foundation comienza en esa misma 
 F = funcionalidad; I = integración; C = corrección; Q = calidad. Seguridad, privacidad, accesibilidad y rendimiento son transversales. Parches críticos no esperan sprint C. No calendarizar plazos sin capacidad confirmada.
 ## Definición de terminado
 Requisito identificado; alcance y no-alcance; caso positivo, negativo, permisos y error; pruebas reales con evidencia de commit; checklist del usuario; regresión, documentación y riesgos; aprobación explícita. Parches conservan identificador original y evidencia. No marcar pruebas no ejecutadas como aprobadas.
+
+Actualización de alcance: base 3.3.1 aprobada (0c9a252); P4 abierto. Referencia primaria y distribución corregida propuestas en 12-original-scope-and-layout.md.

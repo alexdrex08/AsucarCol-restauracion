@@ -23,3 +23,6 @@ Modo edición separado: añadir desde catálogo, eliminar instancia (no registro
 6.7: propone widget por typeId y parámetros permitidos; muestra nombre/tamaño/alcance, usuario confirma cambio de Home; misma validación de preferencias y permisos. Si widget ya existe, ofrecer abrirlo o sustituir configuración, no duplicar silenciosamente. No generar código, URLs ni widgets arbitrarios. Mantener flujo vigente de confirmaciones y sesión. 
 ## Fases 6.2 / 6.3
 6.2: contratos/catálogo -> renderizadores/estados -> consulta autorizada y Live Sync -> preferencias versionadas/validación -> pruebas. 6.3: layout responsive -> edición accesible -> integración Navigation/Dock -> estado inicial vacío -> regresiones. 6.4: refinamiento visual con beta Glass y mediciones. Antes de código funcional: P5/P6 y LAB efectivo.
+
+## Rectificación por mensaje original completo
+Prevalece 12-original-scope-and-layout.md: motor de edición común para todas las vistas y Home, dimensiones por sección, reflow y rechazo/recomposición de tamaños inválidos, Home sin scroll en escritorio, blur según cobertura real de widgets y reset de todas las organizaciones propias desde Configuración. S/M/L, cuatro columnas, límite 12 y material de contenido opaco son propuestas no aprobadas, no requisitos. S/M actual solo piloto. No implementar reset por vista inicialmente.
