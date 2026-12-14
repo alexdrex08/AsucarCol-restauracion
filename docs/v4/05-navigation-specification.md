@@ -6,7 +6,7 @@ Informe usuario 8/8 sin objeciones de alcance. Commit original 838bc33; el usuar
 - header.html y sidebar.html tienen enlaces propios y grupos diferentes (Clientes y Reportes están dentro de Restauraciones en la barra superior).
 - aurora-core.js ya controla GET parcial opt-in, historial, abortos, rutas admitidas, verificación de identidad/menú/sesión, foco, fallback, ventanas y sincronización. No sustituirlo por otro router.
 - azoe-navigation.js tiene catálogo propio (14 destinos) y busca enlaces renderizados; no confundir ese catálogo con autorización.
-- /principal es inicio y destino del login; /dashboard es otro destino y actualmente la marca de navbar enlaza allí. Propuesta: marca e Inicio llevan a /principal, conservar dashboard independiente; en 6.3 Home Workspace ocupa /principal sin romper enlaces existentes.
+- /principal es inicio y destino del login; /dashboard es otro destino y actualmente la marca de navbar enlaza allí. RECTIFICADO P4.1: marca e Inicio llevan a /principal; Dashboard se retira y Home Workspace es centro flotante independiente. Ver 11-canonical-v4.md.
 - Azoe y Workspace contienen estados locales y pendientes del servidor; preservar prioridad de confirmaciones sobre comandos de navegación.
 - SecurityConfig autentica vistas y restringe operaciones administrativas; controladores/servicios siguen siendo autoridad. No inferir que todo GET de usuarios/configuración es admin-only.
 ## Diseño funcional propuesto
@@ -16,8 +16,8 @@ NAV-003 Búsqueda global: botón visible y atajo opcional Ctrl/Cmd+K; Escape cie
 ## Catálogo inicial (rutas existentes, validar autorización efectiva por perfil)
 | ID estable | Etiqueta | Ruta | Estrategia inicial |
 |---|---|---|---|
-| inicio | Inicio (futuro Home Workspace) | /principal | parcial existente |
-| dashboard | Dashboard (resumen general) | /dashboard | parcial existente |
+| inicio | Inicio | /principal | parcial existente |
+| home-workspace | Centro de control | acción UI | superficie flotante |
 | restauraciones | Restauraciones | /restauraciones | parcial existente |
 | nueva-restauracion | Nueva restauración | /restauraciones/nueva | completa protegida |
 | restauracion-detalle | Ficha de restauración | /restauraciones/{id} | parcial existente, id positivo obtenido de consulta autorizada |
@@ -37,7 +37,7 @@ NAV-003 Búsqueda global: botón visible y atajo opcional Ctrl/Cmd+K; Escape cie
 | nosotros | Acerca de Asuras | /nosotros | parcial existente si vista compatible |
 Compatibilidad: mantener alias histórico de Azoe nueva -> nueva-restauracion. Inventario/ventas/proveedores/pedidos heredados no se activan por inferencia. Confirmar catálogo y distribución con usuario.
 ## Experiencia
-Escritorio: marca/Inicio + módulos de uso frecuente y buscador; agrupar secundarios en menú lateral (Operación: Restauraciones, Marcaciones, Clientes; Análisis: Dashboard, Reportes, Exportaciones; Cuenta/Administración: Perfil, Configuración, Usuarios según permisos). No eliminar rutas ni acciones existentes. Móvil: conservar safe area y sidebar accesible; buscar y acceder a Inicio sin ocultar Dock. No añadir una segunda barra fija inferior que compita con Dock. Diseño visual exacto queda para 6.1; mantener tema claro/oscuro, Glass, foco, contraste y reduce motion. Widget y Azoe siguen sus superficies existentes hasta sus sprints.
+Escritorio: marca/Inicio + módulos de uso frecuente y buscador; agrupar secundarios en menú lateral (Operación: Restauraciones, Marcaciones, Clientes; Análisis: Reportes, Exportaciones; Cuenta/Administración: Perfil, Configuración, Usuarios según permisos). No eliminar rutas ni acciones existentes. Móvil: conservar safe area y sidebar accesible; buscar y acceder a Inicio sin ocultar Dock. No añadir una segunda barra fija inferior que compita con Dock. Diseño visual exacto queda para 6.1; mantener tema claro/oscuro, Glass, foco, contraste y reduce motion. Widget y Azoe siguen sus superficies existentes hasta sus sprints.
 ## Continuidad y estados
 Formulario sin guardar: mismo destino no descarta; otro destino con pérdida potencial abre AuroraConfirm, cancelar conserva URL, foco, valores/fotos, sin ejecutar acción. Si navegación parcial mantiene un borrador de Workspace sin descartarlo, permitir según contrato actual; recarga completa advierte pérdida. Guardar exitosamente no provoca aviso espurio. Browser close/reload usa beforeunload nativo cuando permitido. No evadir confirmación mediante búsqueda o Azoe. No guardar campos en localStorage.
 Durante carga, solo la última navegación válida puede comprometer vista; abortar resultados anteriores, no duplicar solicitudes; no bloquear indefinidamente. Error de red conserva vista y ofrece reintento; 401/403, sesión revocada, cambio de cuenta/menú revocan contexto y caché; no mostrar datos previos. Ventanas: conservar hasta límites actuales en rutas compatibles; no abrir ventana arbitraria ni exceder capacidad. Cualquier borrador de negocio pendiente conserva reglas de confirmación y caducidad.

@@ -21,3 +21,6 @@ Activar solo en LAB tras 07-lab-gate.md: app.aurora.glass-beta=true en config ef
 | Cada futuro componente toma decisiones locales | contratos visuales compartidos en 6.1–6.9 | coherencia |
 ## Roadmap
 6.1 navegación: búsqueda instantánea por teclado, sidebar/toolbar funcional, focus y responsive. 6.2 widgets: material de contenido, estados y densidad; 6.3 Home: rejilla y modo edición; 6.4 correcciones: auditoría de animación interrumpible, contraste real, safe areas, CLS y overlays; 6.5–6.8 Azoe: lectura estable, acciones claras, sin bloquear confirmaciones por animación; 6.9 medición integral. No prometer cambios implementados en módulos no intervenidos.
+
+## Rectificación P4.1
+7/17: separación de materiales y apariencia no aprobadas; animación/reflejos, Cristal Sense y ambas skills aceptados. CSS piloto anterior ya no se carga en app; permanece para preview histórico. Nuevo piloto en centro flotante. Ver 11-canonical-v4.md.

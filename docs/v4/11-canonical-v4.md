@@ -1,0 +1,19 @@
+# AsurasCol 4 — especificación canónica, rectificación P4.1
+Fuente: decisiones recuperadas de la conversación asuras-restauracion del 7 diciembre 2026 (resumen, no transcripción literal), y aclaración explícita usuario 14 diciembre. Prevalece ante contradicciones de P3/P4.
+## Estado
+P1/P2 8/8 y organización P3 aprobados salvo contradicción Home/Dashboard. P4 7/17 en 8262d4b: cuatro entregables técnicos, criterios de animación/reflejos, Cristal Sense y referencias aprobados. Diez puntos no aprobados. P4 sigue abierto; no iniciar P5 sin revisión. LAB, Maven y navegador real pendientes.
+## Requisitos originales
+HWS-001: segunda organización de información. Dashboard desaparece como apartado; Home Workspace es centro de control flotante, no Inicio ni Aurora Workspace (ventanas). Botón superior derecho cerca de Azoe, fuera del navbar, transversal a módulos.
+HWS-002: blur inmersivo progresivo espacial sobre zonas de contenido y desvanecido hacia exterior; fondo inerte; cierre por mismo botón, X o exterior; movimiento suave.
+HWS-003: espacio inicialmente vacío, añadir/quitar/reordenar/redimensionar widgets y secciones; límites según información y espacio disponible; adaptación a pantallas grandes/medianas/pequeñas. Catálogo, tamaños específicos y aspecto todavía no aprobados.
+HWS-004: persistencia por cuenta entre navegación, refresh, logout/login y reinicio; restablecimiento global desde Configuración a vacío. No almacenar datos comerciales/PII en preferencias. Protección de borradores y conflictos deben validarse.
+NAV-004: retirar Dashboard de navbar, sidebar, buscador, Azoe y accesos; migrar rutas antiguas sin perder servicios estadísticos autorizados. Inicio /principal sigue independiente.
+NOV-001: modal novedades con Ver más hacia vista detallada; acceso voluntario desde Perfil aunque esté desactivado.
+AZO: Azoe 2 transversal a módulos, contexto, navegación, consultas y widgets; conservar hotfix 35/35.
+AGB: referencias de Emil y Apple, criterio de animaciones y Cristal Sense aceptados; separación rígida de materiales y aspecto no aprobados. No imponerlos; mantener identidad Asuras.
+## Piloto P4.1
+Flag app.aurora.glass-beta=true solo LAB autenticado. Oculta enlaces Dashboard de navbar/sidebar/Inicio, marca va a /principal; ruta directa y servicios temporales no eliminados. Azoe sigue en posición actual, no conectado a Home aún. Botón superior derecho, diálogo nativo bloquea fondo, backdrop progresivo aproximado, apertura breve, cierre inmediato por X/botón interior/exterior/Escape; posición del launcher fuera del diálogo debe permitir cierre exterior, verificar. Widgets piloto: accesos derivados de enlaces de menú a restauraciones, clientes y marcaciones; vacío inicial, añadir/quitar, tamaño S/M, orden, guardar temporalmente, cancelar. No datos ficticios en aplicación, sin consultas de indicadores, sin persistencia ni escrituras. Preview usa mismo CSS/JS, datos y navegación de ejemplo. CSS anterior de Inicio no se carga; preview histórico sigue disponible. No afirmar validación visual o rendimiento hasta probar.
+## Roadmap corregido
+6.1 navegación y retiro de Dashboard con compatibilidad; 6.2 motor de widgets, consultas/estados; 6.3 centro flotante, persistencia por cuenta y reset desde Configuración, geometría y convivencia con Azoe/Dock; 6.4 refinamiento visual, NOV-001 y correcciones; 6.5–6.8 Azoe 2; 6.9 calidad. P5/P6 documental antes de 6.1; gate LAB efectivo antes de ejecución.
+## Validación P4.1
+Flag off/on; Inicio independiente; no Dashboard en menús piloto; botón visible; vacío inicial; fondo inerte; cierre X/exterior/Escape; añadir/quitar/ordenar S/M; cancelar y advertencia edición sucia; accesos con guardas HF331; temas, móvil y reducción de movimiento. Persistencia, Large, indicadores, Azoe, novedades y retiro completo de ruta quedan pendientes. Pruebas estáticas no sustituyen navegador.

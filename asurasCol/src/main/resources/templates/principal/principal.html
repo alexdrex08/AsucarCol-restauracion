@@ -22,7 +22,7 @@
                     <div class="card ag-home-quick">
                       <span class="glass-eyebrow">ACCESOS RÁPIDOS</span>
                       <h2 class="h5 mt-2">Tu jornada</h2>
-                      <div class="d-grid gap-2 mt-2"><a th:href="@{/dashboard}" class="btn btn-outline-secondary">Ver dashboard <span aria-hidden="true">↗</span></a><button type="button" class="btn btn-outline-secondary" data-azoe-open>Consultar a Azoe <span aria-hidden="true">↗</span></button><a th:href="@{/configuracion/cristal-sense}" class="btn btn-outline-secondary">Personaliza Aurora Glass <span aria-hidden="true">↗</span></a></div>
+                      <div class="d-grid gap-2 mt-2"><a th:unless="${auroraGlassBeta}" th:href="@{/dashboard}" class="btn btn-outline-secondary">Ver dashboard <span aria-hidden="true">↗</span></a><button type="button" class="btn btn-outline-secondary" data-azoe-open>Consultar a Azoe <span aria-hidden="true">↗</span></button><a th:href="@{/configuracion/cristal-sense}" class="btn btn-outline-secondary">Personaliza Aurora Glass <span aria-hidden="true">↗</span></a></div>
                     </div>
                   </section>
                   <div th:replace="~{fragments/flash :: notice('success', ${mensaje})}"></div>

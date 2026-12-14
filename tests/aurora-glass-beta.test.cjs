@@ -4,7 +4,7 @@ const css=read(b+'static/css/aurora-glass-beta.css'),head=read(b+'templates/frag
 let count=0;function check(v,m){assert.ok(v,m);count++}
 check(/^app\.aurora\.glass-beta=false$/m.test(prop),'default off');
 check(head.includes('th:if="${auroraGlassBeta}" name="asuras-glass-beta"'),'meta gated');
-check(head.includes('th:if="${auroraGlassBeta}" rel="stylesheet" th:href="@{/css/aurora-glass-beta.css}"'),'CSS gated');
+check(head.includes('th:if="${auroraGlassBeta}" rel="stylesheet" th:href="@{/css/aurora-home-control-beta.css}"'),'CSS gated');
 check(hover.includes("target.closest('#inicio-container .ag-home')"),'no dynamic content lens on beta');
 check(css.includes('backdrop-filter:none!important'),'solid content');
 check(css.includes('min-height:44px'),'touch size');
@@ -17,4 +17,4 @@ for(const [name,block] of [['light',css.split('html[data-theme="dark"]')[0]],['d
  const token=n=>block.match(new RegExp('--ag-beta-'+n+':(#[0-9a-f]{6})','i'))[1];
  for(const n of ['text','muted','focus']){const r=ratio(token(n),token('content'));console.log(name,n,r.toFixed(2));check(r>=4.5,name+' '+n+' contrast')}
 }
-console.log(count+' comprobaciones estáticas de Aurora Glass beta correctas (no navegador).');
+console.log(count+' comprobaciones estáticas de tokens históricos y gate actual correctas (no navegador).');

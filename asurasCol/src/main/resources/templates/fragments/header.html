@@ -3,7 +3,7 @@
         <div class="container-fluid">
 
             <!-- LOGO + NOMBRE -->
-            <a class="navbar-brand d-flex align-items-center" th:href="@{/dashboard}">
+            <a class="navbar-brand d-flex align-items-center" th:href="${auroraGlassBeta} ? @{/principal} : @{/dashboard}">
                 <img th:src="@{/img/logo_prototipo.png}" alt="Asuras Col" style="max-height:40px;" class="me-2 png-con-borde">
                 <span class="fw-bold" th:text="${nombreSistema}">Asuras Col</span>
             </a>
@@ -30,7 +30,7 @@
                                 class="nav-text">Inicio</span>
                         </a>
                     </li>
-                    <li class="nav-item">
+                    <li class="nav-item" th:unless="${auroraGlassBeta}">
                         <a class="nav-link" th:href="@{/dashboard}" aria-label="Dashboard" title="Dashboard">
                             <i class="fa-solid fa-chart-line me-1"
                                 th:classappend="${vistaActiva == 'dashboard'} ? 'active' : ''"></i><span
@@ -96,4 +96,14 @@
     </nav>
     <script th:src="@{/js/glass-shell.js}" defer></script>
     <th:block th:if="${#authentication != null and #authentication.principal != null and #authentication.principal != 'anonymousUser'}"><div th:replace="~{fragments/azoe :: azoe}"></div></th:block>
+<th:block th:if="${auroraGlassBeta}">
+<button type="button" id="ag-home-launch" aria-label="Abrir Home Workspace" aria-controls="ag-home-control" aria-expanded="false">▦ Home</button>
+<dialog id="ag-home-control" aria-labelledby="ag-home-control-title">
+ <header class="hws-heading"><div><small>ASURAS · AURORA BETA</small><h2 id="ag-home-control-title">Home Workspace</h2><p>Tu centro de control</p></div><button type="button" data-hws-close aria-label="Cerrar Home Workspace">×</button></header>
+ <p class="hws-note">Piloto de accesos · Distribución temporal, no persistente.</p>
+ <div class="hws-actions"><button type="button" data-hws-edit>Editar widgets</button><button type="button" data-hws-close>Cerrar Home</button></div>
+ <section data-hws-catalog hidden aria-label="Catálogo"><h3>Añadir widgets</h3><div data-hws-options></div></section>
+ <section data-hws-grid aria-label="Tus widgets"></section><p data-hws-status role="status" aria-live="polite"></p>
+</dialog>
+</th:block>
 </header>

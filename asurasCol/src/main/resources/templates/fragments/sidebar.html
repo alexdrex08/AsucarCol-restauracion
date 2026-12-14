@@ -10,7 +10,7 @@
         <div class="list-group list-group-flush">
 
             <a th:href="@{/principal}" class="list-group-item list-group-item-action bg-dark text-white p-4" th:classappend="${vistaActiva == 'principal'} ? 'active' : ''"><i class="fa-solid fa-house me-2" aria-hidden="true"></i> Inicio</a>
-            <a th:href="@{/dashboard}" class="list-group-item list-group-item-action bg-dark text-white p-4" th:classappend="${vistaActiva == 'dashboard'} ? 'active' : ''"><i class="fa-solid fa-chart-line me-2" aria-hidden="true"></i> Dashboard</a>
+            <a th:unless="${auroraGlassBeta}" th:href="@{/dashboard}" class="list-group-item list-group-item-action bg-dark text-white p-4" th:classappend="${vistaActiva == 'dashboard'} ? 'active' : ''"><i class="fa-solid fa-chart-line me-2" aria-hidden="true"></i> Dashboard</a>
 
             <!-- RESTAURACIONES -->
             <a href="#collapseRestauraciones" class="list-group-item list-group-item-action bg-dark text-white p-4"
