@@ -8,7 +8,7 @@ Los siguientes son contratos propuestos, no funcionalidades entregadas. La visi�
 | WGT-001 | Catálogo de widgets con estados cargando/vacío/error/listo y acción declarada | 6.2 | cada estado, teclado, error aislado sin bloquear Home |
 | WGT-002 | Preferencias por cuenta, orden/tamaño permitidos, restaurar predeterminado | 6.2 | recarga, cambio cuenta, límites, configuración inválida |
 | HWS-001 | Centro de control flotante vacío con widgets y accesos; reemplaza Dashboard como apartado; Aurora Workspace sigue separado | 6.3 | acceso desde login/inicio, navegación, persistencia, móvil |
-| HWS-002 | Modo edición explícito, deshacer/cancelar y opción sin arrastre | 6.3 | teclado, touch, cambios no guardados, reset confirmado |
+| HWS-002 | Blur dependiente de cobertura real, fondo inerte y cierre suave | 6.3 | parcial/completa, fuera de blur, mismo botón X; teclado |
 | AZO-001 | Registro de capacidades por módulo; intención consulta/navegación/acción | 6.5 | selección válida, desconocida, ambigua, permiso denegado |
 | AZO-002 | Contexto de sesión con entidad, periodo, origen y vigencia; no compartir entre cuentas | 6.5 | referencia válida, contexto vencido, logout, cambio de cuenta |
 | AZO-003 | Consulta estructurada con filtros, agregados, periodo y fuente de datos | 6.6 | resultados comparados con servicio, cero vs sin datos, fechas límite |
@@ -32,6 +32,6 @@ Definir barra/sidebar, buscador y destinos. Antes de 6.2: tamaños, edición, cu
 | LAY-003 | Reflow, colisiones y recomposición válida sin solapamientos | 6.2 | mover y escalar con/sin espacio, rollback y no pérdida |
 | LAY-004 | Persistencia por cuenta/superficie y reset global de todas las organizaciones propias | 6.3 | refresh/logout/login, reset atómico y aislamiento |
 | HWS-003 | Home adaptable a espacio útil sin scroll en pantallas grandes | 6.3 | cabida, cambios viewport, no ocultar widgets |
-| HWS-004 | Blur dependiente de cobertura real, fondo inerte y cierre suave | 6.3 | parcial/completa, fuera de blur, mismo botón X |
+| HWS-004 | Persistencia de Home por cuenta y reset global coordinado con LAY-004 | 6.3 | refresh/logout/login, aislamiento y reset |
 | NOV-001 | Novedades resumidas, Ver más y acceso voluntario Perfil | 6.4 | modal activado/desactivado, detalle versión/parche |
 Ver 12-original-scope-and-layout.md; estos IDs amplían requisitos iniciales sin invalidar aprobaciones de hotfix.
