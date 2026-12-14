@@ -70,6 +70,16 @@ public class GlobalModelAttributes {
         catch(RuntimeException e){return 50;}
     }
 
+    @Value("${app.aurora.glass-beta:false}")
+    private boolean auroraGlassBetaEnabled;
+
+    @ModelAttribute("auroraGlassBeta")
+    public boolean auroraGlassBeta() {
+        var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        return auroraGlassBetaEnabled && auth!=null && auth.isAuthenticated()
+            && auth.getPrincipal() instanceof com.sena.meciccolombia.mediccolombia.security.MyUserDetails;
+    }
+
     @Value("${app.version:3.3.1}")
     private String appVersionProperty;
 

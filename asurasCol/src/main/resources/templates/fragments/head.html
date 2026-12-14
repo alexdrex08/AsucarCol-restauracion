@@ -91,5 +91,7 @@
     <link rel="stylesheet" th:href="@{/css/aurora-safe-area.css}">
     <link rel="stylesheet" th:href="@{/css/aurora-tables.css}">
     <link rel="stylesheet" th:href="@{/css/aurora-hotfix.css}">
+    <meta th:if="${auroraGlassBeta}" name="asuras-glass-beta" content="1">
+    <link th:if="${auroraGlassBeta}" rel="stylesheet" th:href="@{/css/aurora-glass-beta.css}">
     <script th:src="@{/js/aurora-tables.js}" defer></script>
 </head>

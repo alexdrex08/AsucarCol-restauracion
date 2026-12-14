@@ -1,0 +1,82 @@
+/* Aurora Glass 3.0 beta 1 — independent Asuras design; pilot on existing Home.
+   Loaded only by explicit LAB opt-in. Do not alter z-index, safe areas or window geometry. */
+html:has(meta[name="asuras-glass-beta"]) {
+  --ag-beta-content:#f1f0ed;
+  --ag-beta-text:#26394a;
+  --ag-beta-muted:#4e6071;
+  --ag-beta-focus:#145a88;
+  --ag-beta-rim:rgba(44,65,82,.17);
+  --ag-beta-shadow:0 2px 8px rgba(30,54,79,.07);
+}
+html[data-theme="dark"]:has(meta[name="asuras-glass-beta"]) {
+  --ag-beta-content:#1a2839;
+  --ag-beta-text:#e8f0f8;
+  --ag-beta-muted:#aec0d2;
+  --ag-beta-focus:#b5def5;
+  --ag-beta-rim:rgba(211,231,248,.20);
+  --ag-beta-shadow:0 2px 8px rgba(0,8,20,.15);
+}
+/* Content is a calm, opaque material; the existing floating navigation remains glass. */
+html:has(meta[name="asuras-glass-beta"]) body #inicio-container .ag-home :is(.ag-home-intro>.card,.ag-home-tile,.ag-home-about) {
+  background:var(--ag-beta-content)!important;
+  color:var(--ag-beta-text)!important;
+  border:1px solid var(--ag-beta-rim)!important;
+  box-shadow:var(--ag-beta-shadow)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  transform:none!important;
+  transition:none!important;
+}
+html:has(meta[name="asuras-glass-beta"]) body #inicio-container .ag-home :is(h1,h2,h3,.ag-home-number) {
+  color:var(--ag-beta-text)!important;
+}
+html:has(meta[name="asuras-glass-beta"]) body #inicio-container .ag-home :is(p,.glass-eyebrow,.ag-home-heading small) {
+  color:var(--ag-beta-muted)!important;
+  line-height:1.5;
+}
+html:has(meta[name="asuras-glass-beta"]) body #inicio-container .ag-home-heading small {
+  /* Heading sits on the existing Aurora canvas, not the solid card; retain its original token. */
+  color:var(--mc-text-muted)!important;
+}
+html:has(meta[name="asuras-glass-beta"]) body #inicio-container .ag-home :is(.ag-home-tile .btn,.ag-home-actions .btn,.ag-home-quick .btn) {
+  min-height:44px;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  box-shadow:none!important;
+  transition:none!important;
+}
+html:has(meta[name="asuras-glass-beta"]) body #inicio-container .ag-home .card :focus-visible {
+  outline:3px solid var(--ag-beta-focus)!important;
+  outline-offset:2px;
+}
+html:has(meta[name="asuras-glass-beta"]) body #inicio-container .ag-home .ag-home-number {
+  font-variant-numeric:tabular-nums;
+}
+/* No decorative motion on frequent cards; only pointer press feedback on direct navigation links. */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  html:has(meta[name="asuras-glass-beta"]) body #inicio-container .ag-home-tile>a.btn {
+    transition:transform var(--ag-fast,160ms) var(--ag-ease,ease-out)!important;
+  }
+  html:has(meta[name="asuras-glass-beta"]) body #inicio-container .ag-home-tile>a.btn:active:not(:focus-visible) {
+    transform:scale(.98);
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  html:has(meta[name="asuras-glass-beta"]) body #inicio-container .ag-home :is(.card,.btn) {
+    transition:none!important;
+    transform:none!important;
+  }
+}
+@media (forced-colors:active) {
+  html:has(meta[name="asuras-glass-beta"]) {
+    --ag-beta-content:Canvas;
+    --ag-beta-text:CanvasText;
+    --ag-beta-muted:CanvasText;
+    --ag-beta-rim:CanvasText;
+    --ag-beta-focus:Highlight;
+    --ag-beta-shadow:none;
+  }
+}

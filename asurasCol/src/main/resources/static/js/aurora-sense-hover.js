@@ -3,6 +3,7 @@
  'use strict';
  const ns='http://www.w3.org/2000/svg';
  const selector='.ag-window-header,.ag-workspace-dock,.ag-window-content .btn,main .btn,main .card,main .ag-budget-item,main .ag-week-compare,main [data-ag-sense-surface],.azoe-icon,.azoe-chip,.azoe-choice,.glass-quicklinks .btn';
+ const beta=()=>!!document.querySelector('meta[name="asuras-glass-beta"]');
  const excluded='.ag-lens,:disabled,.disabled,[aria-disabled="true"],.btn-close,.btn-link';
  const media=['(prefers-reduced-motion: reduce)','(prefers-reduced-transparency: reduce)','(prefers-contrast: more)','(forced-colors: active)'].map(q=>matchMedia(q));
  const disabled=()=>media.some(q=>q.matches);
@@ -45,7 +46,7 @@
    raf=0;
    if(disabled()||!point){reset();return;}
    const target=point.target instanceof Element?point.target.closest(selector):null;
-   const next=target&&!target.matches(excluded)?target:null;
+   const next=target&&!target.matches(excluded)&&!(beta()&&target.closest('#inicio-container .ag-home'))?target:null;
    if(next!==active){
      reset();active=next;
      if(active){
