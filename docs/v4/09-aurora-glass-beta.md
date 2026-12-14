@@ -24,3 +24,6 @@ Activar solo en LAB tras 07-lab-gate.md: app.aurora.glass-beta=true en config ef
 
 ## Rectificación P4.1
 7/17: separación de materiales y apariencia no aprobadas; animación/reflejos, Cristal Sense y ambas skills aceptados. CSS piloto anterior ya no se carga en app; permanece para preview histórico. Nuevo piloto en centro flotante. Ver 11-canonical-v4.md.
+
+## Validación P4.1
+31/31 según informe usuario en ff80cbd; permite continuar, no aprueba acabado visual final. AGB-REF-001: referencia del diagrama de tarjetas flotantes y cobertura real de widgets, transición suave, sin caja opaca dominante. Integrar en 6.2–6.3, refinar 6.4 y medir 6.9; ver 13-p41-approval.md.

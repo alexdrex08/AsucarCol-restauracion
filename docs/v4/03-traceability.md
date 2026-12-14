@@ -7,3 +7,6 @@ Sprint/parche, requisito(s), descripción, rama/commit, archivos, pruebas ejecut
 6.0 P2: inventario estático y deuda documentados. Sin cambios de runtime. P3-P6 requisitos preliminares; especificación y criterios finales pendientes. No ejecutar pruebas de DB hasta confirmar LAB. La validación inicial es documental, no 31 suites ni Maven.
 ## Condiciones de salida transversales
 No exponer datos del trabajo. Revisar dependencias y licencias, terceros, datos mínimos, políticas, autorización, retención y derechos; no afirmar cumplimiento legal. Guardar evidencias de pruebas sin información privada. Las incidencias graves detienen entrega. Mantener modo degradado ante fallo y rollback probado antes de despliegue. La estabilidad 3.3 se limita a aprobación funcional; no declara seguridad de producción.
+
+## P4.1 — 14 diciembre 2026
+Informe 31/31 en ff80cbd, P4 documental y piloto aprobados para continuar; deuda visual AGB-REF-001 abierta. LAB aislado y Maven arranque según informe de usuario, verificación integral no acreditada. Ver 13-p41-approval.md. P5 entregado para aceptación documental: 14-azoe2-specification.md y 15-azoe2-acceptance.md. No cambiar código ni stable.

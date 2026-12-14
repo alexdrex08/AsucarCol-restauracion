@@ -23,3 +23,5 @@ F = funcionalidad; I = integración; C = corrección; Q = calidad. Seguridad, pr
 Requisito identificado; alcance y no-alcance; caso positivo, negativo, permisos y error; pruebas reales con evidencia de commit; checklist del usuario; regresión, documentación y riesgos; aprobación explícita. Parches conservan identificador original y evidencia. No marcar pruebas no ejecutadas como aprobadas.
 
 Actualización de alcance: base 3.3.1 aprobada (0c9a252); P4 abierto. Referencia primaria y distribución corregida propuestas en 12-original-scope-and-layout.md.
+
+Estado 2026-12-14: P4.1 31/31, concepto aceptado y acabado visual pendiente AGB-REF-001. P5 especificación Azoe 2 en revisión; P6 pendiente. Ver 13-p41-approval.md, 14-azoe2-specification.md y 15-azoe2-acceptance.md.
