@@ -127,6 +127,7 @@ public class AzoeService {
             boolean libre=c.flujo.paso==null;
             Respuesta r=null;
             AzoeContexto.Cambio explicito=null;
+            boolean corregirSegundaParte=false;
             if(libre){
                 efectiva=AzoeHotfix.corregirEstado(efectiva);
                 var b=AzoeHotfix.buscar(efectiva);
@@ -154,7 +155,7 @@ public class AzoeService {
                             explicito=AzoeContexto.cambio(resto);
                             if(explicito!=null)efectiva="cambiar estado SPV "+b.numero()+(explicito.destino()==null?"":" a "+explicito.destino());
                             else if(AzoeContexto.lectura(resto))efectiva="SPV "+b.numero()+" "+resto;
-                            else r=texto("Identifica el registro","No entendí toda la instrucción. Indica el SPV y la consulta o el cambio exacto; no ejecutaré una parte por separado.",INICIO);
+                            else {efectiva="SPV "+b.numero();corregirSegundaParte=true;}
                         }
                     }else if("documento".equals(b.tipo())){
                         if(b.resto().isBlank())efectiva="documento "+b.numero();
@@ -179,6 +180,8 @@ public class AzoeService {
             if(r==null)r=resolver(c,efectiva,periodo,fechaElegida,hoy);
             else if(!respuestaPrevia&&!"Aclaremos la instrucción".equals(r.titulo())) {c.opciones=List.of();c.actual=null;c.pendiente=null;c.consultaFecha=null;c.filtroRest=null;c.preguntaRecuento=null;c.listadoEspecial=null;c.numeroPendiente=null;c.dominio="";c.tema="venta".equals(c.flujo.tipo)||r.titulo().contains("Marcaciones")?Tema.MARCACIONES:"restauracion".equals(c.flujo.tipo)||r.titulo().contains("Estado")?Tema.RESTAURACIONES:c.tema;}
 
+            if(corregirSegundaParte&&r.titulo().startsWith("Restauración "))
+                r=r.conMensaje(r.mensaje()+" No entendí la segunda parte. Conserva este SPV y vuelve a escribir el cambio o la consulta. No ejecuté ninguna modificación.");
             r=personalizar(c,r,pregunta);
             c.guardar(pregunta.trim().replaceAll("(?i)^confirmar [a-f0-9]{32}$","Confirmar operación").replaceAll("(?<![0-9])([0-9]{5,50})(?![0-9])","[identificador]"),r);return r;
         }

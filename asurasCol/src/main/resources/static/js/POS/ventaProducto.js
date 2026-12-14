@@ -7,21 +7,24 @@ let productoActual = null;
 const inputBuscar = document.getElementById('inputBuscarProducto');
 const resultados = document.getElementById('resultadosBusqueda');
 
-let debounce;
+let debounce, revisionBusqueda=0;
+const cerrarBusqueda=()=>window.AuroraSuggestions?window.AuroraSuggestions.hide(resultados):(resultados.style.display='none');
+const abrirBusqueda=()=>window.AuroraSuggestions?window.AuroraSuggestions.show(resultados,inputBuscar):(resultados.style.display='block');
 inputBuscar.addEventListener('input', function () {
-    clearTimeout(debounce);
+    clearTimeout(debounce);revisionBusqueda++;cerrarBusqueda();
     const q = this.value.trim();
-    if (q.length < 2) { resultados.style.display = 'none'; return; }
-    debounce = setTimeout(() => buscarProducto(q), 300);
+    if (q.length < 2) { cerrarBusqueda(); return; }
+    const revision=revisionBusqueda;debounce = setTimeout(() => buscarProducto(q,revision), 300);
 });
 
-async function buscarProducto(nombre) {
+async function buscarProducto(nombre,revision) {
     try {
         // GET /api/productos/buscar?nombre=...
         const res = await fetch(`/api/productos/buscar?nombre=${encodeURIComponent(nombre)}`);
         if (!res.ok) throw new Error();
 
         const lista = await res.json();
+        if(revision!==revisionBusqueda||inputBuscar.value.trim()!==nombre)return;
         resultados.innerHTML = '';
 
         if (lista.length === 0) {
@@ -59,12 +62,11 @@ async function buscarProducto(nombre) {
                 btn.type = 'button';
                 btn.className = 'list-group-item list-group-item-action w-100 text-start';
 
-                btn.innerHTML = `
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span class="fw-bold">${p.nombreProducto}</span>
-                        <span class="badge ${badgeClase} ms-2">${badgeTexto}</span>
-                    </div>
-                    <small class="text-muted">${p.lote ?? ''}</small>`;
+                const row=document.createElement('div');row.className='d-flex justify-content-between align-items-center';
+                const title=document.createElement('span');title.className='fw-bold';title.textContent=p.nombreProducto||'';
+                const badge=document.createElement('span');badge.className='badge '+badgeClase+' ms-2';badge.textContent=badgeTexto;
+                const lote=document.createElement('small');lote.className='text-muted';lote.textContent=p.lote??'';
+                row.append(title,badge);btn.append(row,lote);
 
                 btn.onclick = () => seleccionarProducto(p);
 
@@ -72,7 +74,7 @@ async function buscarProducto(nombre) {
             });
         }
 
-        resultados.style.display = 'block';
+        abrirBusqueda();
 
     } catch (e) {
         console.error('Error buscando producto:', e);
@@ -82,7 +84,7 @@ async function buscarProducto(nombre) {
 function seleccionarProducto(p) {
     productoActual = p;
     inputBuscar.value = p.nombreProducto;
-    resultados.style.display = 'none';
+    cerrarBusqueda();
     document.getElementById('nombreProductoSeleccionado').textContent = p.nombreProducto;
     document.getElementById('stockProductoSeleccionado').textContent = p.stock;
     document.getElementById('productoSeleccionado').classList.remove('d-none');
@@ -95,5 +97,5 @@ function seleccionarProducto(p) {
 }
 
 document.addEventListener('click', e => {
-    if (!inputBuscar.contains(e.target)) resultados.style.display = 'none';
+    if (!inputBuscar.contains(e.target)&&!resultados.contains(e.target)){clearTimeout(debounce);revisionBusqueda++;cerrarBusqueda();}
 });

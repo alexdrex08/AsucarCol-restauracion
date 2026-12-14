@@ -2,6 +2,7 @@
 const MAX_FOTOS_ESTADO = 4;
 const inputFotosEstado = document.getElementById('inputFotosEstado');
 let fotosEstadoAcumuladas = [];
+document.addEventListener('DOMContentLoaded',()=>window.AuroraDrafts?.extra(document.querySelector('[data-ag-draft]'),()=>fotosEstadoAcumuladas.map(f=>[f.name,f.size,f.lastModified])));
 function renderPreviewFotosEstado() {
     const preview = document.getElementById('previewFotosEstado');
     preview.innerHTML = '';

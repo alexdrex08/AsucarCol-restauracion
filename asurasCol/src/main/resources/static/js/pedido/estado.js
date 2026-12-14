@@ -20,3 +20,4 @@ let catalogoActual = {};
 
 // js/pedido/estado.js
 console.log('estado.js cargado');
+document.addEventListener('DOMContentLoaded',()=>window.AuroraDrafts?.extra(document.getElementById('formPedido'),()=>[pedido.items,pedido.proveedor?.id??null]));

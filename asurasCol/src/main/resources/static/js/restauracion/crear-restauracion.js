@@ -74,7 +74,7 @@ async function buscarTipo(texto,revision) {
 
 document.addEventListener('click', e => {
     if (inputTipo && !inputTipo.contains(e.target) && !resultadosTipo.contains(e.target)) {
-        cerrarTipos();
+        clearTimeout(debounceTipo);revisionTipo++;cerrarTipos();
     }
 });
 
