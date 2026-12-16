@@ -35,3 +35,5 @@ Estado 2026-12-15: Foundation Audit 6/6 aprobado. 6.1 P1 Navigation Registry ent
 6.1 P2 aprobado 24/24. P3 Navigation Experience entregado para validación; P4 Global Search pendiente. Alcance original intacto.
 
 6.1 P3 aprobado 31/31; P4.1 búsqueda local y refinamiento responsivo en validación; P4.2 registros autorizados pendiente. Mantener alcance original.
+
+6.1 P4.1 aprobado 32/32; P4.2 Global Record Search entregado para validación. P5 pendiente. Alcance original intacto.

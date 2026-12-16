@@ -28,3 +28,6 @@ Usuario reporta 36/37 suites JS en e174931; falla aurora-navbar.test.cjs. Reprod
 
 ## 6.1 P4.1
 P3 aprobado 31/31 según informe (e174931, suite corregida en afd469e). NAV-P3-02 y NAV-003 primera parte: Navbar responsivo y búsqueda local, registro 25–26. P4.2 búsqueda autorizada de registros pendiente. Validación local pendiente.
+
+## 6.1 P4.2
+P4.1 32/32 aprobado en 97eb619. NAV-003 búsqueda explícita de SPV/documento/nombre, DTO mínimo, session scope, CSRF, límite. Ver 27–28. JS aislado ejecutado; Maven, DB, seguridad y navegador pendientes.

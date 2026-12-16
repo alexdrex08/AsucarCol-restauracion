@@ -1,0 +1,2 @@
+# P4.1 aprobación
+Usuario informa 32/32 en 97eb619, 38/38 suites JS, Maven LAB, responsive y búsqueda local aprobados; observación: "me gusta". P4.2 autorizado por continuidad de sprints. Mantener apariencia y guardas. Stable independiente.

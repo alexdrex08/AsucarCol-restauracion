@@ -18,7 +18,21 @@
      return control?[{...d,control}]:[];
    });
  }
- window.AuroraGlobalSearch=Object.freeze({search,entries});
+ function recordInput(kind,raw){
+   const q=String(raw??'').trim();
+   if(q.length>80)return null;
+   if(kind==='spv')return /^[0-9]{4,50}$/.test(q)?q:null;
+   if(kind==='documento')return /^[A-Za-z0-9][A-Za-z0-9.-]{2,39}$/.test(q)?q:null;
+   if(kind==='nombre')return /^[\p{L}\p{M}][\p{L}\p{M} .’'\-]{2,79}$/u.test(q)&&(q.match(/\p{L}/gu)||[]).length>=3?q:null;
+   return null;
+ }
+ function recordResult(registry,base,kind,item){
+   const dest=kind==='spv'?'restauracion-detalle':'cliente-detalle';
+   if(!item||item.destinationId!==dest||typeof item.id!=='string'||typeof item.label!=='string'||typeof item.detail!=='string')return null;
+   const resolved=registry.resolve(dest,{id:item.id},base);
+   return resolved?{path:resolved.path,label:item.label,detail:item.detail}:null;
+ }
+ window.AuroraGlobalSearch=Object.freeze({search,entries,recordInput,recordResult});
  if(typeof document==='undefined')return;
  function init(){
    const launch=document.getElementById('ag-search-launch'),registry=window.AuroraNavigationRegistry;
@@ -32,20 +46,64 @@
    const input=document.createElement('input');input.id='ag-search-input';input.type='search';input.maxLength=100;input.autocomplete='off';input.placeholder='Ej. marcaciones, perfil, reportes';
    const status=document.createElement('p');status.setAttribute('role','status');
    const list=document.createElement('div');list.dataset.agSearchResults='';list.setAttribute('aria-label','Destinos');
-   d.append(heading,label,input,status,list);document.body.append(d);
+   const modeLabel=document.createElement('label');modeLabel.htmlFor='ag-search-kind';modeLabel.textContent='Tipo de búsqueda';
+   const mode=document.createElement('select');mode.id='ag-search-kind';
+   for(const [value,text] of [['destinos','Apartados y funciones'],['spv','SPV'],['documento','Documento exacto'],['nombre','Nombre del cliente']]){
+     const opt=document.createElement('option');opt.value=value;opt.textContent=text;mode.append(opt);
+   }
+   const submit=document.createElement('button');submit.type='button';submit.textContent='Buscar registros';submit.hidden=true;
+   d.append(heading,modeLabel,mode,label,input,submit,status,list);document.body.append(d);
    const base=launch.dataset.base||'/';
    const available=()=>entries(registry,base,location.origin,document.querySelectorAll('.asuras-glass-nav a[data-ag-destination],#sidebar-wrapper a[data-ag-destination]'),document.getElementById('ag-home-launch'));
    const blocked=()=>!!document.querySelector('.modal.show,.modal[aria-modal="true"],dialog[open]')||!!window.AuroraBusiness?.busy?.();
-   let prior=null;
-   function hide(restore=true){
+   let prior=null,request=null,generation=0;
+   const scope=()=>document.querySelector('meta[name="asuras-continuity-scope"]')?.content||'';
+   const account=()=>document.querySelector('meta[name="asuras-shell-account"]')?.content||'';
+   function abort(){generation++;request?.abort();request=null;submit.disabled=false;}
+   function resetMode(){mode.value='destinos';submit.hidden=true;label.textContent='Buscar destinos y funciones';input.placeholder='Ej. marcaciones, perfil, reportes';}
+   async function records(){
+     const kind=mode.value,q=recordInput(kind,input.value),stamp=scope(),owner=account();
+     abort();list.replaceChildren();
+     if(!q){status.textContent='Revisa el tipo y el formato de búsqueda.';return;}
+     if(!stamp||!owner||!window.AuroraShield?.request){status.textContent='No se pudo verificar la sesión.';return;}
+     const current=++generation,controller=new AbortController();request=controller;submit.disabled=true;
+     status.textContent='Buscando registros…';
+     const live=()=>d.open&&generation===current&&!controller.signal.aborted&&scope()===stamp&&account()===owner;
+     try{
+       const url=base.replace(/\/$/,'')+'/api/aurora/search';
+       const res=await window.AuroraShield.request(url,{method:'POST',body:new URLSearchParams({kind,query:q,scope:stamp}),signal:controller.signal,headers:{Accept:'application/json'}});
+       if(!live())return;
+       if(!res.ok){status.textContent=res.status===429?'Espera un momento antes de consultar nuevamente.':res.status===403||res.status===401?'No se pudo verificar el acceso.':'No se pudo completar la consulta.';return;}
+       if(!(res.headers.get('content-type')||'').includes('application/json'))throw Error('invalid response');
+       const payload=await res.json();if(!live())return;
+       if(!Array.isArray(payload.results)||payload.results.length>10||typeof payload.truncated!=='boolean')throw Error('invalid result');
+       const results=payload.results.map(item=>recordResult(registry,base,kind,item));
+       if(results.some(x=>!x))throw Error('invalid result');
+       status.textContent=results.length?(results.length+' coincidencias'+(payload.truncated?' (hay más; precisa la búsqueda).':'.')):'No se encontraron registros.';
+       for(const result of results){
+         const a=document.createElement('a');a.href=result.path;a.textContent=result.label;
+         const detail=document.createElement('small');detail.textContent=result.detail;a.append(detail);
+         a.addEventListener('click',e=>{
+           if(!live()||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.button!==0){e.preventDefault();return;}
+           // Leave link connected until normal AuroraConfirm/Core handlers have processed the event.
+           hide(false,true);launch.focus({preventScroll:true});
+         });
+         list.append(a);
+       }
+     }catch(e){if(live())status.textContent='No se pudo completar la consulta. Comprueba la sesión o la conexión.';}
+     finally{if(generation===current){request=null;submit.disabled=false;}}
+   }
+   function hide(restore=true,keepLinks=false){
      if(!d.open)return;
      const focus=prior?.isConnected?prior:launch;prior=null;d.close();
-     launch.setAttribute('aria-expanded','false');input.value='';list.replaceChildren();status.textContent='';
+     abort();launch.setAttribute('aria-expanded','false');input.value='';resetMode();if(!keepLinks)list.replaceChildren();else queueMicrotask(()=>{if(!d.open)list.replaceChildren();});status.textContent='';
      if(restore)focus.focus({preventScroll:true});
    }
    function render(){
-     const q=input.value,results=search(available(),q);list.replaceChildren();
-     status.textContent=results.length?results.length+' destinos disponibles':(/\d/.test(q)?'La búsqueda de SPV y documentos aún no está disponible.':'No se encontraron destinos.');
+     abort();const q=input.value;list.replaceChildren();
+     if(mode.value!=='destinos'){status.textContent=q?'Pulsa Buscar registros para realizar la consulta.':'Ingresa el dato que deseas buscar.';return;}
+     const results=search(available(),q);
+     status.textContent=results.length?results.length+' destinos disponibles':(/\d/.test(q)?'Selecciona SPV o Documento. Si es una fecha, utiliza los filtros del módulo correspondiente.':'No se encontraron destinos.');
      for(const result of results){
        const button=document.createElement('button');button.type='button';button.textContent=result.label;
        button.addEventListener('click',()=>{
@@ -58,16 +116,24 @@
    }
    function open(){
      if(d.open||blocked())return false;
-     prior=document.activeElement;input.value='';render();
+     prior=document.activeElement;input.value='';resetMode();render();
      try{d.showModal();launch.setAttribute('aria-expanded','true');input.focus({preventScroll:true});return true;}
      catch(e){prior=null;return false;}
    }
    launch.hidden=false;launch.addEventListener('click',open);close.addEventListener('click',()=>hide());
    input.addEventListener('input',render);
+   mode.addEventListener('change',()=>{
+     submit.hidden=mode.value==='destinos';
+     label.textContent=({destinos:'Buscar destinos y funciones',spv:'SPV completo o últimos cuatro dígitos',documento:'Documento exacto',nombre:'Nombre (mínimo tres letras)'})[mode.value];
+     input.placeholder=mode.value==='destinos'?'Ej. marcaciones, perfil, reportes':'Ingresa el dato';
+     render();input.focus();
+   });
+   submit.addEventListener('click',records);
    d.addEventListener('cancel',e=>{e.preventDefault();hide()});
    d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)hide();});
    d.addEventListener('keydown',e=>{
-     const items=[...list.querySelectorAll('button')];if(!items.length)return;
+     if(e.key==='Enter'&&e.target===input&&mode.value!=='destinos'){e.preventDefault();if(!submit.disabled)records();return;}
+     const items=[...list.querySelectorAll('button,a[href]')];if(!items.length)return;
      const i=items.indexOf(document.activeElement);
      if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();items[i<0?(e.key==='ArrowDown'?0:items.length-1):(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();}
      else if(e.key==='Enter'&&e.target===input){e.preventDefault();items[0].click();}

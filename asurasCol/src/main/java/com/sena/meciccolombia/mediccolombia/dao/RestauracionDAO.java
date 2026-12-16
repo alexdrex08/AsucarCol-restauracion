@@ -17,6 +17,12 @@ public interface RestauracionDAO extends JpaRepository<Restauracion, Long>, org.
     @org.springframework.data.jpa.repository.Query("select r.id from Restauracion r where r.estadoActual.id = :id")
     List<Long> idsPorEstado(@org.springframework.data.repository.query.Param("id") Long id);
 
+    // Scalar results only; a bounded query never loads contact details or history.
+    @org.springframework.data.jpa.repository.Query("select r.id, r.numeroSpv, e.nombre from Restauracion r left join r.estadoActual e where r.numeroSpv = :q order by r.id")
+    List<Object[]> buscarSpvExacto(@org.springframework.data.repository.query.Param("q") String q, org.springframework.data.domain.Pageable limit);
+    @org.springframework.data.jpa.repository.Query("select r.id, r.numeroSpv, e.nombre from Restauracion r left join r.estadoActual e where r.numeroSpv like concat('%', :q) order by r.id")
+    List<Object[]> buscarSpvSufijo(@org.springframework.data.repository.query.Param("q") String q, org.springframework.data.domain.Pageable limit);
+
     Optional<Restauracion> findByNumeroSpv(String numeroSpv);
     List<Restauracion> findByNumeroSpvEndingWithOrderByIdAsc(String sufijo);
 

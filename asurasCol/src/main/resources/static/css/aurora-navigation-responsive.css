@@ -42,3 +42,12 @@
 @media(prefers-reduced-motion:reduce){#ag-global-search[open]{animation:none;}}
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){#ag-global-search::backdrop{backdrop-filter:none;-webkit-backdrop-filter:none;background:#0008;}}
 @media(forced-colors:active){#ag-global-search,#ag-global-search :is(input,button){background:Canvas;color:CanvasText;border:1px solid CanvasText;}}
+
+/* P4.2: explicit record search, same dialog and focus order. */
+#ag-global-search label{display:block;margin:.5rem 0 .25rem;}
+#ag-global-search select{width:100%;min-height:44px;border:1px solid var(--mc-border);border-radius:12px;padding:8px;color:var(--mc-text);background:var(--mc-surface);}
+#ag-global-search [data-ag-search-results] a{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--mc-border);border-radius:12px;color:var(--mc-text);text-decoration:none;overflow-wrap:anywhere;}
+#ag-global-search [data-ag-search-results] a:hover{background:var(--mc-surface-hover);}
+#ag-global-search [data-ag-search-results] small{font-size:.8rem;}
+#ag-global-search button[hidden]{display:none!important;}
+@media(forced-colors:active){#ag-global-search select,#ag-global-search [data-ag-search-results] a{color:CanvasText;background:Canvas;border-color:CanvasText;}}
