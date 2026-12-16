@@ -10,7 +10,15 @@ check(css.includes('flex-wrap:wrap;gap:.3rem .45rem;'),'desktop fallback wraps')
 check(css.includes('flex:1 0 auto;min-width:max-content;'),'navigation cannot shrink under actions');
 check(css.includes('.asuras-glass-nav .glass-nav-actions{margin-left:auto;}'),'actions remain separate');
 check(css.includes('min-width:44px;text-align:center;'),'compact link target');
-for(const label of ['Inicio','Dashboard','Restauraciones','Marcaciones','Perfil','Configuración','Cerrar sesión'])check(header.includes('aria-label="'+label+'" title="'+label+'"'),'accessible label '+label);
+// P3: icon-bearing top-level controls keep explicit accessible names.
+// Account destinations are now text-labelled links inside Cuenta, not standalone controls.
+for(const label of ['Inicio','Dashboard','Restauraciones','Marcaciones','Clientes','Análisis','Cuenta','Cerrar sesión'])check(header.includes('aria-label="'+label+'" title="'+label+'"'),'accessible label '+label);
+const account=header.match(/<ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="agNavbarCuenta">([\s\S]*?)<\/ul>/)?.[1]||'';
+check(/<a\b[^>]*\bid="agNavbarCuenta"[^>]*\bdata-bs-toggle="dropdown"[^>]*\baria-expanded="false"[^>]*>/.test(header),'account dropdown control');
+for(const [id,route,label] of [['perfil','/perfil','Mi perfil'],['config-perfil','/configuracion/perfil','Mi configuración']]){
+ const link=[...account.matchAll(/<a\b([^>]*)>([^<]*)<\/a>/g)].find(m=>m[1].includes('data-ag-destination="'+id+'"'));
+ check(!!link&&link[1].includes('th:href="@{'+route+'}"')&&link[2].trim()===label,'accessible account destination '+id);
+}
 check(header.includes('id="asuras-theme-toggle"'),'theme button preserved');
 check(header.includes('data-bs-target="#navbarSupportedContent"'),'mobile collapse preserved');
 console.log(count+' comprobaciones estáticas de navbar correctas.');
