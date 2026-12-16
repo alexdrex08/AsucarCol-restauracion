@@ -25,3 +25,6 @@ P2 aprobado 24/24 tras confirmación routeSource. NAV-001/002, ACC-001: navbar/s
 
 ## 6.1 P3.1 — NAV-P3-01
 Usuario reporta 36/37 suites JS en e174931; falla aurora-navbar.test.cjs. Reproducción aislada: 13/15 comprobaciones originales correctas, fallan nombres de controles independientes Perfil y Configuración, reemplazados por Cuenta en P3. Se actualiza exclusivamente el contrato de prueba: nombres accesibles de controles actuales y enlaces textuales dentro de Cuenta, preservando dimensiones y compatibilidad móvil. No se altera runtime. Suites aisladas con fixtures: navbar 19/19, Navigation Experience 49/49. Node local, run-all y validación visual pendientes.
+
+## 6.1 P4.1
+P3 aprobado 31/31 según informe (e174931, suite corregida en afd469e). NAV-P3-02 y NAV-003 primera parte: Navbar responsivo y búsqueda local, registro 25–26. P4.2 búsqueda autorizada de registros pendiente. Validación local pendiente.

@@ -33,3 +33,5 @@ Estado 2026-12-15: Foundation Audit 6/6 aprobado. 6.1 P1 Navigation Registry ent
 6.1 P1 aprobado 19/19, P2 Navigation Engine entregado para validación. P3 experiencia visual después de aprobación. Alcance original y requisitos AGB-REF-001, LAY-004, NOV-001 intactos.
 
 6.1 P2 aprobado 24/24. P3 Navigation Experience entregado para validación; P4 Global Search pendiente. Alcance original intacto.
+
+6.1 P3 aprobado 31/31; P4.1 búsqueda local y refinamiento responsivo en validación; P4.2 registros autorizados pendiente. Mantener alcance original.

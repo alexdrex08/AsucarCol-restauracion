@@ -48,6 +48,8 @@
                 <!-- //PROXIMAMENTE -->
             </div>
             <ul class="navbar-nav glass-nav-actions" aria-label="Tema y sesión">
+                    <li class="nav-item" th:if="${#authentication != null and #authentication.principal != null and #authentication.principal != 'anonymousUser'}">
+<button hidden type="button" id="ag-search-launch" class="nav-link ag-search-launch" aria-label="Buscar en Asuras" title="Buscar en Asuras" aria-haspopup="dialog" aria-controls="ag-global-search" aria-expanded="false" th:data-base="@{/}"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="ag-search-label">Buscar</span></button></li>
                     <!-- TEMA -->
                     <li class="nav-item glass-theme-item"><button type="button" th:data-theme-endpoint="@{/configuracion/cristal-sense/tema}" id="asuras-theme-toggle" class="glass-theme-toggle" aria-label="Cambiar a tema oscuro" title="Cambiar tema"><i class="fa-solid fa-sun" aria-hidden="true"></i></button></li>
                     <!-- CERRAR SESIÓN -->

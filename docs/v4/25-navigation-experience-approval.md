@@ -1,0 +1,2 @@
+# 6.1 P3 — aprobación
+Usuario informa 31/31, todas suites JS correctas y Maven LAB, registry-v1, navegación, temas, sidebar, permisos y continuidad correctos. Informe cita e174931 (runtime); parche documental/pruebas afd469e es base del siguiente commit. No se aportó SHA local posterior, no asumirlo. Solicita mostrar nombres en pantallas amplias y solo iconos en menores; optimizar apertura de Navbar en celular. P3 aprobado con refinamiento solicitado NAV-P3-02 incorporado a P4.1. Stable independiente.
