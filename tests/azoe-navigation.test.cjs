@@ -25,7 +25,7 @@ check(!ask('Elegir destino config-general').navegacion,'stale selection cannot n
 check(!ask('Vamos a un apartado inexistente').navegacion,'unknown destination does not navigate');
 const az=read('static/js/azoe.js'),head=read('templates/fragments/head.html');
 check(az.includes('serverPending||operando||negocio?null:window.AzoeNavigation?.handle'),'pending writes take priority');
-check(az.includes('navigation.navegacion.click()'),'uses existing link and confirmation guard');
+check(az.includes('window.AzoeNavigation.dispatch(navigation,root.dataset.base)'),'uses guarded bridge dispatch');
 check(az.includes('window.AzoeNavigation?.reset()'),'reset on new conversation');
 check(head.includes('/js/azoe-navigation.js'),'script wired');
 console.log(checks+' comprobaciones de navegación Azoe correctas (DOM simulado).');

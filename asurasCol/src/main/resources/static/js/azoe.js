@@ -120,11 +120,16 @@
    let remote=null;try{remote=await window.AzoeRemote.handle(q,root.dataset.base);}finally{lock(false);status.textContent='';}
    if(remote){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(personalizarLocal(remote),true,true,"local");maybeTrato(remote);if(!panel.hidden)input.focus({preventScroll:true});return;}
   }
-  const negocio=/\b(?:export\w*|excel|xlsx|imprim\w*|spv|psv)\b/i.test(q)||intentoSpv(q)||(/\b\d{4}\b/.test(q)&&/\b(?:cambia\w*|fecha|producto|cliente)\b/i.test(q));
+  const negocio=(!window.AzoeNavigation?.explicitExport?.(q)&&/\b(?:export\w*|excel|xlsx|imprim\w*|spv|psv)\b/i.test(q))||intentoSpv(q)||(/\b\d{4}\b/.test(q)&&/\b(?:cambia\w*|fecha|producto|cliente)\b/i.test(q));
   const navigation=serverPending||operando||negocio?null:window.AzoeNavigation?.handle(q,root.dataset.base);
   if(navigation){window.AzoeWorkspace?.clearPending?.();window.AzoeRemote?.clearPending();}
   const local=serverPending||operando||negocio?null:(navigation||window.AzoeWorkspace?.handle(q));
-  if(local){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(personalizarLocal(local),true,true,"local");maybeTrato(local);status.textContent='';if(!panel.hidden)input.focus({preventScroll:true});if(navigation?.navegacion)navigation.navegacion.click();return;}
+  if(local){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(personalizarLocal(local),true,true,"local");maybeTrato(local);status.textContent='';if(!panel.hidden)input.focus({preventScroll:true});if(navigation?.navegacion){
+   lock(true);status.textContent='Abriendo apartado…';
+   try{const message=await window.AzoeNavigation.dispatch(navigation,root.dataset.base);mostrar({...navigation,mensaje:message,navegacion:null,destination:null},false,true,'local');}
+   catch(e){mostrarError('Navegación de Asuras','No pude comprobar el resultado de la navegación.');}
+   finally{status.textContent='';lock(false);}
+  }return;}
   window.AzoeNavigation?.reset();window.AzoeWorkspace?.clearPending?.();window.AzoeRemote?.clearPending();
   lock(true);status.textContent='Consultando…';
   const fecha=date.value||null;

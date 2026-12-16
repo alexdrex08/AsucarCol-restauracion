@@ -1,0 +1,2 @@
+# P4.2 aprobación
+Usuario informa 34/34 en 735bf20, 39 suites JS, Maven test BUILD SUCCESS y navegador LAB satisfactorios. Aprueba funcionalidad; solicita eliminar aspecto de caja del buscador, barra y tarjetas individuales translúcidas tipo notificaciones, mantener blur de fondo y aplicar Aurora. Registrar NAV-P4-03/AGB-REF-001: refinamiento visual en P5, pendiente aceptación real. No implica aprobación producción ni medición de rendimiento. Stable independiente.

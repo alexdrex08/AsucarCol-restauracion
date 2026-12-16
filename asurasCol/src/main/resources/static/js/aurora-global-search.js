@@ -1,4 +1,4 @@
-/* P4.1 local destination search. No network, storage, or independent router. */
+/* Aurora Global Search: guarded local destinations and explicit record queries; floating glass presentation. */
 (()=>{
  'use strict';
  const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -41,7 +41,7 @@
    d.id='ag-global-search';d.setAttribute('aria-labelledby','ag-search-title');
    const heading=document.createElement('div');heading.className='ag-search-heading';
    const h=document.createElement('h2');h.id='ag-search-title';h.textContent='Buscar en Asuras';
-   const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Cerrar búsqueda');heading.append(h,close);
+   const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Cerrar búsqueda');heading.append(h);
    const label=document.createElement('label');label.htmlFor='ag-search-input';label.textContent='Buscar destinos y funciones';
    const input=document.createElement('input');input.id='ag-search-input';input.type='search';input.maxLength=100;input.autocomplete='off';input.placeholder='Ej. marcaciones, perfil, reportes';
    const status=document.createElement('p');status.setAttribute('role','status');
@@ -52,7 +52,12 @@
      const opt=document.createElement('option');opt.value=value;opt.textContent=text;mode.append(opt);
    }
    const submit=document.createElement('button');submit.type='button';submit.textContent='Buscar registros';submit.hidden=true;
-   d.append(heading,modeLabel,mode,label,input,submit,status,list);document.body.append(d);
+   const controls=document.createElement('div');controls.className='ag-search-controls';
+   const row=document.createElement('div');row.className='ag-search-input-row';
+   const glyph=document.createElement('i');glyph.className='fa-solid fa-magnifying-glass';glyph.setAttribute('aria-hidden','true');
+   row.append(glyph,input,close);
+   controls.append(heading,modeLabel,mode,label,row,submit);
+   d.append(controls,status,list);document.body.append(d);
    const base=launch.dataset.base||'/';
    const available=()=>entries(registry,base,location.origin,document.querySelectorAll('.asuras-glass-nav a[data-ag-destination],#sidebar-wrapper a[data-ag-destination]'),document.getElementById('ag-home-launch'));
    const blocked=()=>!!document.querySelector('.modal.show,.modal[aria-modal="true"],dialog[open]')||!!window.AuroraBusiness?.busy?.();
@@ -82,7 +87,7 @@
        status.textContent=results.length?(results.length+' coincidencias'+(payload.truncated?' (hay más; precisa la búsqueda).':'.')):'No se encontraron registros.';
        for(const result of results){
          const a=document.createElement('a');a.href=result.path;a.textContent=result.label;
-         const detail=document.createElement('small');detail.textContent=result.detail;a.append(detail);
+         const detail=document.createElement('small');detail.textContent=result.detail;a.append(detail);a.classList.add('ag-search-result');
          a.addEventListener('click',e=>{
            if(!live()||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.button!==0){e.preventDefault();return;}
            // Leave link connected until normal AuroraConfirm/Core handlers have processed the event.
@@ -105,7 +110,7 @@
      const results=search(available(),q);
      status.textContent=results.length?results.length+' destinos disponibles':(/\d/.test(q)?'Selecciona SPV o Documento. Si es una fecha, utiliza los filtros del módulo correspondiente.':'No se encontraron destinos.');
      for(const result of results){
-       const button=document.createElement('button');button.type='button';button.textContent=result.label;
+       const button=document.createElement('button');button.type='button';button.textContent=result.label;button.classList.add('ag-search-result');
        button.addEventListener('click',()=>{
          const fresh=available().find(x=>x.id===result.id);if(!fresh||!fresh.control.isConnected){render();return;}
          hide(false);launch.focus({preventScroll:true});

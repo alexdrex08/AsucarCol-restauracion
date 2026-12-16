@@ -31,3 +31,6 @@ P3 aprobado 31/31 según informe (e174931, suite corregida en afd469e). NAV-P3-0
 
 ## 6.1 P4.2
 P4.1 32/32 aprobado en 97eb619. NAV-003 búsqueda explícita de SPV/documento/nombre, DTO mínimo, session scope, CSRF, límite. Ver 27–28. JS aislado ejecutado; Maven, DB, seguridad y navegador pendientes.
+
+## 6.1 P5
+P4.2 aprobado 34/34. NAV-P4-03 / AGB-REF-001: buscador con superficies flotantes y tokens Aurora; NAV-004 puente Azoe y resultados tipados. Ver 29–30. Pruebas aisladas; validación local pendiente.
