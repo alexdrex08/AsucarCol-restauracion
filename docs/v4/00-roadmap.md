@@ -29,3 +29,5 @@ Estado 2026-12-14: P4.1 31/31, concepto aceptado y acabado visual pendiente AGB-
 Estado actual: P5 15/15 aprobado. P6 Architecture Contracts en validación; persistencia por cuenta obligatoria, reset global propio y control de concurrencia. Ver 16–18. 6.1 depende de aprobación P6 y evidencia de regresión LAB.
 
 Estado 2026-12-15: Foundation Audit 6/6 aprobado. 6.1 P1 Navigation Registry entregado para validación en beta-4/sprint-6.1-navigation. Stable 3.3.1 independiente; Home/Layout/Azoe 2 y AGB-REF-001 mantienen alcance.
+
+6.1 P1 aprobado 19/19, P2 Navigation Engine entregado para validación. P3 experiencia visual después de aprobación. Alcance original y requisitos AGB-REF-001, LAY-004, NOV-001 intactos.

@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {URL}=require('node:url');
 const rootPath=path.join(__dirname,'../asurasCol/src/main/resources');
 const read=p=>fs.readFileSync(path.join(rootPath,p),'utf8');
-const core=read('static/js/aurora-core.js'),graph=read('static/js/dashboard/graficos.js');
+const registry=read('static/js/aurora-navigation-registry.js'),core=read('static/js/aurora-core.js'),graph=read('static/js/dashboard/graficos.js');
 let checks=0;const check=(v,m)=>{assert.ok(v,m);checks++;};
 const tick=async()=>{for(let i=0;i<24;i++)await Promise.resolve();};
 function node(tag='div'){
@@ -13,7 +13,7 @@ function node(tag='div'){
  setAttribute(k,v){attrs.set(k,String(v));},getAttribute:k=>attrs.get(k)??null,hasAttribute:k=>attrs.has(k),removeAttribute:k=>attrs.delete(k),
  append(...a){this.children.push(...a);},prepend(a){this.children.unshift(a);},replaceChildren(...a){this.children=a;},remove(){this.removed=true;},focus(){this.focused=true;},querySelector(){return null;},querySelectorAll(){return [];},classList:{toggle(){},contains(){return false;}},getContext(){return {};}};
 }
-function setup({persistent=false,role='ADMIN'}={}){
+function setup({persistent=false,role='ADMIN',useRegistry=true}={}){
  const origin='https://asuras.test',base='/shop',start=origin+base+'/principal';
  const loc={origin,href:start,pathname:base+'/principal',full:[]};
  function at(href){loc.href=href;loc.pathname=new URL(href).pathname;}
@@ -38,6 +38,7 @@ function setup({persistent=false,role='ADMIN'}={}){
  const win={fetch,DOMParser,history,location:loc,scrollX:0,scrollY:0,scrollTo(x,y){this.scrollX=x;this.scrollY=y;},addEventListener:(k,f)=>wevents[k]=f,
  AuroraWorkspace:{state:()=>windows,...(persistent?{mountView(){},suspend(){},canSwitch:()=>true,canRebind:()=>true,hasWork:()=>dirty||windows.length>0,enabled:true,originFor:k=>k,sectionState:()=>null,openOrigin(k,kind,root){windows.push({id:k+':'+kind,state:'open'});return {ok:true,id:k+':'+kind,title:kind};},invalidate(){invalidated++;windows=[];}}:{})},AuroraConfirm:{hasDirty:()=>dirty},AuroraDashboard:{mount(){mounted++;},dispose(){disposed++;}},AuroraSidebar:{close(){}}};
  vm.runInNewContext(read('static/js/aurora-lifecycle.js'),{window:win});
+ if(useRegistry)vm.runInNewContext(registry,{window:win});
  vm.runInNewContext(core,{window:win,document:doc,location:loc,history,fetch,DOMParser,URL,URLSearchParams,AbortController,CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts.detail;}},matchMedia:()=>({matches:true}),setTimeout,clearTimeout,Date});
  function click(path,extra={}){
    const a=node('a');a.href=origin+base+path;a.target='';a.closest=()=>a;
@@ -55,7 +56,7 @@ function setup({persistent=false,role='ADMIN'}={}){
 }
 async function run(){
  const t=setup(),api=t.win.AuroraCore;
- check(api.enabled,'pilot enabled');
+ check(api.enabled&&api.routeSource==='registry-v1','pilot enabled with registry');
  for(const [p,id] of Object.entries(api.routes))check(api.route(new URL(t.origin+t.base+p),t.base,t.origin)===id,p);
  for(const p of ['/logout','/dashboard?x=1','/dashboard#x','/shop-other/dashboard','/restauraciones/1/gestion','/constructor','/exportaciones/xlsx','/marcaciones?periodo=invalid','/marcaciones?x=1'])check(api.route(new URL(t.origin+t.base+p),t.base,t.origin)===null,'excluded '+p);
  check(api.route(new URL('https://other.test/shop/dashboard'),t.base,t.origin)===null,'external origin');
@@ -119,6 +120,37 @@ async function run(){
  rr=ra.openRemote(rem.base+'/marcaciones','registro');rem.result(rem.requests.at(-1),'marcaciones',{unsafe:true});check(!(await rr).ok&&rem.invalidated===0,'unsafe HTML rejected without clearing other windows');
  rr=ra.openRemote(rem.base+'/marcaciones','registro');rem.result(rem.requests.at(-1),'marcaciones',{identity:'99:ADMIN'});check(!(await rr).ok&&rem.invalidated===1,'identity mismatch clears retained data');
  check(!(await ra.openRemote(rem.base+'/marcaciones','registro')).ok,'revocation prevents further remote opens');
+
+ // Typed navigation: no successful result until a view has actually mounted.
+ const typed=setup({persistent:true}),ta=typed.win.AuroraCore;
+ check((await ta.navigateDestination('inicio')).status==='completed'&&typed.requests.length===0&&typed.history.entries.length===0,'same destination');
+ check((await ta.navigateDestination('home-workspace')).status==='requires-dispatch','Home not navigated');
+ check((await ta.navigateDestination('nueva-restauracion')).status==='requires-dispatch','full route delegated to UI');
+ check((await ta.navigateDestination('restauracion-detalle',{id:'1/2'})).status==='invalid'&&typed.requests.length===0,'invalid typed input');
+ typed.setModal(true);check((await ta.navigateDestination('marcaciones')).status==='blocked'&&typed.requests.length===0,'modal guard');typed.setModal(false);
+ typed.win.AuroraDrafts={dirty:()=>true};typed.win.AuroraConfirm.ask=async()=>false;
+ check((await ta.navigateDestination('marcaciones')).status==='cancelled'&&typed.requests.length===0,'dirty cancelled');
+ let leave=null;typed.win.AuroraConfirm.ask=async()=>true;typed.win.AuroraConfirm.leaveTo=(href,pop)=>{leave={href,pop}};
+ check((await ta.navigateDestination('marcaciones')).status==='delegated'&&leave.href.endsWith('/shop/marcaciones')&&typed.requests.length===0,'dirty full delegation');
+ typed.win.AuroraDrafts.dirty=()=>false;
+ typed.setWindows([{state:'open'}]);
+ let tr=ta.navigateDestination('marcaciones',{periodo:'2026-12',semana:2});const first=typed.requests.at(-1);
+ check(first.url===typed.origin+typed.base+'/marcaciones?periodo=2026-12&semana=2','typed canonical URL');
+ typed.result(first,'marcaciones');check((await tr).status==='completed'&&typed.current.dataset.agView==='marcaciones'&&typed.win.AuroraWorkspace.state().length===1,'mount before success and preserve window');
+ tr=ta.navigateDestination('restauraciones');const staleTyped=typed.requests.at(-1);
+ const nextTyped=ta.navigateDestination('clientes');const freshTyped=typed.requests.at(-1);
+ check(staleTyped.options.signal.aborted,'typed superseded');
+ typed.result(freshTyped,'clientes');check((await nextTyped).status==='completed','latest result');
+ typed.result(staleTyped,'restauraciones');check((await tr).status==='cancelled'&&typed.current.dataset.agView==='clientes','stale not mounted');
+ tr=ta.navigateDestination('reportes');typed.requests.at(-1).reject(Error('offline'));check((await tr).status==='error'&&typed.current.dataset.agView==='clientes','network not success');
+ tr=ta.navigateDestination('reportes');typed.result(typed.requests.at(-1),'reportes',{unsafe:true});check((await tr).status==='blocked'&&typed.loc.full.length===0,'unsafe response preserves work');
+ tr=ta.navigateDestination('reportes');typed.result(typed.requests.at(-1),'reportes',{identity:'99:ADMIN'});check((await tr).status==='delegated'&&typed.invalidated===1,'identity mismatch no success');
+ check((await ta.navigateDestination('inicio')).status==='session-expired','typed revoked');
+ const fallback=setup({useRegistry:false}),fa=fallback.win.AuroraCore;
+ check(fa.routeSource==='legacy'&&fa.enabled,'missing registry compatibility');
+ check((await fa.navigateDestination('inicio')).status==='unavailable','typed API needs registry');
+ check(fallback.click('/dashboard').defaultPrevented,'legacy normal click');
+ fallback.result(fallback.requests.at(-1),'dashboard');await tick();check(fallback.current.dataset.agView==='dashboard','legacy still works');
  // Dashboard mounts exactly once, releases Chart instances and aborts on disposal.
  const els=new Map(),events={},reqs=[],charts=[];
  const dash={dataset:{agView:'dashboard'},querySelector:s=>{if(!els.has(s))els.set(s,node());return els.get(s);},addEventListener:(k,f)=>events[k]=f,removeEventListener:k=>delete events[k]};

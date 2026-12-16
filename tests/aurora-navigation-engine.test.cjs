@@ -1,0 +1,30 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'../asurasCol/src/main/resources/static/js');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const registry=read('aurora-navigation-registry.js'),core=read('aurora-core.js');
+let n=0;const check=(v,m)=>{assert.ok(v,m);n++};
+const boot=mode=>{const w={};if(mode==='registry')new Function('window',registry)(w);if(mode==='incompatible')w.AuroraNavigationRegistry={version:99};new Function('window',core)(w);return w.AuroraCore;};
+const a=boot('registry'),b=boot('missing'),c=boot('incompatible');
+const origin='https://asuras.test',base='/shop';
+const u=(pathname,search='',extra={})=>({origin,pathname,search,hash:'',username:'',password:'',...extra});
+check(a.routeSource==='registry-v1'&&b.routeSource==='legacy'&&c.routeSource==='legacy','source');
+check(!a.enabled,'no shell');
+for(const [p,id] of Object.entries(b.routes)){
+ check(a.route(u(base+p),base,origin)===id,'registry '+p);
+ check(b.route(u(base+p),base,origin)===id,'fallback '+p);
+}
+for(const [p,q,id] of [['/restauraciones/1','','restauracion-detalle'],['/restauraciones/9223372036854775807','','restauracion-detalle'],['/marcaciones','?periodo=2026-12&semana=2','marcaciones'],['/marcaciones','?semana=','marcaciones'],['/marcaciones','?semana=6&periodo=2100-01','marcaciones'],['/exportaciones','?modulo=clientes','exportaciones']])check(a.route(u(base+p,q),base,origin)===id,'valid '+p+q);
+for(const [p,q] of [['/restauraciones/nueva',''],['/restauraciones/1/gestion',''],['/clientes/1',''],['/restauraciones/9223372036854775808',''],['/restauraciones/01',''],['/restauraciones/1','?id=2'],['/marcaciones','?semana=1&semana=2'],['/marcaciones','?periodo=2026-13'],['/exportaciones','?modulo=usuarios'],['/principal','?x=1'],['/logout',''],['/home-workspace','']])check(a.route(u(base+p,q),base,origin)===null,'not partial '+p+q);
+check(a.route(u('/shop-other/principal'),base,origin)===null,'context boundary');
+check(a.route(u(base+'/principal','',{origin:'https://evil.test'}),base,origin)===null,'origin');
+check(a.route(u(base+'/principal','',{hash:'#x'}),base,origin)===null,'fragment');
+check(a.route(u(base+'/principal','',{username:'x'}),base,origin)===null,'credentials');
+check(b.route(u(base+'/restauraciones/9223372036854775808'),base,origin)==='restauracion-detalle','legacy difference explicit');
+check(a.route(u(base+'/restauraciones/9223372036854775808'),base,origin)===null,'no fallback after registry rejection');
+check(a.route(u('/principal'),'/',origin)==='inicio','root context');
+check(a.route(u('/shop/team/principal'),'/shop/team',origin)==='inicio','nested context');
+check(a.route(u('/shop/principal'),'/shop/../shop',origin)===null,'invalid context');
+const spy={version:1,partialRoutes:Object.freeze({'/principal':'inicio'}),resolve(){return null},classify(){return null}};
+const w={AuroraNavigationRegistry:spy};new Function('window',core)(w);
+check(w.AuroraCore.route(u(base+'/principal'),base,origin)===null,'registry is source of truth');
+console.log(n+' comprobaciones Aurora Navigation Engine correctas (clasificación aislada, no navegador).');

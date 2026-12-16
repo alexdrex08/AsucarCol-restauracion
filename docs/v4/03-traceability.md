@@ -16,3 +16,6 @@ P5 aprobado 15/15 en 394fd48, aclaración: layouts y widgets únicos por cuenta,
 
 ## 2026-12-15
 P6 y Foundation Audit aprobados por usuario en bfbc2fe; informa ejecución satisfactoria, sin salida adjunta. 6.1 P1 registro declarativo implementado en rama independiente; ver 19–20. Regresiones locales y navegador pendientes.
+
+## 6.1 P2 — 15 diciembre 2026
+P1 aprobado 19/19 en ca6d9e0. NAV-001/002: Core usa registro, resultados por solicitud tipada, compatibilidad solo ausencia/incompatibilidad del registro. Ver 21–22. Pruebas aisladas ejecutadas, suite integrada y navegador pendientes.
