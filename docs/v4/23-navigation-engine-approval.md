@@ -1,0 +1,2 @@
+# 6.1 P2 — aprobación
+Commit 45b0098e34cc439ccd51098703680ed3102a1c09. Informe usuario 23/24, suites JS y Maven LAB satisfactorios, única incidencia routeSource ausente en navegador. El servidor y archivo local no contenían nuevas propiedades, GitHub sí. El usuario confirma posteriormente resultado esperado y autoriza continuar. P2 24/24 según informe y confirmación. Causa exacta de divergencia local no acreditada. Stable independiente.

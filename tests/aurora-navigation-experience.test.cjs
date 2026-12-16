@@ -1,0 +1,30 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'../asurasCol/src/main/resources'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const h=read('templates/fragments/header.html'),s=read('templates/fragments/sidebar.html'),head=read('templates/fragments/head.html'),css=read('static/css/aurora-navigation-experience.css');
+const w={};new Function('window',read('static/js/aurora-navigation-registry.js'))(w);
+let n=0;const check=(v,m)=>{assert.ok(v,m);n++};
+const links=t=>[...t.matchAll(/data-ag-destination="([^"]+)"\s+th:href="@\{([^}]+)\}"/g)];
+for(const [name,t] of [['navbar',h],['sidebar',s]]){
+ const list=links(t);check(list.length===(name==='navbar'?11:15),name+' destination count '+list.length);
+ for(const [,id,p] of list)check(w.AuroraNavigationRegistry.resolve(id)?.path===p,name+' '+id);
+ check(new Set(list.map(x=>x[1])).size===list.length,name+' unique ids');
+}
+const group=(t,id)=>{const start=t.indexOf('id="'+id+'"');return t.slice(start,t.indexOf('</ul>',start));};
+check(group(h,'navbarDropdownInventario').includes('nueva-restauracion')&&!/data-ag-destination="(?:clientes|reportes)"/.test(group(h,'navbarDropdownInventario')),'restoration group');
+check(group(h,'agNavbarAnalisis').includes('data-ag-destination="exportaciones"')&&group(h,'agNavbarAnalisis').includes('data-ag-destination="reportes"'),'analysis group');
+check(group(h,'agNavbarCuenta').includes('data-ag-destination="perfil"')&&group(h,'agNavbarCuenta').includes('data-ag-destination="config-perfil"'),'account group');
+check(h.includes('aria-label="Navegación principal"')&&h.includes('aria-label="Destinos principales"'),'landmarks');
+check(h.includes('id="sidebarToggle"')&&h.includes('id="navbarSupportedContent"'),'mobile controls');
+check(h.includes('th:action="@{/logout}" method="post"')&&h.includes('id="asuras-theme-toggle"'),'actions');
+const beta='th:unless="'+ '$'+'{auroraGlassBeta}"';
+check(h.includes(beta)&&s.includes(beta),'Dashboard compatibility');
+check(h.includes('id="ag-home-launch"')&&h.includes('fragments/azoe :: azoe'),'floating controls');
+check(s.includes('th:if="'+ '$'+'{auroraShellAdmin}" data-ag-destination="nuevo-usuario"'),'admin gate');
+check(s.indexOf('>Operación</div>')<s.indexOf('>Análisis</div>')&&s.indexOf('>Análisis</div>')<s.indexOf('>Cuenta y administración</div>'),'sidebar grouping');
+for(const id of ['collapseRestauraciones','collapseReportes','collapseUsuarios','collapseConfig'])check(s.includes('id="'+id+'"')&&s.includes('aria-controls="'+id+'"'),'preserve group '+id);
+check(head.includes('/css/aurora-navigation-experience.css'),'stylesheet');
+check(css.includes('min-height:44px')&&css.includes(':focus-visible'),'touch and focus');
+check(css.includes('overflow-y:auto')&&css.includes('scrollbar-width:none'),'scroll');
+check(css.includes('prefers-reduced-motion:reduce')&&css.includes('forced-colors:active'),'accessibility');
+check(!/z-index\s*:|backdrop-filter\s*:|position\s*:\s*fixed|transition\s*:\s*all|@import|url\s*\(/.test(css),'no new layers/resources');
+console.log(n+' comprobaciones de Navigation Experience correctas (contratos estáticos, no navegador).');

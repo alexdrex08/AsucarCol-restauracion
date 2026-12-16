@@ -1,4 +1,4 @@
-<div th:fragment="menu" class="asuras-glass-sidebar bg-dark text-white d-flex flex-column justify-content-between" id="sidebar-wrapper" role="navigation" aria-label="Menú lateral"
+<div th:fragment="menu" class="asuras-glass-sidebar ag-navigation-v3 bg-dark text-white d-flex flex-column justify-content-between" id="sidebar-wrapper" role="navigation" aria-label="Menú lateral"
     style="min-height:100vh;">
 
     <div>
@@ -9,101 +9,105 @@
 
         <div class="list-group list-group-flush">
 
-            <a th:href="@{/principal}" class="list-group-item list-group-item-action bg-dark text-white p-4" th:classappend="${vistaActiva == 'principal'} ? 'active' : ''"><i class="fa-solid fa-house me-2" aria-hidden="true"></i> Inicio</a>
-            <a th:unless="${auroraGlassBeta}" th:href="@{/dashboard}" class="list-group-item list-group-item-action bg-dark text-white p-4" th:classappend="${vistaActiva == 'dashboard'} ? 'active' : ''"><i class="fa-solid fa-chart-line me-2" aria-hidden="true"></i> Dashboard</a>
+            <a data-ag-destination="inicio" th:href="@{/principal}" class="list-group-item list-group-item-action bg-dark text-white p-4" th:classappend="${vistaActiva == 'principal'} ? 'active' : ''"><i class="fa-solid fa-house me-2" aria-hidden="true"></i> Inicio</a>
+            <a th:unless="${auroraGlassBeta}" data-ag-destination="dashboard" th:href="@{/dashboard}" class="list-group-item list-group-item-action bg-dark text-white p-4" th:classappend="${vistaActiva == 'dashboard'} ? 'active' : ''"><i class="fa-solid fa-chart-line me-2" aria-hidden="true"></i> Dashboard</a>
 
+            <div class="ag-nav-section" role="heading" aria-level="2">Operación</div>
             <!-- RESTAURACIONES -->
             <a href="#collapseRestauraciones" class="list-group-item list-group-item-action bg-dark text-white p-4"
                 data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="collapseRestauraciones"
                 th:classappend="${vistaActiva == 'restauraciones' or vistaActiva == 'restauraciones-lista' or vistaActiva == 'restauraciones-nueva' or vistaActiva == 'restauraciones-detalle' or vistaActiva == 'restauraciones-gestion'} ? 'active-dad' : ''">
-                <i class="fa-solid fa-screwdriver-wrench me-2"></i> Restauraciones
-                <i class="fa-solid fa-caret-up fa-flip-vertical float-end"></i>
+                <i class="fa-solid fa-screwdriver-wrench me-2" aria-hidden="true"></i> Restauraciones
+                <i class="fa-solid fa-caret-up fa-flip-vertical float-end" aria-hidden="true"></i>
             </a>
             <div class="collapse ms-3" id="collapseRestauraciones"
                 th:classappend="${vistaActiva == 'restauraciones' or vistaActiva == 'restauraciones-lista' or vistaActiva == 'restauraciones-nueva' or vistaActiva == 'restauraciones-detalle' or vistaActiva == 'restauraciones-gestion'} ? 'show' : ''">
-                <a th:href="@{/restauraciones}"
+                <a data-ag-destination="restauraciones" th:href="@{/restauraciones}"
                     class="list-group-item list-group-item-action bg-dark text-white p-4 border-0"
                     th:classappend="${vistaActiva == 'restauraciones-lista'} ? 'active' : ''">
-                    <i class="fa-solid fa-list me-2"></i> Ver Restauraciones
+                    <i class="fa-solid fa-list me-2" aria-hidden="true"></i> Ver Restauraciones
                 </a>
-                <a th:href="@{/restauraciones/nueva}"
+                <a data-ag-destination="nueva-restauracion" th:href="@{/restauraciones/nueva}"
                     class="list-group-item list-group-item-action bg-dark text-white p-4 border-0"
                     th:classappend="${vistaActiva == 'restauraciones-nueva'} ? 'active' : ''">
-                    <i class="fa-solid fa-plus me-2"></i> Crear Restauración
+                    <i class="fa-solid fa-plus me-2" aria-hidden="true"></i> Crear Restauración
                 </a>
             </div>
 
             <!-- MARCACIONES -->
-            <a th:href="@{/marcaciones}" class="list-group-item list-group-item-action bg-dark text-white p-4"
+            <a data-ag-destination="marcaciones" th:href="@{/marcaciones}" class="list-group-item list-group-item-action bg-dark text-white p-4"
                 th:classappend="${vistaActiva == 'marcaciones'} ? 'active-dad' : ''">
                 <i class="fa-solid fa-tag me-2" aria-hidden="true"></i> Marcaciones
             </a>
 
             <!-- CLIENTES (ahora fuera de POS) -->
-            <a th:href="@{/clientes}" class="list-group-item list-group-item-action bg-dark text-white p-4"
+            <a data-ag-destination="clientes" th:href="@{/clientes}" class="list-group-item list-group-item-action bg-dark text-white p-4"
                 th:classappend="${vistaActiva == 'clientes-lista'} ? 'active-dad' : ''">
-                <i class="fa-solid fa-users me-2"></i> Clientes
+                <i class="fa-solid fa-users me-2" aria-hidden="true"></i> Clientes
             </a>
 
+            <div class="ag-nav-section" role="heading" aria-level="2">Análisis</div>
             <!-- REPORTES -->
             <a href="#collapseReportes" class="list-group-item list-group-item-action bg-dark text-white p-4"
                 data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="collapseReportes"
                 th:classappend="${vistaActiva == 'reportes' or vistaActiva == 'reportes-principal' or vistaActiva == 'reportes-general' or vistaActiva == 'reportes-inventario' or vistaActiva == 'reportes-ventas' or vistaActiva == 'reportes-pedidos'} ? 'active-dad' : ''">
-                <i class="fa-solid fa-chart-column me-2"></i> Reportes
-                <i class="fa-solid fa-caret-up fa-flip-vertical float-end"></i>
+                <i class="fa-solid fa-chart-column me-2" aria-hidden="true"></i> Reportes
+                <i class="fa-solid fa-caret-up fa-flip-vertical float-end" aria-hidden="true"></i>
             </a>
             <div class="collapse ms-3" id="collapseReportes"
                 th:classappend="${vistaActiva == 'reportes' or vistaActiva == 'reportes-principal' or vistaActiva == 'reportes-general' or vistaActiva == 'reportes-inventario' or vistaActiva == 'reportes-ventas' or vistaActiva == 'reportes-pedidos'} ? 'show' : ''">
 
-                <span class="list-group-item bg-dark text-secondary small px-4 py-2 border-0 text-uppercase"
-                    style="font-size:0.7rem; letter-spacing:0.05em;">Reportes</span>
-                <a th:href="@{/reportes/principal}"
+                
+                <a data-ag-destination="reportes" th:href="@{/reportes/principal}"
                     class="list-group-item list-group-item-action bg-dark text-white p-4 border-0"
                     th:classappend="${vistaActiva == 'reportes-principal'} ? 'active' : ''">
-                    <i class="fa-solid fa-house me-2"></i> Vista Principal
+                    <i class="fa-solid fa-house me-2" aria-hidden="true"></i> Vista Principal
                 </a>
-                <a th:href="@{/reportes/general}"
+                <a data-ag-destination="reporte-general" th:href="@{/reportes/general}"
                     class="list-group-item list-group-item-action bg-dark text-white p-4 border-0"
                     th:classappend="${vistaActiva == 'reportes-general'} ? 'active' : ''">
-                    <i class="fa-solid fa-globe me-2"></i> Reporte General
+                    <i class="fa-solid fa-globe me-2" aria-hidden="true"></i> Reporte General
                 </a>
             </div>
 
+            <a data-ag-destination="exportaciones" th:href="@{/exportaciones}" class="list-group-item list-group-item-action bg-dark text-white p-4" th:classappend="${vistaActiva == 'exportaciones'} ? 'active' : ''"><i class="fa-solid fa-file-export me-2" aria-hidden="true"></i> Exportaciones</a>
+            <div class="ag-nav-section" role="heading" aria-level="2">Cuenta y administración</div>
+            <a data-ag-destination="perfil" th:href="@{/perfil}" class="list-group-item list-group-item-action bg-dark text-white p-4" th:classappend="${vistaActiva == 'perfil'} ? 'active' : ''"><i class="fa-solid fa-user me-2" aria-hidden="true"></i> Mi perfil</a>
             <!-- USUARIOS Y ROLES -->
             <a href="#collapseUsuarios" class="list-group-item list-group-item-action bg-dark text-white p-4"
                 data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="collapseUsuarios"
                 th:classappend="${vistaActiva == 'usuarios' or vistaActiva == 'usuarios-lista' or vistaActiva == 'usuarios-nuevo'} ? 'active-dad' : ''">
-                <i class="fa-solid fa-user-shield me-2"></i> Usuarios y Roles
-                <i class="fa-solid fa-caret-up fa-flip-vertical float-end"></i>
+                <i class="fa-solid fa-user-shield me-2" aria-hidden="true"></i> Usuarios y Roles
+                <i class="fa-solid fa-caret-up fa-flip-vertical float-end" aria-hidden="true"></i>
             </a>
             <div class="collapse ms-3" id="collapseUsuarios"
                 th:classappend="${vistaActiva == 'usuarios' or vistaActiva == 'usuarios-lista' or vistaActiva == 'usuarios-nuevo'} ? 'show' : ''">
-                <a th:href="@{/usuarios}" class="list-group-item list-group-item-action bg-dark text-white p-4 border-0"
+                <a data-ag-destination="usuarios" th:href="@{/usuarios}" class="list-group-item list-group-item-action bg-dark text-white p-4 border-0"
                     th:classappend="${vistaActiva == 'usuarios-lista'} ? 'active' : ''">
-                    <i class="fa-solid fa-users me-2"></i> Ver Usuarios
+                    <i class="fa-solid fa-users me-2" aria-hidden="true"></i> Ver Usuarios
                 </a>
-                <a th:if="${auroraShellAdmin}" th:href="@{/usuarios/nuevo}"
+                <a th:if="${auroraShellAdmin}" data-ag-destination="nuevo-usuario" th:href="@{/usuarios/nuevo}"
                     class="list-group-item list-group-item-action bg-dark text-white p-4 border-0"
                     th:classappend="${vistaActiva == 'usuarios-nuevo'} ? 'active' : ''">
-                    <i class="fa-solid fa-user-plus me-2"></i> Registrar Usuario
+                    <i class="fa-solid fa-user-plus me-2" aria-hidden="true"></i> Registrar Usuario
                 </a>
             </div>
 
             <!-- CONFIGURACIÓN -->
             <a href="#collapseConfig" class="list-group-item list-group-item-action bg-dark text-white p-4"
                 data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="collapseConfig"
-                th:classappend="${vistaActiva == 'configuracion' or vistaActiva == 'configuracion-sistema'} ? 'active-dad' : ''">
-                <i class="fa-solid fa-gear me-2"></i> Configuración
-                <i class="fa-solid fa-caret-up fa-flip-vertical float-end"></i>
+                th:classappend="${vistaActiva != null and #strings.startsWith(vistaActiva,'configuracion')} ? 'active-dad' : ''">
+                <i class="fa-solid fa-gear me-2" aria-hidden="true"></i> Configuración
+                <i class="fa-solid fa-caret-up fa-flip-vertical float-end" aria-hidden="true"></i>
             </a>
             <div class="collapse ms-3" id="collapseConfig"
-                th:classappend="${vistaActiva == 'configuracion' or vistaActiva == 'configuracion-params'} ? 'show' : ''">
-                <a th:href="@{/configuracion/perfil}" class="list-group-item list-group-item-action bg-dark text-white p-4 border-0" th:classappend="${vistaActiva == 'configuracion-perfil'} ? 'active' : ''"><i class="fa-solid fa-user-gear me-2" aria-hidden="true"></i> Mi configuración</a>
-                <a th:href="@{/configuracion/cristal-sense}" class="list-group-item list-group-item-action bg-dark text-white p-4 border-0"><i class="fa-solid fa-sliders me-2" aria-hidden="true"></i> Personaliza Aurora Glass</a>
-                <a th:href="@{/configuracion/sistema}"
+                th:classappend="${vistaActiva != null and #strings.startsWith(vistaActiva,'configuracion')} ? 'show' : ''">
+                <a data-ag-destination="config-perfil" th:href="@{/configuracion/perfil}" class="list-group-item list-group-item-action bg-dark text-white p-4 border-0" th:classappend="${vistaActiva == 'configuracion-perfil'} ? 'active' : ''"><i class="fa-solid fa-user-gear me-2" aria-hidden="true"></i> Mi configuración</a>
+                <a data-ag-destination="aurora" th:href="@{/configuracion/cristal-sense}" class="list-group-item list-group-item-action bg-dark text-white p-4 border-0"><i class="fa-solid fa-sliders me-2" aria-hidden="true"></i> Personaliza Aurora Glass</a>
+                <a data-ag-destination="config-general" th:href="@{/configuracion/sistema}"
                     class="list-group-item list-group-item-action bg-dark text-white p-4 border-0"
                     th:classappend="${vistaActiva == 'configuracion'} ? 'active' : ''">
-                    <i class="fa-solid fa-sliders me-2"></i> Parámetros del Sistema
+                    <i class="fa-solid fa-sliders me-2" aria-hidden="true"></i> Parámetros del Sistema
                 </a>
             </div>
 

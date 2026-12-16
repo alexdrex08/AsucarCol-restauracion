@@ -19,3 +19,6 @@ P6 y Foundation Audit aprobados por usuario en bfbc2fe; informa ejecución satis
 
 ## 6.1 P2 — 15 diciembre 2026
 P1 aprobado 19/19 en ca6d9e0. NAV-001/002: Core usa registro, resultados por solicitud tipada, compatibilidad solo ausencia/incompatibilidad del registro. Ver 21–22. Pruebas aisladas ejecutadas, suite integrada y navegador pendientes.
+
+## 6.1 P3
+P2 aprobado 24/24 tras confirmación routeSource. NAV-001/002, ACC-001: navbar/sidebar organizados, marcadores del registro, pruebas estáticas. Ver 23–24. Navegador/Maven pendientes.
