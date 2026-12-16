@@ -24,7 +24,7 @@ check(ask('Vamos a inicio').mensaje.includes('Ya estás'),'same page');
 check(ask('cambia estado spv 1234')===null,'write not interpreted');
 const css=read('static/css/aurora-navigation-responsive.css'),js=read('static/js/aurora-global-search.js'),az=read('static/js/azoe.js');
 check(css.includes('border:0;border-radius:0;background:transparent;box-shadow:none'),'transparent shell');
-check(css.includes('.ag-search-controls,.ag-search-result')&&css.includes('--ag-sense-chrome')&&css.includes('--ag-sense-chrome-blur'),'shared sense material');
+check(css.includes('.ag-search-input-row,.ag-search-options,.ag-search-result')&&css.includes('--ag-sense-chrome')&&css.includes('--ag-sense-chrome-blur'),'shared sense material');
 check(css.includes('#ag-global-search::backdrop')&&css.includes('backdrop-filter:blur(8px)'),'backdrop retained');
 check(css.includes('prefers-reduced-motion:reduce')&&css.includes('prefers-reduced-transparency:reduce')&&css.includes('forced-colors:active'),'accessible fallback');
 check(css.includes('env(safe-area-inset-top)')&&css.includes('100dvh'),'mobile safe area');

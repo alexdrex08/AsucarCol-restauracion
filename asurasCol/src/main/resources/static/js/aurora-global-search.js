@@ -56,24 +56,50 @@
    const row=document.createElement('div');row.className='ag-search-input-row';
    const glyph=document.createElement('i');glyph.className='fa-solid fa-magnifying-glass';glyph.setAttribute('aria-hidden','true');
    row.append(glyph,input,close);
-   controls.append(heading,modeLabel,mode,label,row,submit);
+   label.className='ag-search-sr-label';
+   const options=document.createElement('div');options.className='ag-search-options';
+   options.append(modeLabel,mode,submit);
+   controls.append(heading,label,row,options);
    d.append(controls,status,list);document.body.append(d);
    const base=launch.dataset.base||'/';
    const available=()=>entries(registry,base,location.origin,document.querySelectorAll('.asuras-glass-nav a[data-ag-destination],#sidebar-wrapper a[data-ag-destination]'),document.getElementById('ag-home-launch'));
    const blocked=()=>!!document.querySelector('.modal.show,.modal[aria-modal="true"],dialog[open]')||!!window.AuroraBusiness?.busy?.();
-   let prior=null,request=null,generation=0;
+   let prior=null,request=null,generation=0,closing=false,closeTimer=0,entryTimer=0;
+   const reduced=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+   function clearMotion(){
+     clearTimeout(closeTimer);clearTimeout(entryTimer);closeTimer=entryTimer=0;
+     closing=false;controls.inert=false;list.inert=false;
+     d.classList.remove('ag-search-closing','ag-search-entering');
+   }
+   function enterMotion(){
+     clearMotion();
+     if(reduced())return;
+     d.classList.add('ag-search-entering');
+     entryTimer=setTimeout(()=>{entryTimer=0;d.classList.remove('ag-search-entering');},400);
+   }
+   function requestClose(){
+     if(!d.open||closing)return;
+     abort(); // Invalidate pending results before the first exit frame.
+     if(reduced()){hide();return;}
+     closing=true;controls.inert=true;list.inert=true;
+     clearTimeout(entryTimer);entryTimer=0;d.classList.remove('ag-search-entering');
+     d.classList.add('ag-search-closing');
+     input.blur(); // Let the system keyboard retract; the native dialog still blocks the page.
+     closeTimer=setTimeout(()=>{if(closing&&d.open)hide();},210);
+   }
    const scope=()=>document.querySelector('meta[name="asuras-continuity-scope"]')?.content||'';
    const account=()=>document.querySelector('meta[name="asuras-shell-account"]')?.content||'';
    function abort(){generation++;request?.abort();request=null;submit.disabled=false;}
    function resetMode(){mode.value='destinos';submit.hidden=true;label.textContent='Buscar destinos y funciones';input.placeholder='Ej. marcaciones, perfil, reportes';}
    async function records(){
+     if(!d.open||closing)return;
      const kind=mode.value,q=recordInput(kind,input.value),stamp=scope(),owner=account();
      abort();list.replaceChildren();
      if(!q){status.textContent='Revisa el tipo y el formato de búsqueda.';return;}
      if(!stamp||!owner||!window.AuroraShield?.request){status.textContent='No se pudo verificar la sesión.';return;}
      const current=++generation,controller=new AbortController();request=controller;submit.disabled=true;
      status.textContent='Buscando registros…';
-     const live=()=>d.open&&generation===current&&!controller.signal.aborted&&scope()===stamp&&account()===owner;
+     const live=()=>d.open&&!closing&&generation===current&&!controller.signal.aborted&&scope()===stamp&&account()===owner;
      try{
        const url=base.replace(/\/$/,'')+'/api/aurora/search';
        const res=await window.AuroraShield.request(url,{method:'POST',body:new URLSearchParams({kind,query:q,scope:stamp}),signal:controller.signal,headers:{Accept:'application/json'}});
@@ -100,11 +126,12 @@
    }
    function hide(restore=true,keepLinks=false){
      if(!d.open)return;
-     const focus=prior?.isConnected?prior:launch;prior=null;d.close();
+     const focus=prior?.isConnected?prior:launch;prior=null;clearMotion();d.close();
      abort();launch.setAttribute('aria-expanded','false');input.value='';resetMode();if(!keepLinks)list.replaceChildren();else queueMicrotask(()=>{if(!d.open)list.replaceChildren();});status.textContent='';
      if(restore)focus.focus({preventScroll:true});
    }
    function render(){
+     if(closing)return;
      abort();const q=input.value;list.replaceChildren();
      if(mode.value!=='destinos'){status.textContent=q?'Pulsa Buscar registros para realizar la consulta.':'Ingresa el dato que deseas buscar.';return;}
      const results=search(available(),q);
@@ -112,6 +139,7 @@
      for(const result of results){
        const button=document.createElement('button');button.type='button';button.textContent=result.label;button.classList.add('ag-search-result');
        button.addEventListener('click',()=>{
+         if(!d.open||closing)return;
          const fresh=available().find(x=>x.id===result.id);if(!fresh||!fresh.control.isConnected){render();return;}
          hide(false);launch.focus({preventScroll:true});
          // Original server-rendered control: AuroraConfirm and Core retain ownership.
@@ -122,10 +150,10 @@
    function open(){
      if(d.open||blocked())return false;
      prior=document.activeElement;input.value='';resetMode();render();
-     try{d.showModal();launch.setAttribute('aria-expanded','true');input.focus({preventScroll:true});return true;}
-     catch(e){prior=null;return false;}
+     try{enterMotion();d.showModal();launch.setAttribute('aria-expanded','true');input.focus({preventScroll:true});return true;}
+     catch(e){clearMotion();prior=null;return false;}
    }
-   launch.hidden=false;launch.addEventListener('click',open);close.addEventListener('click',()=>hide());
+   launch.hidden=false;launch.addEventListener('click',open);close.addEventListener('click',requestClose);
    input.addEventListener('input',render);
    mode.addEventListener('change',()=>{
      submit.hidden=mode.value==='destinos';
@@ -134,12 +162,23 @@
      render();input.focus();
    });
    submit.addEventListener('click',records);
-   d.addEventListener('cancel',e=>{e.preventDefault();hide()});
-   d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)hide();});
+   d.addEventListener('cancel',e=>{e.preventDefault();requestClose()});
+   d.addEventListener('click',e=>{
+     if(e.target===d||e.target===list||e.target===controls)requestClose();
+   });
+   d.addEventListener('close',()=>{
+     // A native/external close must not retain a pending request or a timer.
+     if(d.open||prior===null)return;
+     const focus=prior.isConnected?prior:launch;prior=null;clearMotion();abort();
+     launch.setAttribute('aria-expanded','false');input.value='';resetMode();list.replaceChildren();status.textContent='';
+     focus.focus({preventScroll:true});
+   });
    d.addEventListener('keydown',e=>{
+     if(closing){e.preventDefault();return;}
      if(e.key==='Enter'&&e.target===input&&mode.value!=='destinos'){e.preventDefault();if(!submit.disabled)records();return;}
      const items=[...list.querySelectorAll('button,a[href]')];if(!items.length)return;
      const i=items.indexOf(document.activeElement);
+     if(e.target===mode)return; // Preserve native select keyboard behavior.
      if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();items[i<0?(e.key==='ArrowDown'?0:items.length-1):(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();}
      else if(e.key==='Enter'&&e.target===input){e.preventDefault();items[0].click();}
    });

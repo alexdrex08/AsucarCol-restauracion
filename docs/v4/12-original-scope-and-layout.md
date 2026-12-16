@@ -28,3 +28,6 @@ Después de verificar LAB conforme a 07-lab-gate.md: pruebas estáticas, arranqu
 
 ## Aclaración de usuario en P5 aprobado
 LAY-004/HWS-004/WGT-002: la configuración pertenece a cada cuenta autenticada, persiste al cambiar páginas, cerrar/reabrir sesión, alternar usuarios y reiniciar. Dos cuentas en el mismo navegador jamás comparten sus organizaciones. Reset global afecta únicamente todas las organizaciones de la cuenta actual. Contrato propuesto de persistencia y pruebas L01–L17 en 17-layout-persistence-contract.md.
+
+## Aclaración posterior — referencia de movimiento (P5.1)
+Ver 31-aurora-motion-reference.md. Home abre desde botón derecho; X en el mismo lugar. Clic en espacios sin widgets, incluidos gaps, cierra sin atravesar al fondo (salvo guardas de edición). Blur según cobertura real con transición a cero y modo vista completa al superar umbral por definir en 6.3 P4. Referencia iPad 14/12, no copiar gesto ni recursos.

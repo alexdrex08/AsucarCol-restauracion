@@ -39,3 +39,5 @@ Estado 2026-12-15: Foundation Audit 6/6 aprobado. 6.1 P1 Navigation Registry ent
 6.1 P4.1 aprobado 32/32; P4.2 Global Record Search entregado para validación. P5 pendiente. Alcance original intacto.
 
 6.1 P4.2 aprobado 34/34; P5 Azoe Navigation Bridge y refinamiento visual Search entregado para validación. P6 pendiente. Alcance original intacto.
+
+P5.1: referencia audiovisual Search aplicada, P5 aún en validación; conservar f0611ea para comparación. Home Workspace futuro: ver 31-aurora-motion-reference.md en 6.2 y 6.3 P3/P4 (gaps, cobertura progresiva/umbral y entrada derecha).

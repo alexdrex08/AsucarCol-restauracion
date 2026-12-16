@@ -34,3 +34,6 @@ P4.1 32/32 aprobado en 97eb619. NAV-003 búsqueda explícita de SPV/documento/no
 
 ## 6.1 P5
 P4.2 aprobado 34/34. NAV-P4-03 / AGB-REF-001: buscador con superficies flotantes y tokens Aurora; NAV-004 puente Azoe y resultados tipados. Ver 29–30. Pruebas aisladas; validación local pendiente.
+
+## P5.1
+NAV-P4-03 / AGB-REF-001: barra Spotlight original, tipos y resultados escalonados, cierre manual animado con guardas; referencia Home futura y cambio de regla de cierre por gaps en 31. P5 no aprobado todavía.
