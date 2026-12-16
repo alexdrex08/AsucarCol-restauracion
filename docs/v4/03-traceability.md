@@ -13,3 +13,6 @@ Informe 31/31 en ff80cbd, P4 documental y piloto aprobados para continuar; deuda
 
 ## P5/P6 — 14 diciembre 2026
 P5 aprobado 15/15 en 394fd48, aclaración: layouts y widgets únicos por cuenta, persistentes entre páginas, logout/login y alternancia de usuarios. P6 contratos entregados en 16–18; revisión documental y verificador integrado pendientes. AGB-REF-001 abierto. No cambios runtime/DB ni autorización de producción.
+
+## 2026-12-15
+P6 y Foundation Audit aprobados por usuario en bfbc2fe; informa ejecución satisfactoria, sin salida adjunta. 6.1 P1 registro declarativo implementado en rama independiente; ver 19–20. Regresiones locales y navegador pendientes.

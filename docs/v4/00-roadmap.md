@@ -27,3 +27,5 @@ Actualización de alcance: base 3.3.1 aprobada (0c9a252); P4 abierto. Referencia
 Estado 2026-12-14: P4.1 31/31, concepto aceptado y acabado visual pendiente AGB-REF-001. P5 especificación Azoe 2 en revisión; P6 pendiente. Ver 13-p41-approval.md, 14-azoe2-specification.md y 15-azoe2-acceptance.md.
 
 Estado actual: P5 15/15 aprobado. P6 Architecture Contracts en validación; persistencia por cuenta obligatoria, reset global propio y control de concurrencia. Ver 16–18. 6.1 depende de aprobación P6 y evidencia de regresión LAB.
+
+Estado 2026-12-15: Foundation Audit 6/6 aprobado. 6.1 P1 Navigation Registry entregado para validación en beta-4/sprint-6.1-navigation. Stable 3.3.1 independiente; Home/Layout/Azoe 2 y AGB-REF-001 mantienen alcance.

@@ -1,0 +1,2 @@
+# Foundation Audit — cierre aprobado
+Fecha 2026-12-15. Usuario: "aprobado, todo corrio de la manera que debia, sigamos". Commit bfbc2fe. P6 aprobado explícitamente y Foundation Audit 6/6 cerrado según informe. No se adjuntó salida de terminal ni conteo detallado, no inventarlo. Aislamiento LAB confirmado previamente en P4.1; revalidar antes de operaciones con datos. Stable 0c9a252 no cambia; no autorización producción. AGB-REF-001, persistencia, Layout, widgets estadísticos, Azoe 2 y novedades siguen pendientes. Nueva rama 6.1 desde bfbc2fe.
