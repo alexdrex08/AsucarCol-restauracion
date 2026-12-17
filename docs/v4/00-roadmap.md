@@ -41,3 +41,6 @@ Estado 2026-12-15: Foundation Audit 6/6 aprobado. 6.1 P1 Navigation Registry ent
 6.1 P4.2 aprobado 34/34; P5 Azoe Navigation Bridge y refinamiento visual Search entregado para validación. P6 pendiente. Alcance original intacto.
 
 P5.1: referencia audiovisual Search aplicada, P5 aún en validación; conservar f0611ea para comparación. Home Workspace futuro: ver 31-aurora-motion-reference.md en 6.2 y 6.3 P3/P4 (gaps, cobertura progresiva/umbral y entrada derecha).
+
+
+6.1 P5.1 aprobado 17/17 en 55929f6: usuario prefiere Fluid Motion sobre P5 y reporta 41/41 suites JS, 26/26 comprobaciones de motion, LAB inicia; refinamiento NAV-P4-03 pendiente de P5.2. P5.2 Search Refinement entregado para validación: foco limpio, jerarquía de vidrio, hover sin reflow. Siguiente: P6 Quality & Regression como cierre de 6.1 antes de 6.2 Layout & Widget Engine; no iniciar Home antes de su fase. Ver 32.

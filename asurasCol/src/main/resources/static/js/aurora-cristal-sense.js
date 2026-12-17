@@ -35,7 +35,9 @@
        : 0.91 - 0.47 * t;
    const heading=dark?'#f4f7fa':'#132c44';
    const a=Math.max(...[text,muted,heading].map(fg=>safeAlpha(rgb(surface),rgb(fg),desired,dark?.045:0)));
-   const chrome=a; // Misma curva de opacidad solicitada para todos los niveles.
+   const chrome=a; // Misma curva de opacidad solicitada para los niveles de Aurora existentes.
+   // Search result cards alone can reveal more of the backdrop, but never below the contrast floor.
+   const searchResultAlpha=Math.max(...[text,muted,heading].map(fg=>safeAlpha(rgb(surface),rgb(fg),desired-.12,dark?.045:0)));
    const dockTint=interpolate('#eaece9','#dfe5e7');
    const dockAlpha=dark?a:Math.max(...[text,muted,heading].map(fg=>safeAlpha(rgb(dockTint),rgb(fg),desired)));
    const roles={};for(const [k,[bg,fg,hover]] of Object.entries(p.roles)){
@@ -46,12 +48,12 @@
      const normal=tune(bg),active=tune(hover);
      roles[k]={bg:rgba(normal,safeAlpha(rgb(normal),rgb(fg),desired,dark?.045:0)),hover:rgba(active,safeAlpha(rgb(active),rgb(fg),desired,dark?.045:0)),fg};
    }
-   return {value,desired,alpha:a,blur:Math.round(dark?30-29*t:30-18*t),chromeBlur:Math.round(dark?34-32*t:34-18*t),buttonBlur:Math.round(dark?16-15*t:16-10*t),saturation:Math.round(dark?110+25*t:105+15*t),refraction:Math.round(2+10*t),surface:rgba(surface,a),chrome:rgba(surface,chrome),solid:surface,text,muted,roles,...(dark?{}:{dock:rgba(dockTint,dockAlpha),dockSolid:dockTint,dockAlpha,dockBlur:Math.round(36-16*t),dockControl:rgba('#c3ced2',.12+.10*(1-t))})};
+   return {value,desired,alpha:a,blur:Math.round(dark?30-29*t:30-18*t),chromeBlur:Math.round(dark?34-32*t:34-18*t),buttonBlur:Math.round(dark?16-15*t:16-10*t),saturation:Math.round(dark?110+25*t:105+15*t),refraction:Math.round(2+10*t),surface:rgba(surface,a),chrome:rgba(surface,chrome),searchResult:rgba(surface,searchResultAlpha),searchResultAlpha,solid:surface,text,muted,roles,...(dark?{}:{dock:rgba(dockTint,dockAlpha),dockSolid:dockTint,dockAlpha,dockBlur:Math.round(36-16*t),dockControl:rgba('#c3ced2',.12+.10*(1-t))})};
  }
  let level=normalize(window.AG_CRISTAL_SENSE);
  function apply(n,notify=true){
    level=normalize(n);const dark=root.dataset.theme==='dark',m=material(level,dark);
-   const vars={'level':level,'percent':level+'%','surface':m.surface,'chrome':m.chrome,'solid':m.solid,'muted':m.muted,'text':m.text,'blur':m.blur+'px','chrome-blur':m.chromeBlur+'px','button-blur':m.buttonBlur+'px','refraction':m.refraction,'saturation':m.saturation+'%','gloss':(dark?.04+.12*level/100:.025+.035*level/100).toFixed(3)};
+   const vars={'level':level,'percent':level+'%','surface':m.surface,'chrome':m.chrome,'search-result':m.searchResult,'solid':m.solid,'muted':m.muted,'text':m.text,'blur':m.blur+'px','chrome-blur':m.chromeBlur+'px','button-blur':m.buttonBlur+'px','refraction':m.refraction,'saturation':m.saturation+'%','gloss':(dark?.04+.12*level/100:.025+.035*level/100).toFixed(3)};
    for(const [k,v] of Object.entries(vars))root.style.setProperty('--ag-sense-'+k,v);
    const clarity={'dock':m.dock,'dock-solid':m.dockSolid,'dock-blur':m.dockBlur?m.dockBlur+'px':null,'dock-control':m.dockControl};
    for(const [k,v] of Object.entries(clarity)){if(dark)root.style.removeProperty('--ag-clarity-'+k);else root.style.setProperty('--ag-clarity-'+k,v);}
