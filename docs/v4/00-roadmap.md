@@ -47,3 +47,6 @@ P5.1: referencia audiovisual Search aplicada, P5 aún en validación; conservar 
 
 
 6.1 P5.2 validado parcialmente en 9b06338: informe de usuario 9/11 plenamente conformes, jerarquía parcial y hover rechazado; reporta 42/42 suites, Maven/LAB y sin regresiones. Usuario autoriza avanzar a P6: eliminar hover, conservar entrada/salida y diferir jerarquía visual como deuda NAV-P4-04 / AGB-REF-001 para 6.4. P6 Quality & Regression entregado para validación: nueva suite integrada y gate LAB (33); tras aprobación avanzar a 6.2. No iniciar Home ni modificar stable.
+
+
+6.1 P6 Aurora Navigation aprobado 20/20 en 9becc18 según informe del usuario: 43/43 suites JS, Maven y arranque LAB con BD/uploads aislados, permisos, navegación, Azoe, Workspace, Search y PC/móvil conformes. N16 se acepta realizado o pendiente explícito; no se remitieron valores numéricos, conservar medición comparativa pendiente para 6.9 hasta obtenerlos. NAV-P4-04 / AGB-REF-001 permanecen como deuda visual en 6.4. Rama 6.1 preservada en el commit aprobado. 6.2 P1 Layout Model & Constraints entregado en beta-4/sprint-6.2-layout desde 9becc18; validación de descriptor y candidato puro, sin activar vistas. 6.2 P2 colocación/reflow tras aprobación. Ver 34–35.

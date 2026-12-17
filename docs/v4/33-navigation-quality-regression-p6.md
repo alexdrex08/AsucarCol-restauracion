@@ -53,3 +53,7 @@ Node v24.24.0, archivos de las suites y dependencias recuperados de la rama exac
 - [ ] Medición N16 realizada o pendiente explícita documentada (sin afirmar rendimiento no medido).
 - [ ] Deuda visual NAV-P4-04 para 6.4 confirmada, no bloquea avance funcional.
 - [ ] Se aprueba cierre 6.1 y apertura de 6.2.
+
+
+## Aprobación del usuario
+Commit 9becc18, progreso 20/20, sin observaciones. Usuario confirma las 43 suites, Maven/LAB, permisos, todas las rutas, integridad de formularios, Workspace/Azoe, Search, hover retirado y experiencia móvil. N16 marcado como realizado o pendiente; no hay valores concretos adjuntos, por lo que la medición comparable queda como seguimiento de 6.9. 6.1 aprobada para continuar, no se autoriza producción. Ver 34. Rama 6.2 nace del commit aprobado, preservando la rama 6.1.
