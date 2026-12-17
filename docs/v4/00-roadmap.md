@@ -50,3 +50,6 @@ P5.1: referencia audiovisual Search aplicada, P5 aún en validación; conservar 
 
 
 6.1 P6 Aurora Navigation aprobado 20/20 en 9becc18 según informe del usuario: 43/43 suites JS, Maven y arranque LAB con BD/uploads aislados, permisos, navegación, Azoe, Workspace, Search y PC/móvil conformes. N16 se acepta realizado o pendiente explícito; no se remitieron valores numéricos, conservar medición comparativa pendiente para 6.9 hasta obtenerlos. NAV-P4-04 / AGB-REF-001 permanecen como deuda visual en 6.4. Rama 6.1 preservada en el commit aprobado. 6.2 P1 Layout Model & Constraints entregado en beta-4/sprint-6.2-layout desde 9becc18; validación de descriptor y candidato puro, sin activar vistas. 6.2 P2 colocación/reflow tras aprobación. Ver 34–35.
+
+
+6.2 P1 Layout Model & Constraints aprobado 14/14 en cb183a4 según informe de usuario: 249/249 comprobaciones, 44/44 suites, Maven/LAB y continuidad conformes. P2 Placement & Reflow Engine entregado: propuesta de colocación, reordenamiento por colisiones, límites, conservación de candidatos válidos y transacción por gesto. 712 comprobaciones nuevas, 45/45 suites en copia aislada. Sin conexión a vistas, DB ni Home real. Siguiente P3 interacción/resumen accesible tras aprobación. Ver 36–37. El usuario solicita recuperar checklist interactivo y comandos de Git Bash copiables en entregas.

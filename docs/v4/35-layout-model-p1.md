@@ -55,3 +55,7 @@ Los resultados de validación tienen forma `{ok:true,value}` o `{ok:false,error:
 - [ ] Candidato sin datos comerciales/propietario/código arbitrario; revisión preservada.
 - [ ] Se distingue P1 del futuro reflow, edición, catálogo y persistencia.
 - [ ] Las vistas funcionales, Home piloto, Aurora Search/Azoe/Workspace no cambiaron.
+
+
+## Aprobación posterior
+Usuario reporta 14/14 en cb183a4, 249 comprobaciones y 44/44 suites, Maven/LAB y continuidad correctos. P1 aprobado, registrado en 36; comenzar P2 en la misma rama. Preferencia de entrega: informe interactivo y comandos para Git Bash listos para copiar.
