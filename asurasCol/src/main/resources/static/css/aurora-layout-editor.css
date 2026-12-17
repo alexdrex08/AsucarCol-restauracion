@@ -1,0 +1,20 @@
+/* Aurora Layout Editor P3 — opt-in styles scoped to the reusable editor. */
+.aurora-layout-editor{--ale-gap:8px;--ale-row:72px;--ale-columns:1;min-width:0;display:grid;gap:12px}
+.aurora-layout-editor [hidden]{display:none!important}
+.aurora-layout-editor .ale-toolbar,.aurora-layout-editor .ale-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.aurora-layout-editor button,.aurora-layout-editor select{font:inherit;color:inherit;min-height:44px;border:1px solid currentColor;border-radius:12px;background:var(--ale-control-background,transparent);padding:6px 12px;cursor:pointer}
+.aurora-layout-editor button:disabled,.aurora-layout-editor select:disabled{opacity:.55;cursor:default}
+.aurora-layout-editor :is(button,select):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.aurora-layout-editor .ale-hint,.aurora-layout-editor .ale-status{font-size:.875rem;margin:0}
+.aurora-layout-editor .ale-board{display:grid;grid-template-columns:repeat(var(--ale-columns),minmax(0,1fr));grid-auto-rows:var(--ale-row);gap:var(--ale-gap);min-width:0;align-content:start;position:relative}
+.aurora-layout-editor .ale-board[data-empty=true]{min-height:var(--ale-row)}
+.aurora-layout-editor .ale-card{position:relative;min-width:0;min-height:0;border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:16px;background:var(--ale-card-background,color-mix(in srgb,currentColor 7%,transparent));overflow:hidden}
+.aurora-layout-editor .ale-card[data-selected=true]{border:2px solid currentColor}
+.aurora-layout-editor .ale-move{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;width:100%;height:100%;min-height:0;min-width:0;text-align:start;padding:8px 30px 8px 8px;border:0;background:transparent;touch-action:none;cursor:grab;user-select:none}
+.aurora-layout-editor .ale-move:active{cursor:grabbing}
+.aurora-layout-editor .ale-move:focus-visible,.aurora-layout-editor .ale-resize:focus-visible{outline-offset:-3px}
+.aurora-layout-editor .ale-title,.aurora-layout-editor .ale-detail,.aurora-layout-editor .ale-geometry{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8rem}
+.aurora-layout-editor .ale-detail,.aurora-layout-editor .ale-geometry{font-size:.7rem}
+.aurora-layout-editor .ale-resize{position:absolute;inset-inline-end:2px;bottom:2px;width:28px;height:28px;min-height:0;padding:0;border:0;touch-action:none;cursor:nwse-resize}
+.aurora-layout-editor .ale-direction{min-width:44px}
+@media(prefers-reduced-motion:reduce){.aurora-layout-editor *{animation:none!important;transition:none!important}}

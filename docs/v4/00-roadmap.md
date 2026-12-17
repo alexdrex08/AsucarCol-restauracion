@@ -53,3 +53,6 @@ P5.1: referencia audiovisual Search aplicada, P5 aún en validación; conservar 
 
 
 6.2 P1 Layout Model & Constraints aprobado 14/14 en cb183a4 según informe de usuario: 249/249 comprobaciones, 44/44 suites, Maven/LAB y continuidad conformes. P2 Placement & Reflow Engine entregado: propuesta de colocación, reordenamiento por colisiones, límites, conservación de candidatos válidos y transacción por gesto. 712 comprobaciones nuevas, 45/45 suites en copia aislada. Sin conexión a vistas, DB ni Home real. Siguiente P3 interacción/resumen accesible tras aprobación. Ver 36–37. El usuario solicita recuperar checklist interactivo y comandos de Git Bash copiables en entregas.
+
+
+6.2 P2 aprobado explícitamente por el usuario en e67344a: inicialmente 3/16 manuales, 712 comprobaciones y 45/45 suites, Maven/LAB correctos; revalidación autónoma del modelo, colocación y transacciones. Usuario solicita no crear demos desechables y aplazar comprobaciones visuales hasta integración real. P3 Layout Editor & Accessible Interaction entregado: sesión de edición y componente reutilizable de resumen, lápiz, gestos y teclado, sin montaje automático ni persistencia. 109 comprobaciones P3, 46/46 suites JS. Siguiente 6.2 P4 catálogo y lectura tras aprobación. 6.3 integra vistas y Home. Ver 38.

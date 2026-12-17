@@ -44,3 +44,7 @@ Base cb183a4 aprobada 14/14. Rama beta-4/sprint-6.2-layout. LAY-002/003, contrat
 - [ ] Se mantiene alcance de Home, edición accesible y persistencia futura.
 
 Siguiente P3: interacción sobre preview original e independiente, editar mediante lápiz, tarjeta resumen, gestos/resize/puntero/táctil/teclado, cancelación global de edición; antes de integrar vistas comerciales. Deuda NAV-P4-04 y referencia Home 31 se conservan.
+
+
+## Aprobación posterior
+Usuario reporta 3/16 inicialmente (commit, 712 comprobaciones, 45 suites/Maven/LAB). Se revalidaron de manera autónoma 249 + 712 comprobaciones y 45/45 suites; módulos locales idénticos al commit. Usuario aprueba explícitamente P2 y pide no desarrollar laboratorios independientes; revisar experiencias reales cuando se integren. No se alteró P2 ni se publicó preview. Visual pendiente.
