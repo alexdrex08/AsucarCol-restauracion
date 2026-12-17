@@ -22,3 +22,7 @@ Node v24.24.0, copia aislada de fuentes y pruebas: 109 comprobaciones P3 (sesion
 - Ejecutar la suite P3 y todas las suites JS.
 - Arrancar LAB aislado, asegurar navegación, Search, Azoe, Workspace y Home piloto sin regresión.
 - Aceptar avance hacia P4 sin fingir validación visual.
+
+
+## Aprobación
+Informe de usuario 5/5 en be1e342: actualización, 109 comprobaciones, 46 suites, Maven/LAB y continuidad conformes. P3 aprobado; validación de la interacción visual pendiente hasta montaje real en 6.3.

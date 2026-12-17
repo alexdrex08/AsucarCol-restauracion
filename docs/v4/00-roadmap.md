@@ -56,3 +56,6 @@ P5.1: referencia audiovisual Search aplicada, P5 aún en validación; conservar 
 
 
 6.2 P2 aprobado explícitamente por el usuario en e67344a: inicialmente 3/16 manuales, 712 comprobaciones y 45/45 suites, Maven/LAB correctos; revalidación autónoma del modelo, colocación y transacciones. Usuario solicita no crear demos desechables y aplazar comprobaciones visuales hasta integración real. P3 Layout Editor & Accessible Interaction entregado: sesión de edición y componente reutilizable de resumen, lápiz, gestos y teclado, sin montaje automático ni persistencia. 109 comprobaciones P3, 46/46 suites JS. Siguiente 6.2 P4 catálogo y lectura tras aprobación. 6.3 integra vistas y Home. Ver 38.
+
+
+6.2 P3 aprobado 5/5 por usuario en be1e342: 109 comprobaciones, 46 suites, Maven/LAB y continuidad conformes; validación visual diferida. P4 Widget Catalog & Read Services entregado: tres widgets iniciales de Marcaciones, catálogo compatible con geometría, lectura mínima de fuentes existentes, endpoint beta de solo lectura autenticado, estados y lector de sesión. 97 comprobaciones JS, 47/47 suites; 7 pruebas Java añadidas pendientes de ejecutar en LAB. P5 Quality, State & Error tras aprobación; integración de vistas/Home y persistencia en 6.3. Ver 39.

@@ -1,0 +1,120 @@
+/* Aurora Widget Reader v1 (6.2 P4). Explicit, session-scoped batched read adapter.
+ * No auto-start, polling, persistent cache, commercial actions or HTML rendering.
+ */
+(()=>{
+ 'use strict';
+ const C=window.AuroraWidgetCatalog;if(C?.version!==1)return;
+ const freeze=Object.freeze,empty=()=>freeze([]);
+ const exact=(o,keys)=>o!==null&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o))&&
+   Reflect.ownKeys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k)&&Object.hasOwn(Object.getOwnPropertyDescriptor(o,k),'value'));
+ const today='marcaciones-hoy',budget='marcaciones-presupuesto-semanal',progress='marcaciones-cumplimiento-semanal';
+ const period=s=>{
+   if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;
+   const date=new Date(s+'T00:00:00Z');
+   return Number.isFinite(+date)&&date.toISOString().slice(0,10)===s?date:null;
+ };
+ function validateValue(v){
+   if(!exact(v,['typeId','state','value','reason','from','through','registeredDays'])||!C.get(v.typeId))return false;
+   const from=period(v.from),through=period(v.through);
+   if(!from||!through||(v.typeId===today?+through!==+from:(from.getUTCDay()!==0||+through-+from!==6*86400000)))return false;
+   if(v.typeId!==progress&&v.registeredDays!==null)return false;
+   if(v.typeId===progress){
+     if(v.reason==='store-not-configured'){if(v.registeredDays!==null)return false;}
+     else if(!Number.isInteger(v.registeredDays)||v.registeredDays<0||v.registeredDays>7)return false;
+   }
+   if(v.state==='ready')return v.reason===null&&typeof v.value==='number'&&Number.isFinite(v.value)&&v.value>=0&&v.value<=Number.MAX_SAFE_INTEGER&&
+     (v.typeId===progress?v.registeredDays>0:Number.isSafeInteger(v.value));
+   if(v.value!==null)return false;
+   if(v.state==='empty')return (v.typeId===today&&v.reason==='no-record')||(v.typeId===budget&&v.reason==='missing-budget')||
+     (v.typeId===progress&&v.reason==='no-records'&&v.registeredDays===0);
+   return v.state==='unavailable'&&(v.reason==='store-not-configured'||(v.typeId===progress&&['missing-budget','zero-budget'].includes(v.reason)));
+ }
+ function validateResponse(types,body){
+   if(!C.validTypes(types)||!exact(body,['values'])||!Array.isArray(body.values)||body.values.length!==types.length||
+      !Array.from(body.values).every(validateValue))return null;
+   const byId=new Map(body.values.map(v=>[v.typeId,v]));
+   if(byId.size!==types.length||types.some(t=>!byId.has(t)))return null;
+   return freeze(types.map(t=>freeze({...byId.get(t)})));
+ }
+ // Text-only presentation contract for the eventual summary and full card.
+ // A missing metric is an em dash, never an invented zero.
+ function present(typeId,data){
+   const descriptor=C.get(typeId);if(!descriptor)return null;
+   const matching=data?.typeId===typeId;
+   const state=matching&&['ready','loading','empty','unavailable','error','stale'].includes(data.state)?data.state:'unavailable';
+   const statuses={loading:'Cargando…',empty:'Sin datos registrados',unavailable:'No disponible',
+     error:'No se pudo consultar',stale:'Datos pendientes de actualizar'};
+   let metric='—',detail=statuses[state]||'No disponible',shownState=state;
+   const usable=matching&&(state==='ready'?validateValue(data):state==='stale'&&
+     validateValue({...data,state:'ready',reason:null}));
+   if(usable){
+     const format=new Intl.NumberFormat('es-CO',typeId===budget?{style:'currency',currency:'COP',maximumFractionDigits:0,minimumFractionDigits:0}:
+       {maximumFractionDigits:typeId===progress?2:0});
+     metric=format.format(data.value)+(typeId===progress?' %':'');
+     const range=typeId===today?data.from:data.from+' – '+data.through;
+     detail=range+(typeId===progress?' · '+data.registeredDays+' día(s) registrado(s)':'')+
+       (state==='stale'?' · '+statuses.stale:'');
+   }else if(state==='ready'||state==='stale'){shownState='unavailable';detail=statuses.unavailable;}
+   else if(matching){
+     const reasons={'no-record':'Sin registro de hoy','missing-budget':'Sin presupuesto definido','zero-budget':'Presupuesto de cero: porcentaje no calculable',
+       'no-records':'Sin registros de la semana','store-not-configured':'Tienda sin configurar','session-unverified':'Sesión no verificada','rate-limited':'Espera antes de consultar nuevamente'};
+     detail=Object.hasOwn(reasons,data.reason)?reasons[data.reason]:detail;
+   }
+   return freeze({title:descriptor.title,valueText:metric,detail,state:shownState});
+ }
+ const meta=()=>({scope:document.querySelector('meta[name="asuras-continuity-scope"]')?.content||'',
+   account:document.querySelector('meta[name="asuras-shell-account"]')?.content||''});
+ const shield=(url,options)=>window.AuroraShield.request(url,options);
+ const validBase=base=>typeof base==='string'&&/^\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]*$/.test(base);
+ const stamp=id=>id&&typeof id.scope==='string'&&id.scope.length>0&&typeof id.account==='string'&&id.account.length>0?
+   freeze({scope:id.scope,account:id.account}):null;
+ const same=(a,b)=>!!a&&!!b&&a.scope===b.scope&&a.account===b.account;
+ const local=(types,state,reason=null)=>freeze(types.map(typeId=>freeze({typeId,state,value:null,reason,from:null,through:null,registeredDays:null})));
+ function createReader({base='/',identity=meta,request=shield}={}){
+   if(!validBase(base)||typeof identity!=='function'||typeof request!=='function')throw new TypeError('Configuración de lector inválida');
+   let owner=null,values=empty(),generation=0,pending=null,closed=false;
+   const readIdentity=()=>{try{return stamp(identity());}catch{return null;}};
+   function abort(){generation++;pending?.abort();pending=null;}
+   function sync(){
+     const current=readIdentity();
+     if(!(current===null&&owner===null)&&!same(current,owner)){abort();values=empty();owner=current;}
+     return current;
+   }
+   function state(){if(!closed)sync();return freeze({closed,values});}
+   function clear(){abort();owner=null;values=empty();}
+   async function refresh(types){
+     if(closed||!C.validTypes(types))return false;
+     const ids=types.slice(),id=sync();
+     abort();
+     if(!id){values=local(ids,'unavailable','session-unverified');return false;}
+     const gen=generation,controller=new AbortController();pending=controller;values=local(ids,'loading');
+     const live=()=>!closed&&generation===gen&&!controller.signal.aborted&&same(id,sync());
+     const reject=reason=>{if(live())values=local(ids,'error',reason);return false;};
+     try{
+       const fields=new URLSearchParams({scope:id.scope});for(const type of ids)fields.append('types',type);
+       const res=await request(base.replace(/\/$/,'')+'/api/aurora/widgets/read',
+         {method:'POST',body:fields,signal:controller.signal,headers:{Accept:'application/json'}});
+       if(!live())return false;
+       if(res.redirected||res.status===401||res.status===403){clear();return false;}
+       if(!res.ok)return reject(res.status===429?'rate-limited':'read-failed');
+       if(!(res.headers.get('content-type')||'').includes('application/json'))return reject('invalid-response');
+       const response=await res.json();if(!live())return false;
+       const parsed=validateResponse(ids,response);if(!parsed)return reject('invalid-response');
+       values=parsed;return true;
+     }catch{
+       // Shield may throw on reauthentication; never show old aggregates after unverified failure.
+       return reject('read-failed');
+     }finally{if(generation===gen)pending=null;}
+   }
+   function markStale(){
+     if(closed)return false;
+     sync();abort();
+     values=freeze(values.map(v=>v.state==='ready'?freeze({...v,state:'stale',reason:'refresh-needed'}):
+       v.state==='loading'?freeze({...v,state:'error',reason:'refresh-needed'}):v));
+     return true;
+   }
+   function close(){clear();closed=true;}
+   return freeze({state,refresh,markStale,clear,close});
+ }
+ window.AuroraWidgetReader=freeze({version:1,validateResponse,present,createReader});
+})();
