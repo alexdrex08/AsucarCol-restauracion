@@ -1,4 +1,4 @@
-/* P5.2 — search-only contrast hierarchy and interaction CSS; no external dependencies. */
+/* Search contrast hierarchy and interaction CSS; P6 removes rejected hover. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'../asurasCol/src/main/resources'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const css=read('static/css/aurora-navigation-responsive.css'),vars=new Map(),el={dataset:{},style:{setProperty:(k,v)=>vars.set(k,v),removeProperty:k=>vars.delete(k)}};
@@ -26,9 +26,10 @@ check(css.includes('42%,var(--ag-sense-chrome')&&css.includes('--ag-sense-search
 check(css.includes('input:focus-visible{outline:none!important;box-shadow:none!important;caret-color:')&&css.includes(':has(input:focus-visible)>i'),'input focus only, glyph visible');
 check(css.includes('input:focus-visible{outline:2px solid var(--glass-focus)!important'),'high contrast focus restored');
 check(css.includes('[role=status]{width:fit-content;max-width:100%'),'compact status');
-check(css.includes('@media(hover:hover) and (pointer:fine)')&&css.includes('.ag-search-result:hover{scale:1.018;}'),'fine pointer scale');
-check(css.includes(':has(+ .ag-search-result:hover){translate:0 -3px;}')&&css.includes(':hover + .ag-search-result{translate:0 3px;}'),'adjacent displacement');
-check(css.includes('scale 220ms')&&css.includes('translate 220ms'),'smooth return');
+check(!/\.ag-search-result[^\n{]*:hover\b/.test(css),'no search card hover animation');
+check(!css.includes('translate:0 -3px')&&!css.includes('translate:0 3px'),'no neighboring displacement');
+check(css.includes('.ag-search-result:active{scale:.99;}')&&css.includes('scale 180ms'),'brief press feedback only');
+check(css.includes('ag-search-result-in 190ms')&&css.includes('ag-search-bar-in 330ms')&&css.includes('ag-search-bar-out 210ms'),'approved entry/exit preserved');
 check(css.includes('scale:none!important;translate:none!important'),'reduced motion');
 check(css.includes(':not(.ag-search-entering,.ag-search-closing)'),'separate lifecycle phases');
 console.log(n+' comprobaciones de Aurora Search Refinement correctas (contratos y contraste calculado).');

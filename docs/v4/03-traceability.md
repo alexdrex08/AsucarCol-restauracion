@@ -41,3 +41,7 @@ NAV-P4-03 / AGB-REF-001: barra Spotlight original, tipos y resultados escalonado
 
 ## 6.1 P5.1/P5.2
 P5.1 aprobado 17/17 por usuario en 55929f6; 41/41 suites JS y 26/26 motion, arranque LAB, comparación favorable frente a P5. Solicita pulido del foco automático, jerarquía entre controles y resultados y hover con desplazamiento suave. P5.2 NAV-P4-03 / AGB-REF-001 implementa exclusivamente esos ajustes; sin modificación a navegación/servicios ni al tiempo de motion aprobado. Evidencia en 32; revisión visual LAB y regresión integrada pendientes para P5.2. No cerrar P6 hasta completar gate.
+
+
+## 6.1 P6 — Quality & Regression
+Informe P5.2 en 9b06338: 9 criterios plenamente conformes, jerarquía visual parcial, hover no aprobado. Interpretación de la marca `[ ]x` de móvil: conformidad; usuario indica continuar. Aclaración explícita posterior: eliminar hover, conservar entrada y salida suaves, dejar deuda visual y pasar a P6. No declarar P5.2 11/11. NAV-P4-04 / AGB-REF-001: distinción material de barra/opciones/resultados pendiente en 6.4; no reintroducir hover automático sin nueva aprobación. P6 retira escala y traslación por hover, deja únicamente el feedback breve de pulsación y motion P5.1; añade prueba de integración de registro, búsqueda y Azoe con DOM/Shield/dispatch simulados. 55 comprobaciones nuevas; 43/43 suites JS ejecutadas con los archivos de pruebas y dependencias recuperados del commit. No Maven ni navegador ni DB en este entorno. Gate 33 pendiente de usuario, no autoriza producción.

@@ -44,3 +44,6 @@ P5.1: referencia audiovisual Search aplicada, P5 aún en validación; conservar 
 
 
 6.1 P5.1 aprobado 17/17 en 55929f6: usuario prefiere Fluid Motion sobre P5 y reporta 41/41 suites JS, 26/26 comprobaciones de motion, LAB inicia; refinamiento NAV-P4-03 pendiente de P5.2. P5.2 Search Refinement entregado para validación: foco limpio, jerarquía de vidrio, hover sin reflow. Siguiente: P6 Quality & Regression como cierre de 6.1 antes de 6.2 Layout & Widget Engine; no iniciar Home antes de su fase. Ver 32.
+
+
+6.1 P5.2 validado parcialmente en 9b06338: informe de usuario 9/11 plenamente conformes, jerarquía parcial y hover rechazado; reporta 42/42 suites, Maven/LAB y sin regresiones. Usuario autoriza avanzar a P6: eliminar hover, conservar entrada/salida y diferir jerarquía visual como deuda NAV-P4-04 / AGB-REF-001 para 6.4. P6 Quality & Regression entregado para validación: nueva suite integrada y gate LAB (33); tras aprobación avanzar a 6.2. No iniciar Home ni modificar stable.

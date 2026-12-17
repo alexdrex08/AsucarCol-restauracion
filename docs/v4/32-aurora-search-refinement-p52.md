@@ -30,3 +30,7 @@ Suite integrada, Maven y navegador real de LAB pendientes. No afirmar aprobació
 
 ## Próxima fase: P6 Quality & Regression
 Tras aprobación P5.2, revisar matriz de aceptación N01–N16 (06), regressiones cruzadas de navegación y Azoe, aislamiento LAB, estabilidad bajo interacción rápida y accesibilidad en PC/iOS, pruebas Maven/JS y medición reproducible cuando el entorno lo permita. Registrar riesgos y no certificar producción. Gate precede a 6.2 Aurora Layout & Widget Engine. Home y la referencia 31 permanecen en 6.2/6.3.
+
+
+## Informe posterior del usuario
+En 9b06338: confirma actualización, 42 suites JS, Maven/LAB, foco, retorno de tarjetas, Cristal Sense/temas, motion, móvil y ausencia de regresiones. Jerarquía de superficies: parcial. Hover: rechazado. 9/11 plenamente conformes, 1 parcial, 1 rechazado. Usuario aclara: eliminar hover completo, conservar entrada y salida suaves, dejar deuda visual y avanzar a P6. El diseño de jerarquía queda abierto para 6.4 (NAV-P4-04 / AGB-REF-001); no se marca aprobación total de P5.2. La corrección de hover se incorpora a P6, sin reabrir la funcionalidad aprobada.
