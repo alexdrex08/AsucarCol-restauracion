@@ -20,3 +20,7 @@ AuroraWidgetReader v1, carga explícita después de catálogo, sin tocar head. c
 
 ## Evidencia y gate
 97 comprobaciones JS (catálogo, P1, DTO, formatos, sesión, abort, error, stale, respuestas tardías) y 47/47 suites ejecutadas en Node v24.24.0 con copia aislada. AuroraWidgetReadTest incorpora 7 pruebas JUnit/Mockito (lote, tarifas, fechas, cero/ausencia, consulta mínima, scope, límite, respuestas tardías y fallos). Maven/JDK compilador no disponibles aquí: estas 7 pruebas NO se ejecutaron. Usuario: ejecutar node tests/aurora-widget-catalog.test.cjs, node tests/run-all.cjs, mvn test y LAB con BD/archivos aislados, verificar que vistas actuales permanecen funcionales. No certificar prueba visual, seguridad de producción, rendimiento ni integración real antes de 6.3.
+
+
+## Aprobación posterior
+Usuario confirma 6/6 en 0e6fa29: 97 comprobaciones, 47 suites, siete pruebas Java de AuroraWidgetReadTest, Maven/LAB y ausencia de regresiones. P4 aprobado; no equivale a validación de UI de Home, que sigue reservada a 6.3.

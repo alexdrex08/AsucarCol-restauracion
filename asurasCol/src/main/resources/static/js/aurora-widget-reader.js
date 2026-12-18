@@ -34,6 +34,22 @@
       !Array.from(body.values).every(validateValue))return null;
    const byId=new Map(body.values.map(v=>[v.typeId,v]));
    if(byId.size!==types.length||types.some(t=>!byId.has(t)))return null;
+   // A batch is one server snapshot. Reject mixed dates or impossible
+   // combinations instead of presenting individually valid but conflicting cards.
+   const d=byId.get(today),b=byId.get(budget),p=byId.get(progress),week=b||p;
+   const unconfigured=body.values.filter(v=>v.reason==='store-not-configured').length;
+   if(unconfigured&&unconfigured!==types.length)return null;
+   if(b&&p&&(b.from!==p.from||b.through!==p.through))return null;
+   if(d&&week&&(d.from<week.from||d.from>week.through))return null;
+   if(b&&p&&!unconfigured){
+     if(b.state==='empty'&&p.reason!=='missing-budget')return null;
+     if(b.state==='ready'&&(b.value===0?p.reason!=='zero-budget':p.state==='unavailable'))return null;
+   }
+   if(d&&p&&!unconfigured){
+     const elapsed=(period(d.from)-period(p.from))/86400000+1;
+     if(p.registeredDays>elapsed||(d.state==='ready'&&p.registeredDays===0)||
+       (d.state==='empty'&&p.registeredDays===elapsed))return null;
+   }
    return freeze(types.map(t=>freeze({...byId.get(t)})));
  }
  // Text-only presentation contract for the eventual summary and full card.
@@ -57,7 +73,7 @@
    }else if(state==='ready'||state==='stale'){shownState='unavailable';detail=statuses.unavailable;}
    else if(matching){
      const reasons={'no-record':'Sin registro de hoy','missing-budget':'Sin presupuesto definido','zero-budget':'Presupuesto de cero: porcentaje no calculable',
-       'no-records':'Sin registros de la semana','store-not-configured':'Tienda sin configurar','session-unverified':'Sesión no verificada','rate-limited':'Espera antes de consultar nuevamente'};
+       'no-records':'Sin registros de la semana','store-not-configured':'Tienda sin configurar','session-unverified':'Sesión no verificada','rate-limited':'Espera antes de consultar nuevamente','read-timeout':'La consulta tardó demasiado. Intenta nuevamente'};
      detail=Object.hasOwn(reasons,data.reason)?reasons[data.reason]:detail;
    }
    return freeze({title:descriptor.title,valueText:metric,detail,state:shownState});
@@ -70,8 +86,8 @@
    freeze({scope:id.scope,account:id.account}):null;
  const same=(a,b)=>!!a&&!!b&&a.scope===b.scope&&a.account===b.account;
  const local=(types,state,reason=null)=>freeze(types.map(typeId=>freeze({typeId,state,value:null,reason,from:null,through:null,registeredDays:null})));
- function createReader({base='/',identity=meta,request=shield}={}){
-   if(!validBase(base)||typeof identity!=='function'||typeof request!=='function')throw new TypeError('Configuración de lector inválida');
+ function createReader({base='/',identity=meta,request=shield,timeoutMs=12000}={}){
+   if(!validBase(base)||typeof identity!=='function'||typeof request!=='function'||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>60000)throw new TypeError('Configuración de lector inválida');
    let owner=null,values=empty(),generation=0,pending=null,closed=false;
    const readIdentity=()=>{try{return stamp(identity());}catch{return null;}};
    function abort(){generation++;pending?.abort();pending=null;}
@@ -90,21 +106,38 @@
      const gen=generation,controller=new AbortController();pending=controller;values=local(ids,'loading');
      const live=()=>!closed&&generation===gen&&!controller.signal.aborted&&same(id,sync());
      const reject=reason=>{if(live())values=local(ids,'error',reason);return false;};
+     // Race both the HTTP response and JSON decoding against the same
+     // deadline; cancellation must also settle adapters ignoring AbortSignal.
+     let timedOut=false,abortListener;
+     const aborted=new Promise((_,rejectAbort)=>{
+       abortListener=()=>rejectAbort(new Error('aborted'));
+       controller.signal.addEventListener('abort',abortListener,{once:true});
+     });
+     // An injected adapter may synchronously cancel and throw before the race.
+     aborted.catch(()=>{});
+     const timer=setTimeout(()=>{timedOut=true;controller.abort();},timeoutMs);
      try{
        const fields=new URLSearchParams({scope:id.scope});for(const type of ids)fields.append('types',type);
-       const res=await request(base.replace(/\/$/,'')+'/api/aurora/widgets/read',
-         {method:'POST',body:fields,signal:controller.signal,headers:{Accept:'application/json'}});
+       const res=await Promise.race([request(base.replace(/\/$/,'')+'/api/aurora/widgets/read',
+         {method:'POST',body:fields,signal:controller.signal,headers:{Accept:'application/json'}}),aborted]);
        if(!live())return false;
        if(res.redirected||res.status===401||res.status===403){clear();return false;}
        if(!res.ok)return reject(res.status===429?'rate-limited':'read-failed');
        if(!(res.headers.get('content-type')||'').includes('application/json'))return reject('invalid-response');
-       const response=await res.json();if(!live())return false;
+       const response=await Promise.race([res.json(),aborted]);if(!live())return false;
        const parsed=validateResponse(ids,response);if(!parsed)return reject('invalid-response');
        values=parsed;return true;
      }catch{
        // Shield may throw on reauthentication; never show old aggregates after unverified failure.
+       if(timedOut){
+         if(!closed&&generation===gen&&same(id,sync()))values=local(ids,'error','read-timeout');
+         return false;
+       }
        return reject('read-failed');
-     }finally{if(generation===gen)pending=null;}
+     }finally{
+       clearTimeout(timer);controller.signal.removeEventListener('abort',abortListener);
+       if(generation===gen)pending=null;
+     }
    }
    function markStale(){
      if(closed)return false;

@@ -59,3 +59,6 @@ P5.1: referencia audiovisual Search aplicada, P5 aún en validación; conservar 
 
 
 6.2 P3 aprobado 5/5 por usuario en be1e342: 109 comprobaciones, 46 suites, Maven/LAB y continuidad conformes; validación visual diferida. P4 Widget Catalog & Read Services entregado: tres widgets iniciales de Marcaciones, catálogo compatible con geometría, lectura mínima de fuentes existentes, endpoint beta de solo lectura autenticado, estados y lector de sesión. 97 comprobaciones JS, 47/47 suites; 7 pruebas Java añadidas pendientes de ejecutar en LAB. P5 Quality, State & Error tras aprobación; integración de vistas/Home y persistencia en 6.3. Ver 39.
+
+
+6.2 P4 aprobado 6/6 por usuario en 0e6fa29: 97 comprobaciones, 47 suites, las siete pruebas Java, Maven/LAB y continuidad conformes. P5 Layout Quality, State & Error entregado: coherencia de lotes, deadline y cancelación de lecturas, integración determinista P1–P4 y Shield simulado. 1028 comprobaciones P5, 48/48 suites JS en copia aislada. Gate de cierre 6.2 pendiente de aprobación. 6.3 P1 persistencia por cuenta, revisión y reset global tras aprobación; montaje real y validación visual en 6.3, no en 6.2. Ver 40.
