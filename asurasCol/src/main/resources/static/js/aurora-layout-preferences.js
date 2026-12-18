@@ -1,26 +1,42 @@
-/* 6.3 P1: server-confirmed layouts only; opt-in adapter, no DOM mounting/storage. */
+/* 6.3 P1/P2: server-confirmed layouts only; opt-in adapter, no DOM mounting/storage. */
 (()=>{
  'use strict';
  const M=window.AuroraLayoutModel,C=window.AuroraWidgetCatalog;
  if(M?.version!==1||C?.version!==1)return;
  const freeze=Object.freeze,HOME='home-workspace',GRID=freeze({columns:128,rows:128}),MAX=256;
  const surface=freeze({id:HOME,schemaVersion:1,placementPolicy:'bounded',sections:C.layoutSections()});
+ const operationGrid=freeze({columns:3,rows:8});
+ const groups=freeze({'inicio-modulos':freeze(['restauraciones','marcaciones','clientes','usuarios','parametros']),
+   'marcaciones-resumen':freeze(['semana','mes','ritmo'])});
+ function descriptor(surfaceId){
+   if(surfaceId===HOME)return {surface,grid:GRID};
+   if(!Object.hasOwn(groups,surfaceId))return null;
+   return {surface:{id:surfaceId,schemaVersion:1,placementPolicy:'bounded',sections:groups[surfaceId].map(id=>({
+     id,summaryRenderer:'section-summary',fullRenderer:'section-content',minW:1,maxW:3,minH:1,maxH:2,minInstances:1,maxInstances:1
+   }))},grid:operationGrid};
+ }
+ function defaultCandidate(surfaceId,revision){
+   if(!Object.hasOwn(groups,surfaceId)||!rev(revision))return null;
+   return candidate({schemaVersion:1,surfaceId,baseRevision:revision,viewportClass:'desktop',
+     placements:groups[surfaceId].map((id,i)=>({instanceId:id,sectionType:id,x:i%3,y:Math.floor(i/3),w:1,h:1}))},revision,surfaceId);
+ }
  const exact=(o,keys)=>o!==null&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o))&&
    Reflect.ownKeys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k)&&Object.hasOwn(Object.getOwnPropertyDescriptor(o,k),'value'));
  const id=/^w-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
  const rev=n=>Number.isSafeInteger(n)&&n>=0;
- function candidate(raw,revision){
-   if(!exact(raw,['schemaVersion','surfaceId','baseRevision','viewportClass','placements'])||raw.surfaceId!==HOME||
+ function candidate(raw,revision,surfaceId){
+   const d=descriptor(surfaceId);if(!d)return null;
+   if(!exact(raw,['schemaVersion','surfaceId','baseRevision','viewportClass','placements'])||raw.surfaceId!==surfaceId||
       raw.viewportClass!=='desktop'||raw.baseRevision!==revision||!Array.isArray(raw.placements)||raw.placements.length>MAX)return null;
-   const checked=M.validateCandidate(surface,GRID,raw);
-   if(!checked.ok||checked.value.placements.some(p=>!id.test(p.instanceId)))return null;
+   const checked=M.validateCandidate(d.surface,d.grid,raw);
+   if(!checked.ok||checked.value.placements.some(p=>surfaceId===HOME?!id.test(p.instanceId):p.instanceId!==p.sectionType))return null;
    return checked.value;
  }
  function validateSnapshot(raw){
    if(!exact(raw,['schemaVersion','revision','layouts'])||raw.schemaVersion!==1||!rev(raw.revision)||
-      (!exact(raw.layouts,[])&&!exact(raw.layouts,[HOME])))return null;
+      !raw.layouts||typeof raw.layouts!=='object'||!exact(raw.layouts,Object.keys(raw.layouts))||Object.keys(raw.layouts).some(k=>!descriptor(k)))return null;
    const layouts={};
-   if(Object.hasOwn(raw.layouts,HOME)){const v=candidate(raw.layouts[HOME],raw.revision);if(!v)return null;layouts[HOME]=v;}
+   for(const key of Object.keys(raw.layouts)){const v=candidate(raw.layouts[key],raw.revision,key);if(!v)return null;layouts[key]=v;}
    return freeze({schemaVersion:1,revision:raw.revision,layouts:freeze(layouts)});
  }
  const meta=()=>({scope:document.querySelector('meta[name="asuras-continuity-scope"]')?.content||'',
@@ -76,7 +92,7 @@
        if(!parsed||(write&&parsed.revision!==expected+1))return fail('invalid-response',write?'uncertain':'error');
        // A confirmed save must contain the requested geometry; a confirmed reset must be empty.
        if(write&&((path==='/reset'&&Object.keys(parsed.layouts).length!==0)||
-          (path!=='/reset'&&(!parsed.layouts[HOME]||JSON.stringify(parsed.layouts[HOME].placements)!==JSON.stringify(body.candidate.placements)))))
+          (path!=='/reset'&&(!parsed.layouts[body.candidate.surfaceId]||JSON.stringify(parsed.layouts[body.candidate.surfaceId].placements)!==JSON.stringify(body.candidate.placements)))))
          return fail('invalid-response','uncertain');
        snapshot=parsed;status='ready';return result(true,'confirmed',snapshot);
      }catch{return fail(timedOut?'timeout':'transport-failed',write?'uncertain':'error');}
@@ -87,9 +103,9 @@
      if(closed)return Promise.resolve(result(false,'closed'));sync();
      if(pending)return Promise.resolve(result(false,'busy'));
      if(status!=='ready'||!snapshot)return Promise.resolve(result(false,'reload-required'));
-     const c=candidate(raw,snapshot.revision);if(!c)return Promise.resolve(result(false,'invalid-candidate'));
+     const c=candidate(raw,snapshot.revision,raw?.surfaceId);if(!c)return Promise.resolve(result(false,'invalid-candidate'));
      const expected=snapshot.revision;
-     return execute('PUT','/'+HOME,{schemaVersion:1,baseRevision:expected,candidate:c},expected);
+     return execute('PUT','/'+c.surfaceId,{schemaVersion:1,baseRevision:expected,candidate:c},expected);
    }
    function resetAll(confirmed){
      if(confirmed!==true)return Promise.resolve(result(false,'confirmation-required'));
@@ -101,5 +117,5 @@
    function close(){clear();closed=true;}
    return freeze({state,load,save,resetAll,clear,close});
  }
- window.AuroraLayoutPreferences=freeze({version:1,validateSnapshot,createClient});
+ window.AuroraLayoutPreferences=freeze({version:1,validateSnapshot,createClient,descriptor,defaultCandidate});
 })();

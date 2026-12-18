@@ -65,3 +65,6 @@ P5.1: referencia audiovisual Search aplicada, P5 aún en validación; conservar 
 
 
 Sprint 6.2 cerrado y aprobado 6/6 en 07f32e4 (1028 comprobaciones, 48 suites, Maven/LAB y continuidad conformes). Sprint 6.3 P1 Layout Preferences entregado en rama beta-4/sprint-6.3-home-layout desde commit aprobado: agregado MySQL independiente por cuenta, revisiones, reset global, API beta, cliente de persistencia explícito y validación de Home. 40 comprobaciones JS nuevas, 49/49 suites en copia aislada. Pruebas Java, migración LAB y MySQL dedicado pendientes de usuario. P2 integra primeras vistas, P3 Home, P4 adaptación/blur, P5 regresión. Ver 41.
+
+
+6.3 P1 aprobado 8/8 en 482bd17: 40 comprobaciones, 49 suites, Maven, MySQL real dedicado y tabla LAB correctos; sin regresiones. P2 integración operativa real en grupos de Inicio y Marcaciones, organización por cuenta, edición/resumen, guardado confirmado y reset global, adaptación estrecha sin escritura; 45 comprobaciones nuevas y regresión global. Ver 42. P3 Home Workspace real después de aprobación. 

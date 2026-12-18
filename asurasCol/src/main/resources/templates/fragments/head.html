@@ -99,4 +99,12 @@
     <link rel="stylesheet" th:href="@{/css/aurora-navigation-experience.css}">
     <link rel="stylesheet" th:href="@{/css/aurora-navigation-responsive.css}">
     <script th:src="@{/js/aurora-global-search.js}" defer></script>
+    <link th:if="${auroraGlassBeta}" rel="stylesheet" th:href="@{/css/aurora-layout-editor.css}">
+    <link th:if="${auroraGlassBeta}" rel="stylesheet" th:href="@{/css/aurora-layout-operational.css}">
+    <script th:if="${auroraGlassBeta}" th:src="@{/js/aurora-layout-model.js}" defer></script>
+    <script th:if="${auroraGlassBeta}" th:src="@{/js/aurora-layout-placement.js}" defer></script>
+    <script th:if="${auroraGlassBeta}" th:src="@{/js/aurora-layout-editor.js}" defer></script>
+    <script th:if="${auroraGlassBeta}" th:src="@{/js/aurora-widget-catalog.js}" defer></script>
+    <script th:if="${auroraGlassBeta}" th:src="@{/js/aurora-layout-preferences.js}" defer></script>
+    <script th:if="${auroraGlassBeta}" th:src="@{/js/aurora-layout-operational.js}" defer></script>
 </head>

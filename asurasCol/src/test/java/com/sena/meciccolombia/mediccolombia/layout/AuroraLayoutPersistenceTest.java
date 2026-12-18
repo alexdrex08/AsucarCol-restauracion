@@ -43,6 +43,32 @@ class AuroraLayoutPersistenceTest {
         assertThrows(Invalid.class,()->update("unknown",save(0)));
         assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"[]").replace("\"desktop\"","\"mobile\""))));
     }
+    @Test void operationalSurfacesRequireExactSectionsAndGeometry() {
+        String surface="marcaciones-resumen";
+        String week=placement("semana","semana",0,0,1,1);
+        String month=placement("mes","mes",1,0,1,1);
+        String rhythm=placement("ritmo","ritmo",2,0,1,1);
+        String valid=request(0,"["+week+","+month+","+rhythm+"]").replace(HOME,surface);
+        var layout=update(surface,bytes(valid)).layout();
+        assertEquals(3,layout.placements().size());
+        assertEquals(layout,stored(encode(Map.of(surface,layout,HOME,update(HOME,save(0)).layout()))).get(surface));
+        for(String bad:List.of(
+            valid.replace(","+rhythm,""),
+            valid.replace(rhythm,week),
+            valid.replace(rhythm,placement("other","ritmo",2,0,1,1)),
+            valid.replace(rhythm,placement("ritmo","ritmo",1,0,1,1)),
+            valid.replace(rhythm,placement("ritmo","ritmo",2,7,1,2)),
+            valid.replace(rhythm,placement("ritmo","ritmo",2,0,2,1)),
+            valid.replace(rhythm,placement("ritmo","ritmo",2,0,1,3))))
+            assertThrows(Invalid.class,()->update(surface,bytes(bad)));
+        String[] ids={"restauraciones","marcaciones","clientes","usuarios","parametros"};
+        List<String> modules=new ArrayList<>();
+        for(int j=0;j<ids.length;j++)modules.add(placement(ids[j],ids[j],j%3,j/3,1,1));
+        var inicio=update("inicio-modulos",bytes(request(0,"["+String.join(",",modules)+"]").replace(HOME,"inicio-modulos"))).layout();
+        var aggregate=Map.of(surface,layout,"inicio-modulos",inicio,HOME,update(HOME,save(0)).layout());
+        assertEquals(aggregate,stored(encode(aggregate)));
+        assertEquals(3,snapshot(3,aggregate).layouts().size());
+    }
     @Test void rejectsOwnerDataDuplicateKeysAndTrailingJson() {
         String valid=new String(save(0),StandardCharsets.UTF_8);
         for(String s:List.of(valid.replaceFirst("\\{","{\"ownerId\":2,"),

@@ -51,23 +51,28 @@ public final class AuroraLayoutContract {
             default -> false;
         };
     }
+    private static final Map<String,Set<String>> OPERATIONS=Map.of(
+        "inicio-modulos",Set.of("restauraciones","marcaciones","clientes","usuarios","parametros"),
+        "marcaciones-resumen",Set.of("semana","mes","ritmo"));
     private static Layout layout(String surface,JsonNode viewport,JsonNode list) {
-        // Only the reviewed catalogue is admitted for now. P2 registers operational surfaces.
-        if(!HOME.equals(surface)||!"desktop".equals(text(viewport))||list==null||!list.isArray()||list.size()>MAX_PLACEMENTS)throw invalid();
+        boolean home=HOME.equals(surface);
+        Set<String> required=OPERATIONS.get(surface);
+        if((!home&&required==null)||!"desktop".equals(text(viewport))||list==null||!list.isArray()||list.size()>MAX_PLACEMENTS)throw invalid();
         Set<String> ids=new HashSet<>();List<Placement> result=new ArrayList<>();
         boolean[][] occupied=new boolean[MAX_GRID][MAX_GRID];
         for(JsonNode p:list) {
             exact(p,"instanceId","sectionType","x","y","w","h");
             String id=text(p.get("instanceId")),type=text(p.get("sectionType"));
-            if(!id.matches("w-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")||!ids.add(id))throw invalid();
+            if(home&&!id.matches("w-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")||!home&&(!id.equals(type)||!required.contains(type))||!ids.add(id))throw invalid();
             int x=(int)number(p.get("x"),0,MAX_GRID-1),y=(int)number(p.get("y"),0,MAX_GRID-1);
             int w=(int)number(p.get("w"),1,MAX_GRID),h=(int)number(p.get("h"),1,MAX_GRID);
-            if(!shape(type,w,h)||x+w>MAX_GRID||y+h>MAX_GRID)throw invalid();
+            if(home?(!shape(type,w,h)||x+w>MAX_GRID||y+h>MAX_GRID):(w>3||h>2||x+w>3||y+h>8))throw invalid();
             for(int row=y;row<y+h;row++)for(int col=x;col<x+w;col++){
                 if(occupied[row][col])throw invalid();occupied[row][col]=true;
             }
             result.add(new Placement(id,type,x,y,w,h));
         }
+        if(!home&&!ids.equals(required))throw invalid();
         return new Layout("desktop",List.copyOf(result));
     }
     public static Update update(String surface,byte[] raw) {
@@ -86,7 +91,7 @@ public final class AuroraLayoutContract {
         try {
             if(payload==null||payload.length()>MAX_BYTES)throw invalid();
             JsonNode n=parse(payload.getBytes(StandardCharsets.UTF_8));exact(n,"schemaVersion","layouts");version(n.get("schemaVersion"));
-            JsonNode layouts=n.get("layouts");if(!layouts.isObject()||layouts.size()>1)throw invalid();
+            JsonNode layouts=n.get("layouts");if(!layouts.isObject()||layouts.size()>OPERATIONS.size()+1)throw invalid();
             Map<String,Layout> result=new LinkedHashMap<>();
             var fields=layouts.fields();while(fields.hasNext()){
                 var field=fields.next();JsonNode value=field.getValue();exact(value,"viewportClass","placements");

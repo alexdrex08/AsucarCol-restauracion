@@ -155,8 +155,8 @@
  async function navigate(url,{pop=false,restore=null,force=false,outcome=null}={}){
    const done=(ok,status,reason)=>{if(outcome)Object.assign(outcome,{status,reason});return ok;};
    cancelRecovery();
-   if(window.AuroraDrafts?.dirty?.()){
-     if(!await window.AuroraConfirm.ask('Cambios sin guardar','Hay datos sin guardar en este formulario. ¿Deseas salir?')){if(pop)restoreHistory(restore);return done(false,'cancelled','dirty-form');}
+   if(window.AuroraDrafts?.dirty?.()||window.AuroraOperationalLayout?.dirty?.()){
+     if(!await window.AuroraConfirm.ask('Cambios sin guardar','Hay cambios sin guardar. ¿Deseas salir?')){if(pop)restoreHistory(restore);return done(false,'cancelled','dirty-form');}
      // Full navigation retains native beforeunload as a last resort; partial views are not committed while dirty.
      window.AuroraConfirm.leaveTo(url.href,pop);return done(false,'delegated','dirty-form-full-load');
    }

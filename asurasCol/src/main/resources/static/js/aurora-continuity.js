@@ -17,7 +17,8 @@
  }
  function write(values){try{if(revoked||!scope()||!account())return false;sessionStorage.setItem(KEY,JSON.stringify({...read(),...values,scope:scope(),account:account()}));return true;}catch(e){return false;}}
  function clear(){remove(KEY);remove(REC);}
- function logout(){revoked=true;clear();try{channel?.postMessage('logout');}catch(e){}}
+ function notifyRevoked(){if(typeof CustomEvent==='function')document.dispatchEvent?.(new CustomEvent('aurora:layout-session-revoked'));}
+ function logout(){revoked=true;notifyRevoked();clear();try{channel?.postMessage('logout');}catch(e){}}
  function spv(){const x=read().spv;return typeof x==='string'&&/^\d{10,13}$/.test(x)?x:null;}
  function setSpv(x){return write({spv:typeof x==='string'&&/^\d{10,13}$/.test(x)?x:null,writeBlocked:false});}
  function blockWrites(){return write({writeBlocked:true});}
@@ -60,7 +61,7 @@
  function expire(items){
    if(revoked)return false;
    const old={...read(),account:account(),scope:scope()};const result=checkpoint(old,items===undefined?old.windows:items);
-   revoked=true;remove(KEY);return result;
+   revoked=true;notifyRevoked();remove(KEY);return result;
  }
  function offer(){
    if(revoked||!scope()||!account())return null;
@@ -86,7 +87,7 @@
  let channel=null;
  try{if(typeof BroadcastChannel==='function'){
    channel=new BroadcastChannel('asuras.logout.v1');
-   channel.onmessage=e=>{if(e.data==='logout'){revoked=true;clear();}};
+   channel.onmessage=e=>{if(e.data==='logout'){revoked=true;notifyRevoked();clear();}};
  }}catch(e){}
  function loginUrl(res,base){
    try{if(!res?.redirected||!res.url)return null;
@@ -107,5 +108,6 @@
  if(loginMode==='logout'){try{channel?.postMessage('logout');}catch(e){}}
  let historyReload=false;
  window.addEventListener?.('pageshow',e=>{if(e.persisted){historyReload=true;window.location.reload();}});
- window.AuroraContinuity=Object.freeze({scope,offer,take,discard,expire,loginUrl,handleResponse,logout,isHistoryReload:()=>historyReload,readWindows:()=>sanitize(read().windows),saveWindows:items=>write({windows:sanitize(items)}),spv,setSpv,blockWrites,writesBlocked,clear,rect,sanitize,recoveryPlan});
+ window.AuroraContinuity=Object.freeze({scope,isRevoked:()=>revoked,offer,take,discard,expire,loginUrl,handleResponse,logout,isHistoryReload:()=>historyReload,readWindows:()=>sanitize(read().windows),saveWindows:items=>write({windows:sanitize(items)}),spv,setSpv,blockWrites,writesBlocked,clear,rect,sanitize,recoveryPlan});
 })();
+

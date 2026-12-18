@@ -1,0 +1,18 @@
+/* Operational organization — only explicit beta groups, not Home Workspace. */
+.alo-controls{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:.3rem 0 .65rem;min-width:0}
+.alo-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.alo-note{font-size:.85rem;margin:0;min-width:0}
+.alo-note:empty{display:none}
+.alo-editor-host{margin-bottom:.65rem;min-width:0}
+.alo-editor-host[hidden],[data-aurora-layout][hidden]{display:none!important}
+.alo-editor-host .ale-edit{display:inline-flex;align-items:center;gap:.55rem;border:1px solid color-mix(in srgb,currentColor 26%,transparent);border-radius:999px;min-height:44px}
+.alo-editor-host .ale-board{padding:.3rem;--ale-card-background:color-mix(in srgb,currentColor 6%,transparent)}
+.alo-editor-host .ale-card{border-radius:18px;backdrop-filter:blur(8px)}
+.alo-editor-host .ale-resize{width:36px;height:36px}
+.alo-editor-host .ale-move{padding-inline-end:40px}
+[data-aurora-layout].alo-arranged{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto;gap:.8rem}
+[data-aurora-layout].alo-arranged [data-layout-section]{min-width:0;max-width:100%;grid-column:auto!important;grid-row:auto!important}
+[data-aurora-layout].alo-arranged.alo-wide{grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows:minmax(100px,auto);align-items:stretch}
+[data-aurora-layout].alo-arranged.alo-wide [data-layout-section]{grid-column:var(--alo-col)/span var(--alo-w)!important;grid-row:var(--alo-row)/span var(--alo-h)!important}
+.alo-editor-host .ale-toolbar,.alo-actions{align-items:center}
+.alo-controls:has(+ .alo-editor-host .ale-board:not([hidden])) .alo-reset{display:none}

@@ -1,0 +1,136 @@
+/* P2 — actual operational surfaces. The editor never clones or serializes business DOM. */
+(()=>{
+ 'use strict';
+ const P=window.AuroraLayoutPreferences,E=window.AuroraLayoutEditor;
+ if(!P||!E||!document.querySelector('meta[name="asuras-glass-beta"][content="1"]'))return;
+ const labels={restauraciones:'Restauraciones',marcaciones:'Marcaciones',clientes:'Clientes',usuarios:'Usuarios',parametros:'Parámetros',semana:'Cumplimiento semanal',mes:'Cumplimiento mensual',ritmo:'Ritmo de la semana'};
+ const identity=()=>window.AuroraContinuity?.isRevoked?.()?null:{
+   scope:document.querySelector('meta[name="asuras-continuity-scope"]')?.content||'',
+   account:document.querySelector('meta[name="asuras-shell-account"]')?.content||''};
+ const stamp=JSON.stringify(identity());
+ let active=null,revoked=false;
+ const make=(tag,cls,label)=>{const n=document.createElement(tag);n.className=cls;if(label)n.textContent=label;return n;};
+ function button(label,fn){const b=make('button','btn btn-outline-secondary btn-sm',label);b.type='button';b.addEventListener('click',fn);return b;}
+ function ordered(placements){return [...placements].sort((a,b)=>a.y-b.y||a.x-b.x);}
+ function paint(entry,candidate){
+   const {group,nodes,ids}=entry;
+   const order=candidate?ordered(candidate.placements).map(p=>p.instanceId):ids;
+   const before=[...group.children];
+   if(order.some((id,i)=>before[i]!==nodes.get(id))){
+     // Moving existing nodes preserves listeners, IDs and form state.
+     for(const id of order)group.append(nodes.get(id));
+   }
+   for(const id of ids){
+     const el=nodes.get(id),p=candidate?.placements.find(x=>x.instanceId===id);
+     for(const [key,value] of [['col',p?.x+1],['row',p?.y+1],['w',p?.w],['h',p?.h]]){
+       if(p)el.style.setProperty('--alo-'+key,String(value));else el.style.removeProperty('--alo-'+key);
+     }
+   }
+   group.classList.toggle('alo-arranged',!!candidate);
+ }
+ function valid(entry){return active===entry&&!revoked&&JSON.stringify(identity())===stamp&&entry.view.contains(entry.group);}
+ function status(entry,message){entry.note.textContent=message;}
+ function destroyEditor(entry){entry.editor?.destroy();entry.editor=null;}
+ function dispose(){
+   const entry=active;if(!entry)return;active=null;
+   entry.client.close();entry.observer?.disconnect();destroyEditor(entry);
+   paint(entry,null);entry.group.classList.remove('alo-wide');entry.host.remove();entry.editorHost.remove();
+ }
+ function controls(entry){
+   destroyEditor(entry);
+   const ready=entry.snapshot&&entry.client.state().status==='ready'&&!entry.busy;
+   entry.reset.disabled=!ready;entry.retry.hidden=!!ready||entry.busy;
+   entry.editorHost.hidden=true;
+   if(!ready||!entry.wide)return;
+   const base=entry.snapshot.layouts[entry.id]||P.defaultCandidate(entry.id,entry.snapshot.revision);
+   const mounted=E.mount({host:entry.editorHost,content:entry.group,...entry.descriptor,candidate:base,cellHeight:82,
+     summary:p=>({title:labels[p.sectionType]}),onApply:c=>{void save(entry,c);}});
+   if(!mounted.ok){status(entry,'No se pudo iniciar la edición. Se conserva la vista.');return;}
+   entry.editor=mounted.value;entry.editorHost.hidden=false;
+   const pencil=entry.editorHost.querySelector('.ale-edit');
+   if(pencil){const icon=make('i','fa-solid fa-pen');icon.setAttribute('aria-hidden','true');pencil.prepend(icon);}
+ }
+ function applySnapshot(entry,snapshot){
+   entry.snapshot=snapshot;
+   paint(entry,snapshot.layouts[entry.id]||null);
+ }
+ function resize(entry){
+   if(!valid(entry))return;
+   const wide=entry.group.parentElement.clientWidth>=780;
+   if(wide===entry.wide)return;
+   const wasEditing=entry.editor?.state().phase==='editing';
+   entry.wide=wide;entry.group.classList.toggle('alo-wide',wide);controls(entry);
+   if(!wide)status(entry,wasEditing?'Edición cancelada por cambio de tamaño. La organización guardada se conserva.':'Vista adaptada. Edita la organización en una pantalla más amplia.');
+   else if(entry.snapshot&&!entry.busy)status(entry,'');
+ }
+ async function load(entry){
+   if(!valid(entry)||entry.busy)return;
+   entry.busy=true;controls(entry);status(entry,'Cargando organización…');
+   const result=await entry.client.load();if(!valid(entry)){if(active===entry)dispose();return;}
+   entry.busy=false;
+   if(result.ok){applySnapshot(entry,result.snapshot);status(entry,entry.wide?'':'Vista adaptada. Edita la organización en una pantalla más amplia.');}
+   else{entry.snapshot=null;paint(entry,null);status(entry,'Organización no disponible. Se conserva la vista original.');}
+   controls(entry);
+ }
+ async function write(entry,operation){
+   if(!valid(entry)||entry.busy)return;
+   entry.busy=true;controls(entry);status(entry,'Guardando organización…');
+   const result=await operation();if(!valid(entry)){if(active===entry)dispose();return;}
+   entry.busy=false;
+   if(result.ok){applySnapshot(entry,result.snapshot);status(entry,'Organización guardada.');}
+   else{
+     // Do not apply unconfirmed geometry. A fresh read is required even for an uncertain write.
+     entry.client.clear();entry.snapshot=null;
+     status(entry,result.code==='revision-conflict'?'La organización cambió en otra sesión. Recarga las preferencias antes de editar.':'No se pudo confirmar el guardado. Recarga las preferencias para comprobar el estado.');
+   }
+   controls(entry);(entry.editorHost.querySelector('.ale-edit')||entry.retry).focus({preventScroll:true});
+ }
+ async function save(entry,candidate){
+   if(!valid(entry)||!entry.snapshot)return;
+   const previous=entry.snapshot.layouts[entry.id]||P.defaultCandidate(entry.id,entry.snapshot.revision);
+   if(JSON.stringify(previous.placements)===JSON.stringify(candidate.placements)){controls(entry);entry.editorHost.querySelector('.ale-edit')?.focus();return;}
+   await write(entry,()=>entry.client.save(candidate));
+ }
+ async function reset(entry){
+   if(!valid(entry)||entry.busy||!entry.snapshot||entry.editor?.state().phase==='editing')return;
+   const text='Se restablecerán todas tus organizaciones, incluido Home Workspace. No se cambiarán tus datos ni las demás preferencias.';
+   const accepted=window.AuroraConfirm?.ask?await window.AuroraConfirm.ask('Restablecer organizaciones',text,{yes:'Restablecer',no:'Cancelar'}):window.confirm(text);
+   if(accepted&&valid(entry)&&!entry.editor?.state().dirty)await write(entry,()=>entry.client.resetAll(true));
+ }
+ function scan(view=document.querySelector('main[data-ag-view]')){
+   if(revoked||JSON.stringify(identity())!==stamp||!identity()?.scope||!identity()?.account){dispose();return;}
+   const group=view?.querySelector('[data-aurora-layout]');
+   if(active?.group===group&&active?.view===view)return;
+   dispose();if(!group)return;
+   const id=group.dataset.auroraLayout,descriptor=P.descriptor(id);
+   if(!descriptor||id==='home-workspace')return;
+   const ids=descriptor.surface.sections.map(s=>s.id),nodes=new Map([...group.children].map(n=>[n.dataset.layoutSection,n]));
+   if(group.children.length!==ids.length||nodes.size!==ids.length||ids.some(k=>!nodes.has(k)))return;
+   const base=document.getElementById('azoe-root')?.dataset.base;if(typeof base!=='string')return;
+   let client;try{client=P.createClient({base,identity});}catch{return;}
+   // Editor host must be a direct sibling of the operational content.
+   const host=make('div','alo-controls'),editorHost=make('div','alo-editor-host');
+   const note=make('p','alo-note');note.setAttribute('role','status');
+   const actions=make('div','alo-actions');
+   const entry={view,group,id,nodes,ids,descriptor,client,host,editorHost,note,wide:undefined,busy:false,snapshot:null};
+   entry.retry=button('Recargar organización',()=>load(entry));
+   entry.reset=button('Restablecer organizaciones',()=>reset(entry));
+   entry.reset.classList.add('alo-reset');actions.append(entry.retry,entry.reset);host.append(actions,note);group.before(host,editorHost);
+   // Keep editorHost independent so the layout engine's sibling contract stays intact.
+   active=entry;
+   resize(entry);
+   if(typeof ResizeObserver==='function'){entry.observer=new ResizeObserver(()=>resize(entry));entry.observer.observe(group.parentElement);}
+   void load(entry);
+ }
+ const dirty=()=>!!active?.editor?.state().dirty||!!active?.busy&&active.client.state().status==='saving';
+ const revoke=()=>{revoked=true;dispose();};
+ window.AuroraOperationalLayout=Object.freeze({dirty});
+ window.AuroraConfirm?.registerDirty(dirty);
+ document.addEventListener('aurora:view-unmount',dispose);
+ document.addEventListener('aurora:view-mount',e=>scan(e.detail.view));
+ document.addEventListener('aurora:workspace-change',()=>scan());
+ document.addEventListener('aurora:layout-session-revoked',revoke);
+ window.addEventListener('beforeunload',e=>{if(dirty()&&!window.AuroraConfirm?.leaving()){e.preventDefault();e.returnValue='';}});
+ window.addEventListener('pagehide',dispose);
+ scan();
+})();

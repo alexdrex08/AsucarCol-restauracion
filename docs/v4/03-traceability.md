@@ -69,3 +69,7 @@ P4 0e6fa29 aprobado 6/6 por usuario: 97 comprobaciones JS, 47 suites, 7 pruebas 
 
 ## 6.2 cerrado / 6.3 P1 Layout Preferences
 P5 07f32e4 aprobado 6/6 por usuario, 1028 comprobaciones, 48 suites, Maven/LAB y sin regresión. LAY-004/WGT-002/HWS-004: tabla independiente por cuenta, revisión monotónica, reset global confirmado, escritura serializada por PK y actualización CAS, validación estricta de esquema/geometría, API beta con principal vigente, scope y no-store. Cliente sin storage, reconciliación tras conflicto/fallo, identidad/generación y cancelación. Solo Home registrado en P1; no montaje ni nuevas vistas. 40 comprobaciones JS, 49/49 suites ejecutadas; 7 pruebas unitarias Java, 1 prueba de cadena de seguridad y 1 prueba MySQL opt-in añadidas, no ejecutadas por falta de Maven/JDK/DB aquí. Migración aditiva LAB y perfil validate documentados; no cambiar ramas anteriores, ni producción. Ver 41.
+
+
+## 6.3 P1 aprobado / P2 Operational Layout Integration
+482bd17 aprobado 8/8, con AuroraLayoutMysqlTest no omitida. P2 LAY-001/002/003/004, ACC-001: primer montaje real, Inicio (5 módulos) y Marcaciones (3 tarjetas de resumen), formas, cardinalidad exacta en cliente/servidor, movimiento/resize, persistencia explícita, reset global, cancelación y lifecycle de vista/sesión/Workspace. Formulario y DOM operativo conservados. Adaptación estrecha de solo lectura sin sobreescribir. 45 comprobaciones JS nuevas con DOM/HTTP simulados; Java y visual LAB pendientes. Home flotante y ampliación de cobertura no se declaran completados. Ver 42.

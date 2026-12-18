@@ -20,3 +20,6 @@ Prueba opcional real AuroraLayoutMysqlTest requiere schema LOCAL dedicado y VAC�
 
 ## Gate
 Verificar commit/rama, suites, Maven, LAB y tabla nueva sin pérdida de datos; ejecutar MySQL dedicado y confirmar no regresión. P2 tras aprobación: primeras vistas reales y validación de superficies. 
+
+
+Informe de usuario: 8/8 aprobadas en 482bd17, incluyendo Maven, AuroraLayoutPersistenceTest, AuroraLayoutMysqlTest no omitida, tabla LAB y continuidad. P1 cerrado.

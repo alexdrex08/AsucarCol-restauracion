@@ -19,8 +19,8 @@
     <div th:replace="~{fragments/flash :: notice('success', ${mensaje})}"></div>
     <div th:if="${resumen != null}">
     <p id="marcacion-confirmacion-error" class="alert alert-danger d-none" role="alert"></p>
-    <div class="marcacion-hero" data-ag-window="cumplimiento" data-ag-title="Cumplimiento y faltantes" data-ag-alias="ventas|resumen de ventas|metas|ritmo|resumen comercial|cumplimiento semanal|cumplimiento mensual|faltantes|presupuesto cumplido">
-      <section class="card glass-kpi" th:with="s=${semanaVisible}" aria-label="Cumplimiento semanal">
+    <div class="marcacion-hero" data-aurora-layout="marcaciones-resumen" data-ag-window="cumplimiento" data-ag-title="Cumplimiento y faltantes" data-ag-alias="ventas|resumen de ventas|metas|ritmo|resumen comercial|cumplimiento semanal|cumplimiento mensual|faltantes|presupuesto cumplido">
+      <section class="card glass-kpi" data-layout-section="semana" th:with="s=${semanaVisible}" aria-label="Cumplimiento semanal">
         <div class="ag-kpi-head"><h2 class="h6 glass-eyebrow mb-0">Semana <span th:text="${semanaNumero}"></span></h2><small th:text="${s.inicio} + ' — ' + ${s.fin}"></small></div>
         <div class="ag-kpi-main">
           <div class="ag-ring" th:data-ag-progress="${s.cumplimiento}">
@@ -32,7 +32,7 @@
         <div class="ag-kpi-foot" th:if="${s.objetivo != null}"><small>Faltante semanal</small><strong th:text="${@marcacionFormato.cop(s.objetivo.faltante)}"></strong><small class="w-100" th:text="${s.objetivo.equivalentesA} + ' A o ' + ${s.objetivo.equivalentesB} + ' B'"></small></div>
         <p class="ag-caption" th:if="${s.presupuesto == null}">Configura el presupuesto para calcular el cumplimiento.</p>
       </section>
-      <section class="card glass-kpi" aria-label="Cumplimiento mensual">
+      <section class="card glass-kpi" data-layout-section="mes" aria-label="Cumplimiento mensual">
         <div class="ag-kpi-head"><h2 class="h6 glass-eyebrow mb-0">Mes comercial</h2><small th:text="${analitica.inicio} + ' — ' + ${analitica.fin}"></small></div>
         <div class="ag-kpi-main">
           <div class="ag-ring" th:data-ag-progress="${resumen.cumplimiento}">
@@ -44,7 +44,7 @@
         <div class="ag-kpi-foot" th:if="${analitica.meta100 != null}"><small>Faltante mensual</small><strong th:text="${@marcacionFormato.cop(analitica.meta100.faltante)}"></strong><small class="w-100" th:text="${analitica.meta100.equivalentesA} + ' A o ' + ${analitica.meta100.equivalentesB} + ' B'"></small></div>
         <p class="ag-caption" th:unless="${resumen.completo}">Presupuesto mensual incompleto.</p>
       </section>
-      <section class="card glass-kpi ag-rhythm">
+      <section class="card glass-kpi ag-rhythm" data-layout-section="ritmo">
         <h2 class="h6 glass-eyebrow mb-1">Ritmo de la semana</h2>
         <strong class="ag-value" th:text="${semanaVisible.objetivo == null ? '—' : @marcacionFormato.cop(semanaVisible.objetivo.requeridoDiario)}"></strong>
         <p>Venta necesaria por día disponible</p>
@@ -134,3 +134,4 @@
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 <div th:replace="~{fragments/scripts :: scripts}"></div>
 </body></html>
+
