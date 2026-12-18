@@ -62,3 +62,6 @@ P5.1: referencia audiovisual Search aplicada, P5 aún en validación; conservar 
 
 
 6.2 P4 aprobado 6/6 por usuario en 0e6fa29: 97 comprobaciones, 47 suites, las siete pruebas Java, Maven/LAB y continuidad conformes. P5 Layout Quality, State & Error entregado: coherencia de lotes, deadline y cancelación de lecturas, integración determinista P1–P4 y Shield simulado. 1028 comprobaciones P5, 48/48 suites JS en copia aislada. Gate de cierre 6.2 pendiente de aprobación. 6.3 P1 persistencia por cuenta, revisión y reset global tras aprobación; montaje real y validación visual en 6.3, no en 6.2. Ver 40.
+
+
+Sprint 6.2 cerrado y aprobado 6/6 en 07f32e4 (1028 comprobaciones, 48 suites, Maven/LAB y continuidad conformes). Sprint 6.3 P1 Layout Preferences entregado en rama beta-4/sprint-6.3-home-layout desde commit aprobado: agregado MySQL independiente por cuenta, revisiones, reset global, API beta, cliente de persistencia explícito y validación de Home. 40 comprobaciones JS nuevas, 49/49 suites en copia aislada. Pruebas Java, migración LAB y MySQL dedicado pendientes de usuario. P2 integra primeras vistas, P3 Home, P4 adaptación/blur, P5 regresión. Ver 41.

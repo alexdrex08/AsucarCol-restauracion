@@ -12,3 +12,7 @@ Suite tests/aurora-layout-quality.test.cjs con módulos P1–P4 y Shield reales 
 ## Gate de cierre
 Actualizar commit, node tests/aurora-layout-quality.test.cjs, node tests/run-all.cjs; mvn test y LAB aislado (flag beta usual) y regresión operativa. Aprobación explícita cierra 6.2, sin declarar UI real validada.
 Siguiente 6.3 P1: preferencias por cuenta en servidor, revisiones y reset global (12/16/17). Luego P2 edición de vistas gradualmente, P3 Home/widgets, P4 cobertura/launcher/foco/adaptación, P5 regresión integrada. No saltar etapas ni introducir persistencia local como sustituto. Conservar deuda visual NAV-P4-04/AGB-REF-001, referencia Home 31 y estabilidad 3.3.1.
+
+
+## Aprobación posterior
+Usuario confirma 6/6 en 07f32e4: 1028 comprobaciones, 48 suites, Maven/LAB, ausencia de regresión y cierre explícito de 6.2. Validación visual diferida hasta integración. 6.3 parte desde este commit en rama independiente.

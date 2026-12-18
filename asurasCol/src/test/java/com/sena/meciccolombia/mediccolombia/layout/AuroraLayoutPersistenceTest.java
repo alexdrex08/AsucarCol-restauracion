@@ -1,0 +1,128 @@
+package com.sena.meciccolombia.mediccolombia.layout;
+
+import com.sena.meciccolombia.mediccolombia.security.MyUserDetails;
+import com.sena.meciccolombia.mediccolombia.web.layout.AuroraLayoutController;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.core.Authentication;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static com.sena.meciccolombia.mediccolombia.layout.AuroraLayoutContract.*;
+
+class AuroraLayoutPersistenceTest {
+    static final String WIDGET="w-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    static final String EMPTY="{\"schemaVersion\":1,\"layouts\":{}}";
+    static byte[] bytes(String s){return s.getBytes(StandardCharsets.UTF_8);}
+    static String request(long revision,String placements) {
+        return "{\"schemaVersion\":1,\"baseRevision\":"+revision+",\"candidate\":{\"schemaVersion\":1,\"surfaceId\":\"home-workspace\",\"baseRevision\":"+revision+",\"viewportClass\":\"desktop\",\"placements\":"+placements+"}}";
+    }
+    static String placement(String id,String type,int x,int y,int w,int h) {
+        return "{\"instanceId\":\""+id+"\",\"sectionType\":\""+type+"\",\"x\":"+x+",\"y\":"+y+",\"w\":"+w+",\"h\":"+h+"}";
+    }
+    static byte[] save(long revision){
+        return bytes(request(revision,"["+placement(WIDGET,"marcaciones-hoy",0,0,1,1)+"]"));
+    }
+    static byte[] resetBody(long revision,boolean confirm){
+        return bytes("{\"schemaVersion\":1,\"baseRevision\":"+revision+",\"confirm\":"+confirm+"}");
+    }
+    @Test void strictGeometryAndCatalogue() {
+        var updated=update(HOME,save(0));assertEquals(1,updated.layout().placements().size());
+        for(String p:List.of(
+            placement(WIDGET,"unknown",0,0,1,1),
+            placement(WIDGET,"marcaciones-hoy",0,0,1,2),
+            placement(WIDGET,"marcaciones-hoy",128,0,1,1),
+            placement("123456789","marcaciones-hoy",0,0,1,1),
+            placement(WIDGET,"marcaciones-hoy",-1,0,1,1)))
+            assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"["+p+"]"))));
+        String p=placement(WIDGET,"marcaciones-hoy",0,0,1,1);
+        assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"["+p+","+p+"]"))));
+        String overlap=placement("w-bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","marcaciones-hoy",0,0,1,1);
+        assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"["+p+","+overlap+"]"))));
+        assertThrows(Invalid.class,()->update("unknown",save(0)));
+        assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"[]").replace("\"desktop\"","\"mobile\""))));
+    }
+    @Test void rejectsOwnerDataDuplicateKeysAndTrailingJson() {
+        String valid=new String(save(0),StandardCharsets.UTF_8);
+        for(String s:List.of(valid.replaceFirst("\\{","{\"ownerId\":2,"),
+            valid.replaceFirst("\\{","{\"schemaVersion\":1,"),
+            valid+" {}",valid.replace("\"x\":0","\"x\":0.5"),valid.replace("\"x\":0","\"x\":\"0\""),
+            valid.replace("\"w\":1","\"w\":1,\"value\":42")))
+            assertThrows(Invalid.class,()->update(HOME,bytes(s)));
+        assertThrows(Invalid.class,()->update(HOME,new byte[MAX_BYTES+1]));
+        assertThrows(Invalid.class,()->reset(resetBody(0,false)));
+        assertThrows(Invalid.class,()->reset(bytes("{\"schemaVersion\":1,\"baseRevision\":0,\"confirm\":\"true\"}")));
+    }
+    @Test void roundTripKeepsOnlyGeometryAndRebasesRevision() {
+        var data=Map.of(HOME,update(HOME,save(0)).layout());
+        var encoded=encode(data);assertFalse(encoded.contains("baseRevision"));assertFalse(encoded.contains("owner"));
+        assertEquals(data,stored(encoded));assertEquals(7,snapshot(7,data).layouts().get(HOME).baseRevision());
+        assertThrows(Corrupt.class,()->stored("{\"schemaVersion\":2,\"layouts\":{}}"));
+        assertThrows(Corrupt.class,()->stored("invalid"));
+    }
+    @Test void isolatedAccountsResetAndConflicts() {
+        AuroraLayoutStore store=mock(AuroraLayoutStore.class);
+        Map<Long,AuroraLayoutStore.Row> rows=new HashMap<>();
+        when(store.find(anyLong(),anyBoolean())).thenAnswer(i->Optional.ofNullable(rows.get(i.getArgument(0))));
+        doAnswer(i->{rows.putIfAbsent(i.getArgument(0),new AuroraLayoutStore.Row(0,i.getArgument(1)));return null;}).when(store).ensure(anyLong(),anyString());
+        when(store.replace(anyLong(),anyLong(),anyString())).thenAnswer(i->{
+            long owner=i.getArgument(0),rev=i.getArgument(1);var current=rows.get(owner);
+            if(current.revision()!=rev)return false;rows.put(owner,new AuroraLayoutStore.Row(rev+1,i.getArgument(2)));return true;
+        });
+        var service=new AuroraLayoutService(store);
+        assertEquals(0,service.read(1).revision());assertTrue(rows.isEmpty());
+        assertEquals(1,service.save(1,HOME,save(0)).revision());
+        assertTrue(service.read(2).layouts().isEmpty());
+        assertEquals(1,service.save(2,HOME,save(0)).revision());
+        assertThrows(Conflict.class,()->service.save(1,HOME,save(0)));
+        var reset=service.resetAll(1,resetBody(1,true));assertEquals(2,reset.revision());assertTrue(reset.layouts().isEmpty());
+        assertEquals(1,service.read(2).layouts().size());
+        assertThrows(Conflict.class,()->service.save(1,HOME,save(1)));
+        assertThrows(Invalid.class,()->service.resetAll(2,resetBody(1,false)));
+        assertEquals(1,service.read(2).revision());
+        assertEquals(3,service.resetAll(1,resetBody(2,true)).revision());
+        assertEquals(1,service.read(2).revision());
+    }
+    @Test void corruptStoredDataCannotBeOverwritten() {
+        var store=mock(AuroraLayoutStore.class);
+        when(store.find(1,true)).thenReturn(Optional.of(new AuroraLayoutStore.Row(2,"corrupt")));
+        var service=new AuroraLayoutService(store);
+        assertThrows(Corrupt.class,()->service.save(1,HOME,save(2)));
+        assertThrows(Corrupt.class,()->service.resetAll(1,resetBody(2,true)));
+        verify(store,never()).replace(anyLong(),anyLong(),anyString());
+    }
+    private static Authentication actor(long id){
+        var auth=mock(Authentication.class);var user=mock(MyUserDetails.class);
+        when(auth.isAuthenticated()).thenReturn(true);when(auth.getPrincipal()).thenReturn(user);when(user.isEnabled()).thenReturn(true);
+        when(user.getId()).thenReturn(id);when(user.getRol()).thenReturn("ADMIN");return auth;
+    }
+    @Test void controllerAuthorizationAndScope() {
+        var service=mock(AuroraLayoutService.class);var api=new AuroraLayoutController(service);
+        var req=new MockHttpServletRequest();var auth=actor(8);
+        assertEquals(403,api.read(null,req,"s").getStatusCode().value());
+        assertEquals(403,api.read(auth,req,"s").getStatusCode().value());
+        var session=req.getSession();session.setAttribute("aurora.continuity.scope","s");
+        session.setAttribute("aurora.continuity.scope.owner","9:ADMIN");
+        assertEquals(403,api.read(auth,req,"s").getStatusCode().value());
+        session.setAttribute("aurora.continuity.scope.owner","8:ADMIN");
+        assertEquals(403,api.read(auth,req,"old").getStatusCode().value());
+        req.setQueryString("ownerId=9");assertEquals(400,api.read(auth,req,"s").getStatusCode().value());
+        req.setQueryString(null);verifyNoInteractions(service);
+        when(service.read(8)).thenReturn(snapshot(0,Map.of()));
+        assertEquals(200,api.read(auth,req,"s").getStatusCode().value());
+        assertEquals("no-store",api.read(auth,req,"s").getHeaders().getCacheControl());
+        verify(service,times(2)).read(8);
+    }
+    @Test void controllerReportsConflictAndBoundsWithoutExposingData() {
+        var service=mock(AuroraLayoutService.class);var api=new AuroraLayoutController(service);
+        var req=new MockHttpServletRequest();var auth=actor(8);var session=req.getSession();
+        session.setAttribute("aurora.continuity.scope","s");session.setAttribute("aurora.continuity.scope.owner","8:ADMIN");
+        req.setContent(new byte[MAX_BYTES+1]);assertEquals(413,api.save(HOME,auth,req,"s").getStatusCode().value());
+        verifyNoInteractions(service);
+        req.setContent(save(0));when(service.save(eq(8L),eq(HOME),any(byte[].class))).thenThrow(new Conflict());
+        var result=api.save(HOME,auth,req,"s");assertEquals(409,result.getStatusCode().value());assertNull(result.getBody());
+        when(service.read(8)).thenAnswer(i->{session.setAttribute("aurora.continuity.scope","new");return snapshot(0,Map.of());});
+        assertEquals(403,api.read(auth,req,"s").getStatusCode().value());
+    }
+}

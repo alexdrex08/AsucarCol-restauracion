@@ -38,6 +38,9 @@ class AuroraShieldSecurityTest {
     // Test-only endpoints: exercise real filters without database mutations.
     @RestController
     static class Endpoints {
+        @GetMapping("/api/aurora/layouts") String layoutRead(){return "ok";}
+        @PutMapping("/api/aurora/layouts/home-workspace") String layoutSave(){return "ok";}
+        @PostMapping("/api/aurora/layouts/reset") String layoutReset(){return "ok";}
         @PostMapping("/api/restauraciones/crear") String restauracion(){return "ok";}
         @DeleteMapping("/api/usuario/{id}/foto") String foto(){return "ok";}
         @PutMapping("/api/usuarios/{id}") String usuario(){return "ok";}
@@ -95,6 +98,14 @@ class AuroraShieldSecurityTest {
         mvc.perform(delete("/api/usuario/1/foto").with(user("u").roles("USER")).with(csrf().asHeader())).andExpect(status().isOk());
         mvc.perform(post("/azoe").with(user("u").roles("USER"))).andExpect(status().isForbidden());
         mvc.perform(post("/azoe").with(user("u").roles("USER")).with(csrf())).andExpect(status().isOk());
+    }
+    @Test void layoutEndpointsUseActualSecurityChain() throws Exception {
+        mvc.perform(get("/api/aurora/layouts")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/api/aurora/layouts").with(user("u").roles("USER"))).andExpect(status().isOk());
+        mvc.perform(put("/api/aurora/layouts/home-workspace").with(user("u").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(put("/api/aurora/layouts/home-workspace").with(user("u").roles("USER")).with(csrf().asHeader())).andExpect(status().isOk());
+        mvc.perform(post("/api/aurora/layouts/reset").with(user("u").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/aurora/layouts/reset").with(user("u").roles("USER")).with(csrf().asHeader())).andExpect(status().isOk());
     }
     @Test void rolesYDiagnostico() throws Exception {
         mvc.perform(put("/api/usuarios/1").with(user("u").roles("USER")).with(csrf())).andExpect(status().isForbidden());
