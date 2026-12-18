@@ -1,0 +1,59 @@
+/* Home render and gallery contracts, based only on the reviewed widget DTOs. */
+(()=>{
+ 'use strict';
+ const C=window.AuroraWidgetCatalog,R=window.AuroraWidgetReader,M=window.AuroraLayoutModel;
+ if(!C||!R||!M)return;
+ const GRID=window.AuroraLayoutPreferences?.homeGrid;if(!GRID)return;
+ const surface=Object.freeze({id:'home-workspace',schemaVersion:1,placementPolicy:'bounded',sections:C.layoutSections()});
+ const categories=Object.freeze([{id:'marcaciones',title:'Marcaciones',types:Object.freeze(C.descriptors.map(d=>d.typeId))}]);
+ const descriptions=Object.freeze({'marcaciones-hoy':'Cantidad de marcaciones registradas hoy.',
+   'marcaciones-presupuesto-semanal':'Importe del presupuesto de la semana comercial.',
+   'marcaciones-cumplimiento-semanal':'Porcentaje de cumplimiento de la semana comercial.'});
+ const empty=revision=>({schemaVersion:1,surfaceId:surface.id,baseRevision:revision,viewportClass:'desktop',placements:[]});
+ const fitted=c=>M.validateCandidate(surface,GRID,c).ok;
+ function instanceId(crypto){
+   try{
+     if(typeof crypto?.randomUUID==='function')return 'w-'+crypto.randomUUID();
+     const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+     const s=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+     return 'w-'+s.slice(0,8)+'-'+s.slice(8,12)+'-'+s.slice(12,16)+'-'+s.slice(16,20)+'-'+s.slice(20);
+   }catch{return null;}
+ }
+ const order=placements=>[...placements].sort((a,b)=>a.y-b.y||a.x-b.x);
+ function findSlot(candidate,type,w,h,id){
+   const d=C.get(type);if(!d||!d.dimensionConstraints.allowedShapes.some(s=>s.w===w&&s.h===h)||!fitted(candidate))return null;
+   if(candidate.placements.some(p=>p.instanceId===id))return null;
+   for(let y=0;y+h<=GRID.rows;y++)for(let x=0;x+w<=GRID.columns;x++){
+     const p={instanceId:id,sectionType:type,x,y,w,h};
+     if(M.validateCandidate(surface,GRID,{...candidate,placements:[...candidate.placements,p]}).ok)return p;
+   }
+   // If total free area is fragmented, let the existing engine reflow surrounding cards.
+   const E=window.AuroraLayoutPlacement;
+   if(E)for(let y=0;y+h<=GRID.rows;y++)for(let x=0;x+w<=GRID.columns;x++){
+     const p={instanceId:id,sectionType:type,x,y,w,h};
+     if(E.propose(surface,GRID,candidate,{kind:'add',placement:p}).ok)return p;
+   }
+   return null;
+ }
+ function info(p,data,{preview=false}={}){
+   const d=C.get(p.sectionType);if(!d)return null;
+   const output=R.present(p.sectionType,data);
+   const ready=output.state==='ready'||output.state==='stale';
+   const large=p.h>=2,wide=p.w>=2,largest=p.w>=3&&large;
+   const details=[];
+   if(preview){
+     if(wide)details.push(p.sectionType==='marcaciones-hoy'?'Fecha de registro':'Periodo comercial');
+     if(large)details.push(p.sectionType==='marcaciones-cumplimiento-semanal'?'Días registrados':'Presupuesto de domingo a sábado');
+     if(largest)details.push('Cobertura de registros');
+   }else if(!ready){details.push(output.detail);}
+   else{
+     if(wide)details.push(p.sectionType==='marcaciones-hoy'?data.from:data.from+' – '+data.through);
+     if(large)details.push(p.sectionType==='marcaciones-cumplimiento-semanal'?data.registeredDays+' día(s) registrado(s)':'Presupuesto de domingo a sábado');
+     if(largest)details.push(data.registeredDays+' de 7 días con registro');
+     if(output.state==='stale')details.push('Datos pendientes de actualizar');
+   }
+   return {title:d.title,value:preview?'—':output.valueText,state:preview?'preview':output.state,
+     details,progress:!preview&&ready&&large&&p.sectionType==='marcaciones-cumplimiento-semanal'?Math.min(100,data.value):null};
+ }
+ window.AuroraHomeWidgets=Object.freeze({grid:GRID,surface,categories,descriptions,empty,fitted,order,findSlot,instanceId,info});
+})();

@@ -69,11 +69,14 @@
 <th:block th:if="${auroraGlassBeta}">
 <button type="button" id="ag-home-launch" aria-label="Abrir Home Workspace" aria-controls="ag-home-control" aria-expanded="false">▦ Home</button>
 <dialog id="ag-home-control" aria-labelledby="ag-home-control-title">
- <header class="hws-heading"><div><small>ASURAS · AURORA BETA</small><h2 id="ag-home-control-title">Home Workspace</h2><p>Tu centro de control</p></div><button type="button" data-hws-close aria-label="Cerrar Home Workspace">×</button></header>
- <p class="hws-note">Piloto de accesos · Distribución temporal, no persistente.</p>
- <div class="hws-actions"><button type="button" data-hws-edit>Editar widgets</button><button type="button" data-hws-close>Cerrar Home</button></div>
- <section data-hws-catalog hidden aria-label="Catálogo"><h3>Añadir widgets</h3><div data-hws-options></div></section>
+ <header class="hws-heading"><h2 id="ag-home-control-title">Home Workspace</h2><button type="button" data-hws-close aria-label="Cerrar Home Workspace">×</button></header>
+ <div class="hws-actions"><button type="button" data-hws-add hidden>+ Añadir widgets</button><button type="button" data-hws-refresh hidden>Actualizar datos</button><button type="button" data-hws-retry hidden>Recargar organización</button></div>
+ <div data-hws-editor></div>
  <section data-hws-grid aria-label="Tus widgets"></section><p data-hws-status role="status" aria-live="polite"></p>
+ <dialog data-hws-gallery aria-labelledby="hws-gallery-title">
+  <header class="hws-heading"><h2 id="hws-gallery-title">Galería de widgets</h2><button type="button" data-hws-gallery-close aria-label="Cerrar galería">×</button></header>
+  <div data-hws-options></div>
+ </dialog>
 </dialog>
 </th:block>
 </header>

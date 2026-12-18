@@ -68,3 +68,5 @@ Sprint 6.2 cerrado y aprobado 6/6 en 07f32e4 (1028 comprobaciones, 48 suites, Ma
 
 
 6.3 P1 aprobado 8/8 en 482bd17: 40 comprobaciones, 49 suites, Maven, MySQL real dedicado y tabla LAB correctos; sin regresiones. P2 integración operativa real en grupos de Inicio y Marcaciones, organización por cuenta, edición/resumen, guardado confirmado y reset global, adaptación estrecha sin escritura; 45 comprobaciones nuevas y regresión global. Ver 42. P3 Home Workspace real después de aprobación. 
+
+6.3 P2 aprobado 15/15 en b445c7c; primera edición de Inicio/Marcaciones, persistencia y continuidad conformes. P3 Home Workspace real: catálogo inicial de Marcaciones, galería por módulo con 7 formas, información según tamaño, edición/reflow, lectura real y guardado confirmado por cuenta. 70 comprobaciones JS nuevas, 51/51 suites. Se registra sugerencia de biblioteca de referencia sin dependencia nueva y categoría Imagen personal propuesta para P3.1 con almacenamiento seguro; P4 mantiene blur por cobertura, salida/motion y adaptación visual; P5 regresión. Ver 43. 

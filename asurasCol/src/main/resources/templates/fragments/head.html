@@ -94,7 +94,6 @@
     <link rel="stylesheet" th:href="@{/css/aurora-hotfix.css}">
     <meta th:if="${auroraGlassBeta}" name="asuras-glass-beta" content="1">
     <link th:if="${auroraGlassBeta}" rel="stylesheet" th:href="@{/css/aurora-home-control-beta.css}">
-    <script th:if="${auroraGlassBeta}" th:src="@{/js/aurora-home-control-beta.js}" defer></script>
     <script th:src="@{/js/aurora-tables.js}" defer></script>
     <link rel="stylesheet" th:href="@{/css/aurora-navigation-experience.css}">
     <link rel="stylesheet" th:href="@{/css/aurora-navigation-responsive.css}">
@@ -107,4 +106,8 @@
     <script th:if="${auroraGlassBeta}" th:src="@{/js/aurora-widget-catalog.js}" defer></script>
     <script th:if="${auroraGlassBeta}" th:src="@{/js/aurora-layout-preferences.js}" defer></script>
     <script th:if="${auroraGlassBeta}" th:src="@{/js/aurora-layout-operational.js}" defer></script>
+    <link th:if="${auroraGlassBeta}" rel="stylesheet" th:href="@{/css/aurora-home-workspace.css}">
+    <script th:if="${auroraGlassBeta}" th:src="@{/js/aurora-widget-reader.js}" defer></script>
+    <script th:if="${auroraGlassBeta}" th:src="@{/js/aurora-home-widgets.js}" defer></script>
+    <script th:if="${auroraGlassBeta}" th:src="@{/js/aurora-home-workspace.js}" defer></script>
 </head>

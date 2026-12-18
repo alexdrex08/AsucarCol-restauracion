@@ -43,6 +43,15 @@ class AuroraLayoutPersistenceTest {
         assertThrows(Invalid.class,()->update("unknown",save(0)));
         assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"[]").replace("\"desktop\"","\"mobile\""))));
     }
+    @Test void fittedHomeWritesAndLegacyReadCompatibility() {
+        String last=placement(WIDGET,"marcaciones-hoy",3,3,1,1);
+        assertEquals(3,update(HOME,bytes(request(0,"["+last+"]"))).layout().placements().get(0).x());
+        String outside=placement(WIDGET,"marcaciones-hoy",4,0,1,1);
+        assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"["+outside+"]"))));
+        assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"["+placement(WIDGET,"marcaciones-hoy",3,0,2,1)+"]"))));
+        var legacy=new Layout("desktop",List.of(new Placement(WIDGET,"marcaciones-hoy",4,0,1,1)));
+        assertEquals(legacy,stored(encode(Map.of(HOME,legacy))).get(HOME));
+    }
     @Test void operationalSurfacesRequireExactSectionsAndGeometry() {
         String surface="marcaciones-resumen";
         String week=placement("semana","semana",0,0,1,1);

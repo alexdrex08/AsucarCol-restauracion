@@ -69,12 +69,13 @@
  // Mount only into an explicitly supplied, empty host. The operational content
  // remains in its original sibling subtree, with existing form values/listeners.
  // The integrator supplies viewport geometry and an optional trusted text summary.
- function mount({host,content=null,surface,grid,candidate,summary,cellHeight=72,gap=8,onApply}={}){
+ function mount({host,content=null,surface,grid,candidate,summary,cellHeight=72,gap=8,onApply,onEditChange,allowRemove=false,animateReflow=false}={}){
    if(!host||host.nodeType!==1||host.childNodes.length||!host.ownerDocument||
        (content&&(content.nodeType!==1||content.ownerDocument!==host.ownerDocument||
        content.parentNode!==host.parentNode||content===host))||
        (summary!==undefined&&typeof summary!=='function')||
        (onApply!==undefined&&typeof onApply!=='function')||
+       (onEditChange!==undefined&&typeof onEditChange!=='function')||
        !Number.isFinite(cellHeight)||cellHeight<24||!Number.isFinite(gap)||gap<0)return fail('invalid-editor-host');
    const result=createSession(surface,grid,candidate);if(!result.ok)return result;
    const S=result.value,validatedGrid=M.validateGrid(surface,grid).value;
@@ -95,7 +96,9 @@
    selection.addEventListener('change',()=>{selected=selection.value;render();});
    const directions=[['←','Izquierda / reducir ancho',-1,0],['→','Derecha / ampliar ancho',1,0],['↑','Arriba / reducir alto',0,-1],['↓','Abajo / ampliar alto',0,1]];
    const arrows=directions.map(([label,name,x,y])=>{const b=button(label,'ale-direction',()=>step(operation.value,selected,x,y));b.setAttribute('aria-label',name);return b;});
-   tools.append(selection,operation,...arrows);toolbar.append(pencil,apply,cancel);root.append(toolbar,hint,tools,board,status);
+   tools.append(selection,operation,...arrows);
+   const remove=allowRemove?button('Quitar widget','ale-remove',()=>{if(selected)perform({kind:'remove',instanceId:selected});}):null;
+   if(remove)tools.append(remove);toolbar.append(pencil,apply,cancel);root.append(toolbar,hint,tools,board,status);
    let selected=null,pointer=null,originalFlags=null,destroyed=false;
    const cards=new Map(),labels=new Map();
    const descriptor=M.defineSurface(surface).value;
@@ -127,6 +130,9 @@
      return {el,move,resize,title,detail,geometry};
    }
    function render(){
+     const motion=animateReflow&&typeof window.matchMedia==='function'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+     const previous=new Map();
+     if(motion)for(const [id,card] of cards){previous.set(id,card.el.getBoundingClientRect());card.animation?.cancel();}
      const state=S.state(),editing=state.phase==='editing',c=state.candidate;
      pencil.hidden=editing;apply.hidden=cancel.hidden=hint.hidden=tools.hidden=board.hidden=!editing;
      apply.disabled=!!state.gesture;cancel.disabled=false;
@@ -140,6 +146,7 @@
      }
      selection.value=selected??'';selection.disabled=operation.disabled=!selected||!!state.gesture;
      for(const b of arrows)b.disabled=!selected||!!state.gesture;
+     if(remove)remove.disabled=!selected||!!state.gesture;
      for(const p of c.placements){
        let card=cards.get(p.instanceId);if(!card){card=makeCard(p);cards.set(p.instanceId,card);}
        const label=labelFor(p);card.title.textContent=label.title;card.detail.textContent=label.detail;card.detail.hidden=!label.detail;
@@ -152,13 +159,24 @@
      }
      board.style.gridTemplateRows=validatedGrid.rows===null?'':validatedGrid.rows===0?'none':'repeat('+validatedGrid.rows+', var(--ale-row))';
      board.dataset.empty=String(!c.placements.length);
+     if(motion)for(const [id,card] of cards){
+       const old=previous.get(id),next=card.el.getBoundingClientRect();
+       if(!old||!next.width||!next.height||!card.el.animate)continue;
+       if(old.left!==next.left||old.top!==next.top||old.width!==next.width||old.height!==next.height)
+         card.animation=card.el.animate([{transformOrigin:'top left',transform:'translate('+(old.left-next.left)+'px,'+(old.top-next.top)+'px) scale('+old.width/next.width+','+old.height/next.height+')'},{transformOrigin:'top left',transform:'none'}],{duration:170,easing:'cubic-bezier(.2,.8,.25,1)'});
+     }
    }
    function restoreContent(){if(content&&originalFlags){content.hidden=originalFlags.hidden;content.inert=originalFlags.inert;originalFlags=null;}}
    function enter(){
      if(destroyed||!S.open().ok)return;
      if(content){originalFlags={hidden:content.hidden,inert:content.inert};content.inert=true;content.hidden=true;}
      selected=null;operation.value='move';render();announce('Modo edición. Los cambios no se guardan todavía.');
-     (selection.disabled?cancel:selection).focus();
+     (selection.disabled?cancel:selection).focus();onEditChange?.(true);
+   }
+   function perform(op){
+     if(destroyed||pointer)return fail('editor-not-ready');
+     const r=S.perform(op);if(r.ok&&op.kind==='add')selected=op.placement.instanceId;
+     report(r);render();return r;
    }
    function step(kind,id,dx,dy){if(!id||pointer||destroyed)return;selected=id;report(S.step(kind,id,dx,dy));render();}
    function pointerStart(e,kind,id){
@@ -196,6 +214,7 @@
      const r=commit?S.apply():S.cancel();if(!r.ok)return;
      restoreContent();render();pencil.focus();
      announce(commit?'Distribución aplicada en memoria.':'Edición cancelada. Se restauró la distribución original.');
+     onEditChange?.(false);
      if(commit&&onApply)onApply(r.value);
    }
    root.addEventListener('keydown',e=>{
@@ -208,7 +227,7 @@
      if(destroyed)return;destroyed=true;
      if(pointer)releasePointer(pointer.id);S.dispose();restoreContent();cards.clear();labels.clear();root.remove();
    }
-   return ok(Object.freeze({state:S.state,destroy}));
+   return ok(Object.freeze({state:S.state,destroy,perform,open:enter,cancel:()=>finish(false)}));
  }
  window.AuroraLayoutEditor=Object.freeze({version:1,createSession,mount});
 })();

@@ -5,6 +5,7 @@
  if(M?.version!==1||C?.version!==1)return;
  const freeze=Object.freeze,HOME='home-workspace',GRID=freeze({columns:128,rows:128}),MAX=256;
  const surface=freeze({id:HOME,schemaVersion:1,placementPolicy:'bounded',sections:C.layoutSections()});
+ const homeGrid=freeze({columns:4,rows:4});
  const operationGrid=freeze({columns:3,rows:8});
  const groups=freeze({'inicio-modulos':freeze(['restauraciones','marcaciones','clientes','usuarios','parametros']),
    'marcaciones-resumen':freeze(['semana','mes','ritmo'])});
@@ -103,7 +104,7 @@
      if(closed)return Promise.resolve(result(false,'closed'));sync();
      if(pending)return Promise.resolve(result(false,'busy'));
      if(status!=='ready'||!snapshot)return Promise.resolve(result(false,'reload-required'));
-     const c=candidate(raw,snapshot.revision,raw?.surfaceId);if(!c)return Promise.resolve(result(false,'invalid-candidate'));
+     const c=candidate(raw,snapshot.revision,raw?.surfaceId);if(!c||(c.surfaceId===HOME&&!M.validateCandidate(surface,homeGrid,c).ok))return Promise.resolve(result(false,'invalid-candidate'));
      const expected=snapshot.revision;
      return execute('PUT','/'+c.surfaceId,{schemaVersion:1,baseRevision:expected,candidate:c},expected);
    }
@@ -117,5 +118,5 @@
    function close(){clear();closed=true;}
    return freeze({state,load,save,resetAll,clear,close});
  }
- window.AuroraLayoutPreferences=freeze({version:1,validateSnapshot,createClient,descriptor,defaultCandidate});
+ window.AuroraLayoutPreferences=freeze({version:1,validateSnapshot,createClient,descriptor,defaultCandidate,homeGrid});
 })();

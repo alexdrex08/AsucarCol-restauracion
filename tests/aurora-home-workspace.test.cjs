@@ -1,0 +1,105 @@
+/* P3: actual layout, gallery/renderer, persistence and reader with synthetic DOM/HTTP. */
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const dir=path.join(__dirname,'../asurasCol/src/main/resources/static/js');
+let n=0;const check=(v,m)=>{assert.ok(v,m);n++;};
+const events=()=>({listeners:{},addEventListener(k,fn){(this.listeners[k]??=[]).push(fn);},fire(k,e={}){for(const fn of this.listeners[k]||[])fn(e);}});
+class El{
+ constructor(tag,doc){Object.assign(this,events());this.tagName=tag.toUpperCase();this.nodeType=1;this.ownerDocument=doc;this.children=[];this.parentNode=null;this.attrs={};this.dataset={};this.hidden=false;this.inert=false;this.disabled=false;this.value='';this.className='';this.textContent='';this.open=false;this.style={setProperty:(k,v)=>this.style[k]=v,removeProperty:k=>delete this.style[k]};}
+ get childNodes(){return this.children;}get parentElement(){return this.parentNode;}get options(){return this.children;}
+ append(...nodes){for(const c of nodes){c.remove();c.parentNode=this;this.children.push(c);}}
+ remove(){if(this.parentNode){const p=this.parentNode;p.children=p.children.filter(c=>c!==this);this.parentNode=null;}}
+ replaceChildren(...nodes){for(const c of [...this.children])c.remove();this.append(...nodes);}
+ setAttribute(k,v){this.attrs[k]=String(v);}
+ querySelectorAll(q){const match=e=>q.startsWith('.')?e.className.split(' ').includes(q.slice(1)):q.startsWith('[')?Object.hasOwn(e.attrs,q.slice(1,-1)):false;return this.children.flatMap(c=>[...(match(c)?[c]:[]),...c.querySelectorAll(q)]);}
+ querySelector(q){return this.querySelectorAll(q)[0]||null;}
+ focus(){this.ownerDocument.activeElement=this;}
+ click(){if(!this.disabled)this.fire('click',{target:this});}
+ key(key){this.fire('keydown',{key,preventDefault(){},stopPropagation(){}});}
+ showModal(){this.open=true;}
+ close(){this.open=false;this.fire('close');}
+}
+const doc={...events(),createElement(tag){return new El(tag,this);},activeElement:null};
+const root=doc.createElement('div');root.dataset.base='/asuras';
+const launch=doc.createElement('button'),d=doc.createElement('dialog'),gallery=doc.createElement('dialog');
+const elem=(tag,attr,parent=d)=>{const e=doc.createElement(tag);e.setAttribute(attr,'');parent.append(e);return e;};
+elem('button','data-hws-add');elem('button','data-hws-refresh');elem('button','data-hws-retry');elem('div','data-hws-editor');
+const grid=elem('section','data-hws-grid');elem('p','data-hws-status');elem('button','data-hws-close');
+gallery.setAttribute('data-hws-gallery','');d.append(gallery);elem('button','data-hws-gallery-close',gallery);const opts=elem('div','data-hws-options',gallery);
+let scope='scope-a',account='a',revoked=false,allowed=true;
+doc.getElementById=id=>({'azoe-root':root,'ag-home-launch':launch,'ag-home-control':d})[id]||null;
+doc.querySelector=q=>q==='dialog[open],.modal.show'?d.open?d:null:q.includes('continuity-scope')?{content:scope}:q.includes('shell-account')?{content:account}:null;
+doc.querySelectorAll=()=>allowed?[{origin:'http://local',pathname:'/asuras/marcaciones',search:'',hash:'',href:'http://local/asuras/marcaciones'}]:[];
+let agree=true;
+const window={...events(),AuroraConfirm:{registerDirty(fn){this.dirty=fn;},ask:async()=>agree},AuroraContinuity:{isRevoked:()=>revoked},matchMedia:()=>({matches:true})};
+let current={schemaVersion:1,revision:0,layouts:{}},writes=0,reads=0,metricReads=0,error=0,hold=null;
+const response=(body,status=200)=>({ok:status===200,status,redirected:false,headers:{get:()=> 'application/json'},json:async()=>body});
+const fetch=async()=>{reads++;if(hold)return hold.promise;return response(current);};
+const today='marcaciones-hoy',budget='marcaciones-presupuesto-semanal',progress='marcaciones-cumplimiento-semanal';
+const value=type=>({typeId:type,state:'ready',value:type===today?4:type===budget?150000:120,reason:null,from:type===today?'2026-12-18':'2026-12-13',through:type===today?'2026-12-18':'2026-12-19',registeredDays:type===progress?5:null});
+window.AuroraShield={request:async(url,opts)=>{
+ if(url.endsWith('/widgets/read')){metricReads++;return response({values:opts.body.getAll('types').map(value)});}
+ writes++;if(error){const s=error;error=0;return response(null,s);}
+ const b=JSON.parse(opts.body);assert.equal(b.baseRevision,current.revision);const revision=current.revision+1;
+ current={schemaVersion:1,revision,layouts:{...current.layouts,[b.candidate.surfaceId]:{...b.candidate,baseRevision:revision}}};
+ return response(current);
+}};
+const run=f=>new Function('window','document','fetch','location',fs.readFileSync(path.join(dir,f),'utf8'))(window,doc,fetch,{origin:'http://local'});
+for(const f of ['aurora-layout-model.js','aurora-layout-placement.js','aurora-layout-editor.js','aurora-widget-catalog.js','aurora-layout-preferences.js','aurora-widget-reader.js','aurora-home-widgets.js'])run(f);
+const W=window.AuroraHomeWidgets,M=window.AuroraLayoutModel,C=window.AuroraWidgetCatalog;
+check(W.fitted(W.empty(0))&&W.empty(0).placements.length===0,'empty canonical');
+check(W.categories.flatMap(c=>c.types).length===3,'reviewed category');
+const id=i=>'w-00000000-0000-4000-8000-'+String(i).padStart(12,'0');
+for(const desc of C.descriptors)for(const size of desc.dimensionConstraints.allowedShapes){
+ const p=W.findSlot(W.empty(0),desc.typeId,size.w,size.h,id(1));check(!!p,'all allowed gallery forms');
+ const info=W.info(p,value(desc.typeId));check(info.state==='ready'&&info.value!=='—','real DTO render');
+ const preview=W.info(p,value(desc.typeId),{preview:true});check(preview.state==='preview'&&preview.value==='—','no business data in preview');
+}
+const a={sectionType:today,w:1,h:1},b={...a,w:2},p={sectionType:progress,w:3,h:2};
+check(W.info(a,value(today)).details.length<W.info(b,value(today)).details.length,'more information wider');
+check(W.info(p,value(progress)).details.length>W.info({...p,w:2,h:1},value(progress)).details.length,'larger compliance more detail');
+check(W.info(p,value(progress)).progress===100&&W.info(p,value(progress)).value.includes('120'),'bar clamped but metric remains true');
+check(W.info(a,null).value==='—'&&W.info(a,null).state==='unavailable','missing not zero');
+check(W.findSlot(W.empty(0),today,3,2,id(1))===null,'unknown form rejected');
+let full=W.empty(0);for(let i=0;i<16;i++){const cell=W.findSlot(full,today,1,1,id(i));check(!!cell,'occupy cell');full={...full,placements:[...full.placements,cell]};}
+check(W.findSlot(full,today,1,1,id(99))===null,'full board cannot overwrite');
+check(!W.fitted({...W.empty(0),placements:[{...W.findSlot(W.empty(0),today,1,1,id(1)),x:15}]}),'large legacy geometry adapts');
+check(/^w-[0-9a-f-]{36}$/.test(W.instanceId(require('node:crypto').webcrypto)),'secure opaque ID');
+check(W.instanceId(null)===null,'no insecure fallback');
+const legacy={...W.empty(0),placements:[{...W.findSlot(W.empty(0),today,1,1,id(1)),x:12}]};
+check(window.AuroraLayoutPreferences.validateSnapshot({schemaVersion:1,revision:0,layouts:{'home-workspace':legacy}})!==null,'legacy can be read without corruption');
+
+const tick=()=>new Promise(r=>setImmediate(r)),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const find=q=>d.querySelector(q);
+async function open(){launch.click();await tick();}
+async function close(){find('[data-hws-close]').click();await tick();}
+run('aurora-home-workspace.js');
+(async()=>{
+ const testClient=window.AuroraLayoutPreferences.createClient({base:'/asuras',identity:()=>({scope,account}),request:async()=>response({schemaVersion:1,revision:0,layouts:{}})});
+ await testClient.load();check((await testClient.save(legacy)).code==='invalid-candidate','new Home write must fit board');testClient.close();
+ await open();check(d.open&&reads===1&&grid.children[0].className==='hws-empty'&&metricReads===0,'real empty home read only preferences');
+ find('.ale-edit').click();check(grid.hidden&&find('[data-hws-add]').hidden===false,'edit reveals gallery button');
+ find('[data-hws-add]').click();check(gallery.open&&opts.querySelectorAll('.hws-preview-choice').length===7,'gallery all seven formats');
+ opts.querySelector('.hws-preview-choice').click();check(!gallery.open&&find('.ale-board').children.length===1&&writes===0,'draft add no persistence');
+ check(window.AuroraConfirm.dirty(),'draft guard');agree=false;await close();check(d.open,'declined dirty close');agree=true;
+ find('.ale-cancel').click();check(!grid.hidden&&writes===0&&grid.children[0].className==='hws-empty','cancel recovers empty');
+ find('.ale-edit').click();find('[data-hws-add]').click();opts.querySelectorAll('.hws-preview-choice')[1].click();
+ find('.ale-apply').click();await tick();await sleep(20);
+ check(writes===1&&current.layouts['home-workspace'].placements.length===1&&!grid.hidden,'confirmed save');
+ check(metricReads===1&&grid.querySelector('.hws-value').textContent==='4','live reader not fabricated');
+ const prior=JSON.stringify(current);await close();check(!d.open&&!grid.children.length&&!launch.attrs['aria-expanded'].includes('true'),'close clears rendered private data');
+ await open();check(grid.querySelector('.hws-widget')&&reads===2,'persisted layout reopens');
+ find('.ale-edit').click();find('.ale-remove').click();check(window.AuroraConfirm.dirty()&&find('.ale-board').children.length===0,'remove draft');
+ error=409;find('.ale-apply').click();await tick();
+ check(JSON.stringify(current)===prior&&find('[data-hws-status]').textContent.includes('Otra sesión')&&!find('.ale-edit'),'conflict preserves confirmed and forces reload');
+ find('[data-hws-retry]').click();await tick();check(!!find('.ale-edit'),'explicit reload');
+ await close();allowed=false;await open();find('.ale-edit').click();find('[data-hws-add]').click();
+ check(gallery.open&&opts.querySelectorAll('.hws-preview-choice').length===0,'unavailable catalogue is not offered');gallery.close();find('.ale-cancel').click();
+ check(grid.querySelector('.hws-value').textContent==='—','no data without authorized menu');await close();
+ allowed=true;let resolve;hold={promise:new Promise(r=>resolve=r)};await open();
+ revoked=true;doc.fire('aurora:layout-session-revoked');resolve(response(current));await tick();
+ check(!d.open&&!grid.children.length&&!find('.ale-edit'),'revocation clears and ignores late layout');
+ const head=fs.readFileSync(path.join(dir,'../../templates/fragments/head.html'),'utf8');
+ for(const f of ['aurora-widget-reader','aurora-home-widgets','aurora-home-workspace'])check(head.includes('th:if="${auroraGlassBeta}" th:src="@{/js/'+f+'.js}"'),'beta dependency gate');
+ console.log(n+' comprobaciones Aurora Home Workspace P3 correctas (DOM/HTTP simulados).');
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -73,3 +73,6 @@ P5 07f32e4 aprobado 6/6 por usuario, 1028 comprobaciones, 48 suites, Maven/LAB y
 
 ## 6.3 P1 aprobado / P2 Operational Layout Integration
 482bd17 aprobado 8/8, con AuroraLayoutMysqlTest no omitida. P2 LAY-001/002/003/004, ACC-001: primer montaje real, Inicio (5 módulos) y Marcaciones (3 tarjetas de resumen), formas, cardinalidad exacta en cliente/servidor, movimiento/resize, persistencia explícita, reset global, cancelación y lifecycle de vista/sesión/Workspace. Formulario y DOM operativo conservados. Adaptación estrecha de solo lectura sin sobreescribir. 45 comprobaciones JS nuevas con DOM/HTTP simulados; Java y visual LAB pendientes. Home flotante y ampliación de cobertura no se declaran completados. Ver 42.
+
+## 6.3 P2 aprobado / P3 Home Workspace
+b445c7c aprobado 15/15. HWS-001/003/004, WGT-001/002, LAY-002/003/004: sustituye piloto temporal por Home real de cuenta, editor común, galería por módulo, 3 tipos / 7 formas, lectura autorizada, variantes de información por tamaño, persistencia y cancelación. Nuevas escrituras Home 4×4, lectura compatible con layouts P1; sin cambio DB. 70 comprobaciones nuevas, 51/51 JS, Java y visual LAB pendientes. AGB-REF-001: entrada, pop y reflow suave inicial, blur espacial, cierre animado, adaptación y medición pendientes P4. Imagen personal propuesta P3.1, no activada. Ver 43.

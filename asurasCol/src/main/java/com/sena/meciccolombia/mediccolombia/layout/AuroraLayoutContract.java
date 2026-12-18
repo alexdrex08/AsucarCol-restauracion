@@ -11,6 +11,7 @@ public final class AuroraLayoutContract {
     public static final int MAX_BYTES=65536, MAX_PLACEMENTS=256, MAX_GRID=128;
     public static final long MAX_REVISION=9007199254740991L;
     public static final String HOME="home-workspace";
+    public static final int HOME_COLUMNS=4, HOME_ROWS=4;
     private static final ObjectMapper JSON=new ObjectMapper(JsonFactory.builder()
         .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
         .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(12).maxStringLength(256).maxNumberLength(20).build())
@@ -80,7 +81,10 @@ public final class AuroraLayoutContract {
         long revision=number(n.get("baseRevision"),0,MAX_REVISION);JsonNode c=n.get("candidate");
         exact(c,"schemaVersion","surfaceId","baseRevision","viewportClass","placements");version(c.get("schemaVersion"));
         if(!surface.equals(text(c.get("surfaceId")))||revision!=number(c.get("baseRevision"),0,MAX_REVISION))throw invalid();
-        return new Update(revision,layout(surface,c.get("viewportClass"),c.get("placements")));
+        Layout candidate=layout(surface,c.get("viewportClass"),c.get("placements"));
+        // Historical P1 layouts remain readable; new Home writes use the fitted P3 board.
+        if(HOME.equals(surface)&&candidate.placements().stream().anyMatch(p->p.x()+p.w()>HOME_COLUMNS||p.y()+p.h()>HOME_ROWS))throw invalid();
+        return new Update(revision,candidate);
     }
     public static long reset(byte[] raw) {
         JsonNode n=parse(raw);exact(n,"schemaVersion","baseRevision","confirm");version(n.get("schemaVersion"));
