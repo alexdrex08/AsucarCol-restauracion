@@ -21,4 +21,13 @@ public class AuroraLayoutStore {
     public boolean replace(long owner,long expected,String payload) {
         return jdbc.update("UPDATE aurora_layout_preference SET revision=revision+1,payload=? WHERE usuario_id=? AND revision=?",payload,owner,expected)==1;
     }
+    public Optional<byte[]> photo(long owner,String id) {
+        return jdbc.query("SELECT jpeg FROM aurora_layout_photo WHERE usuario_id=? AND instance_id=?",(rs,i)->rs.getBytes(1),owner,id).stream().findFirst();
+    }
+    public void putPhoto(long owner,String id,byte[] jpeg) {
+        jdbc.update("INSERT INTO aurora_layout_photo (usuario_id,instance_id,jpeg) VALUES (?,?,?) ON DUPLICATE KEY UPDATE jpeg=VALUES(jpeg)",owner,id,jpeg);
+    }
+    public void deletePhoto(long owner,String id) {
+        jdbc.update("DELETE FROM aurora_layout_photo WHERE usuario_id=? AND instance_id=?",owner,id);
+    }
 }

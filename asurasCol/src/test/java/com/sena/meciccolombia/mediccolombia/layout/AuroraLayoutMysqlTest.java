@@ -24,11 +24,12 @@ class AuroraLayoutMysqlTest {
         var jdbc=new JdbcTemplate(ds);
         assertEquals("asuras_layout_test",jdbc.queryForObject("SELECT DATABASE()",String.class));
         assertEquals(0L,jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()",Long.class));
-        boolean createdUser=false,createdLayout=false;
+        boolean createdUser=false,createdLayout=false,createdPhoto=false;
         ExecutorService pool=Executors.newFixedThreadPool(2);
         try {
             jdbc.execute("CREATE TABLE usuario (id_usuario BIGINT NOT NULL PRIMARY KEY) ENGINE=InnoDB");createdUser=true;
             new ResourceDatabasePopulator(new ClassPathResource("db/aurora-layout-p1.sql")).execute(ds);createdLayout=true;
+            new ResourceDatabasePopulator(new ClassPathResource("db/aurora-layout-photo-p31.sql")).execute(ds);createdPhoto=true;
             jdbc.update("INSERT INTO usuario(id_usuario) VALUES (1),(2)");
             var service=new AuroraLayoutService(new AuroraLayoutStore(jdbc));
             var tx=new TransactionTemplate(new DataSourceTransactionManager(ds));
@@ -48,9 +49,17 @@ class AuroraLayoutMysqlTest {
             assertEquals(1,reopened.read(2).revision());assertEquals(1,reopened.read(2).layouts().size());
             tx.execute(s->{service.save(1,HOME,save(2));s.setRollbackOnly();return null;});
             assertEquals(2,reopened.read(1).revision());assertTrue(reopened.read(1).layouts().isEmpty());
+            byte[] image=AuroraLayoutPhotoTest.png(20,20);
+            tx.execute(s->service.saveWithPhotos(1,AuroraLayoutPhotoTest.photoRequest(2),java.util.Map.of(WIDGET,image)));
+            assertTrue(reopened.readPhoto(1,WIDGET).isPresent());assertTrue(reopened.readPhoto(2,WIDGET).isEmpty());
+            tx.execute(s->{service.resetAll(1,resetBody(3,true));s.setRollbackOnly();return null;});
+            assertTrue(reopened.readPhoto(1,WIDGET).isPresent());assertEquals(3,reopened.read(1).revision());
+            tx.execute(s->service.resetAll(1,resetBody(3,true)));
+            assertTrue(reopened.readPhoto(1,WIDGET).isEmpty());assertEquals(0L,jdbc.queryForObject("SELECT COUNT(*) FROM aurora_layout_photo",Long.class));
         }finally{
             pool.shutdownNow();
             if(pool.awaitTermination(20,TimeUnit.SECONDS)){
+                if(createdPhoto)jdbc.execute("DROP TABLE aurora_layout_photo");
                 if(createdLayout)jdbc.execute("DROP TABLE aurora_layout_preference");
                 if(createdUser)jdbc.execute("DROP TABLE usuario");
             }

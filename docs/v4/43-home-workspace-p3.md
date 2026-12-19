@@ -14,3 +14,6 @@ Entrada original desde derecha, tarjetas y galería con pop suave, editor FLIP e
 Registrar para P3.1 dedicado antes de P4, sujeto a aprobación: categoría Personalización / Imagen, tamaños definidos, foto propia elegida por usuario, vista previa y recorte, almacenamiento privado por cuenta con identificador opaco, sin URL arbitraria/terceros ni base64 en layout, validación del contenido/tamaño real, retirada de metadatos y control de borrado/reemplazo y reset. Añadir pruebas de aislamiento y acceso de ficheros; revisar privacidad/retención. No implementada en P3, no mostrar opción falsa ni fingir persistencia.
 ## Gate
 70 comprobaciones nuevas JS (DOM/HTTP simulados), 51/51 suites. Prueba Java adicional de límites de escritura Home y lectura histórica; Maven/JDK compilador/DB y navegador real no disponibles aquí. Usuario valida LAB con BD/archivos aislados, datos reales de Marcaciones, galería/edición, tamaños, guardas, reset, recarga/cambio cuenta y ausencia de regresiones. 
+
+## Aprobación
+P3 cc0017d aprobado por el usuario 19/19: 70 comprobaciones, 51 suites, Maven/LAB, galería, datos reales, persistencia por cuenta y regresión conformes. Se acepta como primera versión; refinamiento visual progresivo pendiente. Continuar P3.1 (imagen personal y galería), P4 (edición directa y motion), P5 (regresión).

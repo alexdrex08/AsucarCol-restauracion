@@ -214,7 +214,7 @@
      const r=commit?S.apply():S.cancel();if(!r.ok)return;
      restoreContent();render();pencil.focus();
      announce(commit?'Distribución aplicada en memoria.':'Edición cancelada. Se restauró la distribución original.');
-     onEditChange?.(false);
+     onEditChange?.(false,commit);
      if(commit&&onApply)onApply(r.value);
    }
    root.addEventListener('keydown',e=>{
@@ -227,7 +227,7 @@
      if(destroyed)return;destroyed=true;
      if(pointer)releasePointer(pointer.id);S.dispose();restoreContent();cards.clear();labels.clear();root.remove();
    }
-   return ok(Object.freeze({state:S.state,destroy,perform,open:enter,cancel:()=>finish(false)}));
+   return ok(Object.freeze({state:S.state,destroy,perform,selected:()=>selected,open:enter,cancel:()=>finish(false)}));
  }
  window.AuroraLayoutEditor=Object.freeze({version:1,createSession,mount});
 })();

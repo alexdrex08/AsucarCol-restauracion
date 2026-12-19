@@ -76,3 +76,6 @@ P5 07f32e4 aprobado 6/6 por usuario, 1028 comprobaciones, 48 suites, Maven/LAB y
 
 ## 6.3 P2 aprobado / P3 Home Workspace
 b445c7c aprobado 15/15. HWS-001/003/004, WGT-001/002, LAY-002/003/004: sustituye piloto temporal por Home real de cuenta, editor común, galería por módulo, 3 tipos / 7 formas, lectura autorizada, variantes de información por tamaño, persistencia y cancelación. Nuevas escrituras Home 4×4, lectura compatible con layouts P1; sin cambio DB. 70 comprobaciones nuevas, 51/51 JS, Java y visual LAB pendientes. AGB-REF-001: entrada, pop y reflow suave inicial, blur espacial, cierre animado, adaptación y medición pendientes P4. Imagen personal propuesta P3.1, no activada. Ver 43.
+
+## 6.3 P3 aprobado / P3.1 Imagen personal
+cc0017d aprobado 19/19. HWS-003/004, WGT-001/002, LAY-004: categoría Personalización, tres formas, filtro galería, preview y reemplazo, bytes normalizados en tabla privada independiente, transacción confirmada y reset, lectura limitada a propietario/scope, sin almacenamiento browser persistente. Aviso de prueba y política preliminar actualizados. 81 comprobaciones Home y 31 de lectura de imágenes; 52/52 JS; Java/MySQL y revisión visual pendientes. AGB-REF-001 y evolución de edición/galería continúan en P4. Ver 44.

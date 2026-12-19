@@ -3,12 +3,13 @@
  'use strict';
  const C=window.AuroraWidgetCatalog,R=window.AuroraWidgetReader,M=window.AuroraLayoutModel;
  if(!C||!R||!M)return;
- const GRID=window.AuroraLayoutPreferences?.homeGrid;if(!GRID)return;
- const surface=Object.freeze({id:'home-workspace',schemaVersion:1,placementPolicy:'bounded',sections:C.layoutSections()});
- const categories=Object.freeze([{id:'marcaciones',title:'Marcaciones',types:Object.freeze(C.descriptors.map(d=>d.typeId))}]);
+ const P=window.AuroraLayoutPreferences,GRID=P?.homeGrid;if(!GRID)return;
+ const surface=P.descriptor('home-workspace').surface, PHOTO=P.photo.typeId;
+ const get=id=>id===PHOTO?P.photo:C.get(id);
+ const categories=Object.freeze([{id:'marcaciones',title:'Marcaciones',types:Object.freeze(C.descriptors.map(d=>d.typeId))},{id:'personalizacion',title:'Personalización',types:Object.freeze([PHOTO])}]);
  const descriptions=Object.freeze({'marcaciones-hoy':'Cantidad de marcaciones registradas hoy.',
    'marcaciones-presupuesto-semanal':'Importe del presupuesto de la semana comercial.',
-   'marcaciones-cumplimiento-semanal':'Porcentaje de cumplimiento de la semana comercial.'});
+   'marcaciones-cumplimiento-semanal':'Porcentaje de cumplimiento de la semana comercial.',[PHOTO]:'Una foto privada para personalizar tu espacio.'});
  const empty=revision=>({schemaVersion:1,surfaceId:surface.id,baseRevision:revision,viewportClass:'desktop',placements:[]});
  const fitted=c=>M.validateCandidate(surface,GRID,c).ok;
  function instanceId(crypto){
@@ -21,7 +22,7 @@
  }
  const order=placements=>[...placements].sort((a,b)=>a.y-b.y||a.x-b.x);
  function findSlot(candidate,type,w,h,id){
-   const d=C.get(type);if(!d||!d.dimensionConstraints.allowedShapes.some(s=>s.w===w&&s.h===h)||!fitted(candidate))return null;
+   const d=get(type);if(!d||!d.dimensionConstraints.allowedShapes.some(s=>s.w===w&&s.h===h)||!fitted(candidate))return null;
    if(candidate.placements.some(p=>p.instanceId===id))return null;
    for(let y=0;y+h<=GRID.rows;y++)for(let x=0;x+w<=GRID.columns;x++){
      const p={instanceId:id,sectionType:type,x,y,w,h};
@@ -36,7 +37,8 @@
    return null;
  }
  function info(p,data,{preview=false}={}){
-   const d=C.get(p.sectionType);if(!d)return null;
+   const d=get(p.sectionType);if(!d)return null;
+   if(p.sectionType===PHOTO)return {title:d.title,value:'',state:preview?'preview':'photo',details:[],progress:null};
    const output=R.present(p.sectionType,data);
    const ready=output.state==='ready'||output.state==='stale';
    const large=p.h>=2,wide=p.w>=2,largest=p.w>=3&&large;
@@ -55,5 +57,5 @@
    return {title:d.title,value:preview?'—':output.valueText,state:preview?'preview':output.state,
      details,progress:!preview&&ready&&large&&p.sectionType==='marcaciones-cumplimiento-semanal'?Math.min(100,data.value):null};
  }
- window.AuroraHomeWidgets=Object.freeze({grid:GRID,surface,categories,descriptions,empty,fitted,order,findSlot,instanceId,info});
+ window.AuroraHomeWidgets=Object.freeze({grid:GRID,surface,categories,descriptions,empty,fitted,order,findSlot,instanceId,info,get,PHOTO});
 })();

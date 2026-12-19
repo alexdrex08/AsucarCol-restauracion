@@ -10,3 +10,6 @@ Vídeo 14/12: widgets de tamaños variados en columna izquierda, entrada lateral
 40 comprobaciones de búsqueda de registros correctas (fixtures JS, no navegador ni DB).
 36 comprobaciones Azoe Navigation Bridge y Aurora Search correctas (fixtures JS, sin navegador).
 Pruebas en fixtures JS con DOM/timers simulados. No navegador, Maven ni comparación visual real. No cambios backend o DB. El usuario aportó informe 17/17; P5.1 elegido sobre P5. P5.2 refinamiento final pendiente de validación. Ver 32.
+
+## Referencia de edición Home y widgets (18/12)
+Usuario solicita heredar fluidez y funciones, no copia de interfaz: levantar y mover tarjeta directamente, reflow progresivo, resize suave con contenido adaptado a tamaño, galería con categorías y previews, pop/rebotes y transiciones de entrada/salida; comportamiento adaptable a escritorio y pantallas táctiles. Mantener identidad Aurora Glass y los acuerdos de blur, botón y gaps, guardas, teclado y reducción de movimiento. Evolución progresiva P3.1/P4; no declarar refinamiento final hasta validación visual real.

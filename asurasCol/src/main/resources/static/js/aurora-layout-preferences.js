@@ -4,7 +4,10 @@
  const M=window.AuroraLayoutModel,C=window.AuroraWidgetCatalog;
  if(M?.version!==1||C?.version!==1)return;
  const freeze=Object.freeze,HOME='home-workspace',GRID=freeze({columns:128,rows:128}),MAX=256;
- const surface=freeze({id:HOME,schemaVersion:1,placementPolicy:'bounded',sections:C.layoutSections()});
+ const photoType='personal-imagen';
+ const photo=freeze({typeId:photoType,title:'Imagen personal',dimensionConstraints:freeze({minW:1,maxW:2,minH:1,maxH:2,allowedShapes:freeze([[1,1],[2,1],[2,2]].map(([w,h])=>freeze({w,h})))})});
+ const photoSection=freeze({id:photoType,summaryRenderer:'photo-summary',fullRenderer:'photo-full',...photo.dimensionConstraints,minInstances:0,maxInstances:null});
+ const surface=freeze({id:HOME,schemaVersion:1,placementPolicy:'bounded',sections:freeze([...C.layoutSections(),photoSection])});
  const homeGrid=freeze({columns:4,rows:4});
  const operationGrid=freeze({columns:3,rows:8});
  const groups=freeze({'inicio-modulos':freeze(['restauraciones','marcaciones','clientes','usuarios','parametros']),
@@ -63,7 +66,7 @@
    function sync(){let next=null;try{next=identityStamp(identity());}catch{}
      if(!(next===null&&owner===null)&&!same(next,owner)){clear();owner=next;}return next;}
    function state(){if(!closed)sync();return freeze({status:closed?'closed':status,snapshot});}
-   async function execute(method,path,body,expected=null){
+   async function execute(method,path,body,expected=null,photos=null){
      if(closed)return result(false,'closed');
      const stamp=sync();if(!stamp){status='unavailable';return result(false,'session-unverified');}
      if(pending)return result(false,'busy');
@@ -81,7 +84,10 @@
      try{
        const headers={Accept:'application/json','X-Aurora-Scope':stamp.scope};
        const opts={method,signal:controller.signal,headers};
-       if(write){headers['Content-Type']='application/json';opts.body=JSON.stringify(body);}
+       if(write){
+         if(photos?.size){const form=new FormData();form.append('layout',JSON.stringify(body));for(const [id,file] of photos)form.append(id,file,'image');opts.body=form;}
+         else{headers['Content-Type']='application/json';opts.body=JSON.stringify(body);}
+       }
        const res=await Promise.race([request(endpoint+path,opts),aborted]);
        if(!current())return result(false,'cancelled');
        if(res.redirected||[401,403].includes(res.status))return fail('session-unverified','unavailable');
@@ -100,13 +106,19 @@
      finally{clearTimeout(timer);controller.signal.removeEventListener('abort',listener);if(gen===generation)pending=null;}
    }
    function load(){return execute('GET','',null);}
-   function save(raw){
+   function save(raw,photos=new Map()){
      if(closed)return Promise.resolve(result(false,'closed'));sync();
      if(pending)return Promise.resolve(result(false,'busy'));
      if(status!=='ready'||!snapshot)return Promise.resolve(result(false,'reload-required'));
      const c=candidate(raw,snapshot.revision,raw?.surfaceId);if(!c||(c.surfaceId===HOME&&!M.validateCandidate(surface,homeGrid,c).ok))return Promise.resolve(result(false,'invalid-candidate'));
-     const expected=snapshot.revision;
-     return execute('PUT','/'+c.surfaceId,{schemaVersion:1,baseRevision:expected,candidate:c},expected);
+     if(!(photos instanceof Map)||photos.size>16||(photos.size&&c.surfaceId!==HOME))return Promise.resolve(result(false,'invalid-candidate'));
+     const previous=new Set((snapshot.layouts[HOME]?.placements||[]).filter(p=>p.sectionType===photoType).map(p=>p.instanceId));
+     const next=new Set(c.placements.filter(p=>p.sectionType===photoType).map(p=>p.instanceId));
+     let total=0;
+     for(const [id,file] of photos)if(!next.has(id)||!(file instanceof Blob)||!file.size||file.size>3*1024*1024||(total+=file.size)>12*1024*1024||!['image/jpeg','image/png'].includes(file.type))return Promise.resolve(result(false,'invalid-candidate'));
+     if([...next].some(id=>!previous.has(id)&&!photos.has(id)))return Promise.resolve(result(false,'invalid-candidate'));
+     const expected=snapshot.revision,body={schemaVersion:1,baseRevision:expected,candidate:c};
+     return photos.size?execute('POST','/'+HOME+'/photos',body,expected,new Map(photos)):execute('PUT','/'+c.surfaceId,body,expected);
    }
    function resetAll(confirmed){
      if(confirmed!==true)return Promise.resolve(result(false,'confirmation-required'));
@@ -118,5 +130,5 @@
    function close(){clear();closed=true;}
    return freeze({state,load,save,resetAll,clear,close});
  }
- window.AuroraLayoutPreferences=freeze({version:1,validateSnapshot,createClient,descriptor,defaultCandidate,homeGrid});
+ window.AuroraLayoutPreferences=freeze({version:1,validateSnapshot,createClient,descriptor,defaultCandidate,homeGrid,photo});
 })();
