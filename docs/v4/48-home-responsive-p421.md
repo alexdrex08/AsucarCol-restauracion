@@ -1,0 +1,7 @@
+# Sprint 6.3 P4.2.1 — Aurora Home responsive
+- P4.1 validated by the owner (20/20). P4.2 gallery and desktop refinements are included by ancestry.
+- Actual available panel dimensions determine a square cell pitch in CSS pixels. On compact screens (width <900 or height <460), a bounded projection packs the canonical widgets into pages; no Home scroll, page navigation in the control bar. The physical shape can be reduced on very short screens. Rotation and refresh do not save a new layout.
+- The desktop board remains 8 × 4; four blur quarters stay invisible. The compact projection determines blur coverage of the visible page. Gallery and settings may scroll internally without showing indicators.
+- Compact editor uses selection and the existing position/resize controls, including the corner button. Direct continuous drag/resize remains available on full-size boards; direct gestures on a projected compact page are still a follow-up. This avoids applying ambiguous projected locations to the canonical data.
+- Photos remain account-private. No database migration or preference schema change beyond P4.2's enlarged canonical bounds. Automatic photo reads remain bounded.
+- Validation: synthetic DOM/HTTP and geometry tests exercise phone portrait, landscape, tablet and desktop, orientation during editing, shape bounds and no persistence on adaptation. Real iOS/iPadOS rendering and Maven/LAB require local validation.

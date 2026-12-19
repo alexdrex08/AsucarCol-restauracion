@@ -69,7 +69,7 @@
  // Mount only into an explicitly supplied, empty host. The operational content
  // remains in its original sibling subtree, with existing form values/listeners.
  // The integrator supplies viewport geometry and an optional trusted text summary.
- function mount({host,content=null,surface,grid,candidate,summary,cellHeight=72,gap=8,onApply,onEditChange,allowRemove=false,animateReflow=false,direct=false,renderPreview,onRender,toolbarHost=null,compact=false,reverseColumns=false,squareCells=false}={}){
+ function mount({host,content=null,surface,grid,candidate,summary,cellHeight=72,gap=8,onApply,onEditChange,allowRemove=false,animateReflow=false,direct=false,renderPreview,onRender,toolbarHost=null,compact=false,reverseColumns=false,squareCells=false,projection}={}){
    if(!host||host.nodeType!==1||host.childNodes.length||!host.ownerDocument||
        (content&&(content.nodeType!==1||content.ownerDocument!==host.ownerDocument||
        content.parentNode!==host.parentNode||content===host))||
@@ -130,7 +130,7 @@
      const title=make('strong','ale-title'),detail=make('span','ale-detail'),geometry=make('span','ale-geometry');
      move.append(title,detail,geometry);
      const visual=direct?make('span','ale-visual'):null;if(visual)move.append(visual);
-     const resize=button('↘','ale-resize',()=>{selected=p.instanceId;operation.value='resize';render();});
+     const resize=button('↘','ale-resize',()=>{selected=p.instanceId;operation.value='resize';if(board.dataset.projected==='true'&&settings)settings.open=true;render();});
      for(const [handle,kind] of [[move,'move'],[resize,'resize']]){
        handle.addEventListener('pointerdown',e=>pointerStart(e,kind,p.instanceId));
        handle.addEventListener('keydown',e=>{if(!Object.hasOwn(keys,e.key)||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return;prevent(e);step(kind,p.instanceId,...keys[e.key]);});
@@ -143,6 +143,9 @@
      const previous=new Map();
      if(motion)for(const [id,card] of cards){previous.set(id,card.el.getBoundingClientRect());card.animation?.cancel();}
      const state=S.state(),editing=state.phase==='editing',c=state.candidate;
+     const view=editing?projection?.(c,selected):null;
+     const displayed=view?new Map(view.placements.map(p=>[p.instanceId,p])):null;
+     board.dataset.projected=String(!!view?.compact);
      pencil.hidden=editing;apply.hidden=cancel.hidden=tools.hidden=board.hidden=!editing;hint.hidden=compact||!editing;if(settings){settings.hidden=!editing;if(!editing)settings.open=false;}if(remove&&compact)remove.hidden=!editing||!at(c,selected);
      apply.disabled=!!state.gesture;cancel.disabled=false;
      if(!editing){for(const card of cards.values())card.el.remove();cards.clear();labels.clear();selection.replaceChildren();onRender?.();return;}
@@ -159,20 +162,21 @@
      if(remove){remove.disabled=!selected||!!state.gesture;if(compact)remove.hidden=!selected;}
      for(const p of c.placements){
        let card=cards.get(p.instanceId);if(!card){card=makeCard(p);cards.set(p.instanceId,card);}
+       const shown=displayed?.get(p.instanceId)||p;card.el.hidden=!!displayed&&!displayed.has(p.instanceId);
        const label=labelFor(p);card.title.textContent=label.title;card.detail.textContent=label.detail;card.detail.hidden=!label.detail;
        card.geometry.textContent=p.w+' × '+p.h;
-       if(card.visual&&renderPreview){const view=renderPreview(p);if(view?.key!==card.visualKey){card.visual.replaceChildren(...(view?.node?[view.node]:[]));card.visualKey=view?.key;}}
+       if(card.visual&&renderPreview){const view=renderPreview(shown);if(view?.key!==card.visualKey){card.visual.replaceChildren(...(view?.node?[view.node]:[]));card.visualKey=view?.key;}}
        const pos=label.title+', columna '+(p.x+1)+', fila '+(p.y+1)+', tamaño '+p.w+' por '+p.h;
        card.move.setAttribute('aria-label','Mover '+pos);card.move.setAttribute('aria-pressed',String(p.instanceId===selected));
        card.resize.setAttribute('aria-label','Cambiar tamaño de '+pos);
-       card.el.dataset.selected=String(p.instanceId===selected);card.el.style.gridColumn=(reverseColumns?validatedGrid.columns-p.x-p.w+1:p.x+1)+' / span '+p.w;
-       card.el.style.gridRow=(p.y+1)+' / span '+p.h;if(direct){card.el.style.setProperty('--hws-w',String(p.w));card.el.style.setProperty('--hws-h',String(p.h));}
+       card.el.dataset.selected=String(p.instanceId===selected);card.el.style.gridColumn=(reverseColumns?(view?.columns||validatedGrid.columns)-shown.x-shown.w+1:shown.x+1)+' / span '+shown.w;
+       card.el.style.gridRow=(shown.y+1)+' / span '+shown.h;if(direct){card.el.style.setProperty('--hws-w',String(shown.w));card.el.style.setProperty('--hws-h',String(shown.h));}
      }
      board.style.gridTemplateRows=validatedGrid.rows===null?'':validatedGrid.rows===0?'none':'repeat('+validatedGrid.rows+', var(--ale-row))';
      board.dataset.empty=String(!c.placements.length);
      if(motion)for(const [id,card] of cards){
        const old=previous.get(id),next=card.el.getBoundingClientRect();
-       if(!old||!next.width||!next.height||!card.el.animate||(direct&&pointer?.instanceId===id))continue;
+       if(!old||!old.width||!old.height||!next.width||!next.height||!card.el.animate||(direct&&pointer?.instanceId===id))continue;
        if(old.left!==next.left||old.top!==next.top||old.width!==next.width||old.height!==next.height)
          card.animation=card.el.animate([{transformOrigin:'top left',transform:'translate('+(old.left-next.left)+'px,'+(old.top-next.top)+'px) scale('+old.width/next.width+','+old.height/next.height+')'},{transformOrigin:'top left',transform:'none'}],{duration:170,easing:'cubic-bezier(.2,.8,.25,1)'});
      }
@@ -192,10 +196,12 @@
    }
    function step(kind,id,dx,dy){if(!id||pointer||destroyed)return;selected=id;report(S.step(kind,id,dx,dy));render();}
    function pointerStart(e,kind,id){
+     if(board.dataset.projected==='true')return;
      if(destroyed||pointer||e.isPrimary===false||e.button!==0||S.state().phase!=='editing')return;
      const box=board.getBoundingClientRect(),computed=direct?window.getComputedStyle?.(board):null;
      const actualGap=parseFloat(computed?.columnGap),spacing=Number.isFinite(actualGap)&&actualGap>=0?actualGap:gap;
-     const pitch=(box.width+spacing)/validatedGrid.columns,actualRow=direct?parseFloat(computed?.gridTemplateRows||computed?.gridAutoRows):cellHeight;
+     const measuredColumn=direct?parseFloat(computed?.gridTemplateColumns):NaN;
+     const pitch=squareCells&&Number.isFinite(measuredColumn)&&measuredColumn>0?measuredColumn+spacing:(box.width+spacing)/validatedGrid.columns,actualRow=direct?parseFloat(computed?.gridTemplateRows||computed?.gridAutoRows):cellHeight;
      const rowHeight=Number.isFinite(actualRow)&&actualRow>0?actualRow:cellHeight;
      if(!Number.isFinite(pitch)||pitch<=spacing)return;
      const start=S.start(kind,id);if(!start.ok)return;
@@ -260,7 +266,7 @@
      if(destroyed)return;destroyed=true;
      if(pointer)releasePointer(pointer.id);S.dispose();restoreContent();cards.clear();labels.clear();toolbar.remove();root.remove();
    }
-   return ok(Object.freeze({state:S.state,destroy,perform,selected:()=>selected,open:enter,cancel:()=>finish(false),refresh:render}));
+   return ok(Object.freeze({state:S.state,destroy,perform,selected:()=>selected,open:enter,cancel:()=>finish(false),refresh:render,cancelPointer:()=>{if(pointer){const id=pointer.id;S.cancelGesture();releasePointer(id);render();}}}));
  }
  window.AuroraLayoutEditor=Object.freeze({version:1,createSession,mount});
 })();

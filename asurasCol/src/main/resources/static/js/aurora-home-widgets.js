@@ -22,6 +22,35 @@
    }catch{return null;}
  }
  const order=placements=>[...placements].sort((a,b)=>a.y-b.y||a.x-b.x);
+ // Presentation only: keep canonical coordinates and shapes untouched on every device.
+ function viewport(width,height,gap=8){
+   const room=(n,size)=>Math.max(1,Math.floor((size+gap)/(n+gap)));
+   const compact=width<900||height<460;
+   const columns=compact?Math.min(6,room(94,width)):GRID.columns;
+   const rows=compact?Math.min(8,room(94,height)):GRID.rows;
+   const unit=Math.max(1,Math.floor(Math.min((width-(columns-1)*gap)/columns,(height-(rows-1)*gap)/rows)));
+   return {compact,columns,rows,unit,gap};
+ }
+ function project(placements,geometry){
+   const {columns,rows,compact}=geometry;
+   if(!compact)return [{placements:order(placements),columns,rows}];
+   const pages=[];
+   for(const p of order(placements)){
+     const w=Math.min(p.w,columns),h=Math.min(p.h,rows);
+     let placed=false;
+     for(let k=0;k<=pages.length&&!placed;k++){
+       if(!pages[k])pages[k]={placements:[],columns,rows};
+       const page=pages[k],capacity=columns*rows,preferred=(p.y*GRID.columns+p.x)%capacity;
+       for(let i=0;i<capacity&&!placed;i++){
+         const slot=(preferred+i)%capacity,x=slot%columns,y=Math.floor(slot/columns);
+         if(x+w>columns||y+h>rows)continue;
+         if(page.placements.some(v=>x<v.x+v.w&&x+w>v.x&&y<v.y+v.h&&y+h>v.y))continue;
+         page.placements.push({...p,x,y,w,h});placed=true;
+       }
+     }
+   }
+   return pages.length?pages:[{placements:[],columns,rows}];
+ }
  function findSlot(candidate,type,w,h,id){
    const d=get(type);if(!d||!d.dimensionConstraints.allowedShapes.some(s=>s.w===w&&s.h===h)||!fitted(candidate))return null;
    if(candidate.placements.some(p=>p.instanceId===id))return null;
@@ -59,5 +88,5 @@
    return {title:d.title,value:preview?'—':output.valueText,state:preview?'preview':output.state,
      details,progress:!preview&&ready&&large&&p.sectionType==='marcaciones-cumplimiento-semanal'?Math.min(100,data.value):null};
  }
- window.AuroraHomeWidgets=Object.freeze({grid:GRID,surface,categories,descriptions,empty,fitted,order,findSlot,instanceId,info,get,shortcut,PHOTO});
+ window.AuroraHomeWidgets=Object.freeze({grid:GRID,surface,categories,descriptions,empty,fitted,order,viewport,project,findSlot,instanceId,info,get,shortcut,PHOTO});
 })();

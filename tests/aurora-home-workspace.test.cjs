@@ -128,10 +128,34 @@ run('aurora-home-workspace.js');
  await open();find('.ale-edit').click();find('[data-hws-add]').click();reduced=false;gallery.querySelector('[data-hws-gallery-close]').click();check(gallery.open&&gallery.dataset.closing==='true','gallery stays modal while exiting');await sleep(200);check(!gallery.open&&gallery.dataset.closing==='false','gallery fades and closes');reduced=true;find('[data-hws-add]').click();choose(0,0,0);find('.ale-apply').click();await tick();await tick();
  check(grid.querySelector('.hws-shortcut-link')?.href==='http://local/asuras/restauraciones','restoration shortcut uses reviewed menu destination');check(current.layouts['home-workspace'].placements.some(p=>p.sectionType==='restauraciones-acceso'),'shortcut persists by account');
  await close();allowed=false;await open();check(!grid.querySelector('.hws-shortcut-link'),'no link when menu permission absent');await close();allowed=true;
+ // Compact projection: real device sizes, full candidate, same canonical data.
+ const full=Array.from({length:32},(_,i)=>({instanceId:id(i+100),sectionType:today,x:i%8,y:Math.floor(i/8),w:1,h:1}));
+ const original=JSON.stringify(full);
+ for(const [width,height] of [[375,660],[780,220],[768,950],[1024,590],[1280,700]]){
+   const g=W.viewport(width,height,8),pages=W.project(full,g),all=pages.flatMap(p=>p.placements);
+   check(all.length===32&&new Set(all.map(p=>p.instanceId)).size===32,'every widget visible once '+width);
+   check(g.unit*g.columns+(g.columns-1)*8<=width&&g.unit*g.rows+(g.rows-1)*8<=height,'square fits '+width);
+   for(const page of pages){
+     const occupied=new Set();
+     for(const p of page.placements)for(let y=p.y;y<p.y+p.h;y++)for(let x=p.x;x<p.x+p.w;x++){
+       const key=x+','+y;check(x<g.columns&&y<g.rows&&!occupied.has(key),'projection no overlap '+width);occupied.add(key);
+     }
+   }
+ }
+ check(JSON.stringify(full)===original,'projection never rewrites layout');
+ const oldWidths=[window.innerWidth,window.innerHeight];window.innerWidth=375;window.innerHeight=660;
+ const unchanged=JSON.stringify(current),writeCount=writes;
+ await open();await sleep(5);check(d.dataset.compact==='true'&&Number(d.style['--hws-cols'])<=4,'phone chooses compact tracks');
+ find('.ale-edit').click();check(find('.ale-board').dataset.projected==='true','phone editor projects same candidate');
+ find('.ale-move').click();find('.ale-resize').click();check(find('.ale-settings').open,'phone resize exposes adjustment controls');
+ window.innerWidth=780;window.innerHeight=220;window.fire('resize');await sleep(10);
+ check(d.dataset.compact==='true'&&Number(d.style['--hws-rows'])<=2,'landscape reprojects without dropping editor');
+ find('.ale-cancel').click();check(JSON.stringify(current)===unchanged&&writes===writeCount,'orientation and cancel do not write');
+ await close();[window.innerWidth,window.innerHeight]=oldWidths;
  let resolve;hold={promise:new Promise(r=>resolve=r)};await open();
  revoked=true;doc.fire('aurora:layout-session-revoked');resolve(response(current));await tick();
  check(!d.open&&!grid.children.length&&!find('.ale-edit'),'revocation clears and ignores late layout');
  const head=fs.readFileSync(path.join(dir,'../../templates/fragments/head.html'),'utf8');
  for(const f of ['aurora-widget-reader','aurora-home-widgets','aurora-home-photos','aurora-home-motion','aurora-home-workspace'])check(head.includes('th:if="${auroraGlassBeta}" th:src="@{/js/'+f+'.js}"'),'beta dependency gate');
- console.log(n+' comprobaciones Aurora Home Workspace P4.2 correctas (DOM/HTTP simulados).');
+ console.log(n+' comprobaciones Aurora Home Workspace P4.2.1 correctas (DOM/HTTP simulados).');
 })().catch(e=>{console.error(e);process.exitCode=1;});

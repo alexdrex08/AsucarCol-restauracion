@@ -23,30 +23,59 @@
  const route=()=>destination('/marcaciones');
  const authorized=type=>type===W.PHOTO||!!(W.shortcut(type)?destination(W.shortcut(type).path):route());
  // Canonical columns are logical: column zero is the rightmost quarter.
- function visiblePlacements(e){
+ function canonical(e){
    const p=e.confirmed?.placements||[];
    if(!e.confirmed||W.fitted(e.confirmed))return p;
-   return W.order(p).slice(e.page*32,e.page*32+32).map((v,i)=>({...v,x:i%8,y:Math.floor(i/8),w:1,h:1}));
+   return W.order(p).map((v,i)=>({...v,x:i%8,y:Math.floor(i/8),w:1,h:1}));
+ }
+ function pagesFor(e,placements=canonical(e)){
+   if(e.geometry.compact)return W.project(placements,e.geometry);
+   if(e.confirmed&&!W.fitted(e.confirmed))return Array.from({length:Math.max(1,Math.ceil(placements.length/32))},(_,i)=>({columns:8,rows:4,placements:placements.slice(i*32,i*32+32).map(p=>({...p,y:p.y%4}))}));
+   return W.project(placements,e.geometry);
+ }
+ function pageView(e,placements,selected){
+   const pages=pagesFor(e,placements);
+   if(selected!==undefined&&selected!==e.lastSelected){
+     e.lastSelected=selected;
+     const index=pages.findIndex(page=>page.placements.some(p=>p.instanceId===selected));
+     if(index>=0)e.page=index;
+   }
+   e.page=Math.max(0,Math.min(e.page,pages.length-1));
+   e.pageCount=pages.length;
+   return {...pages[e.page],compact:e.geometry.compact};
+ }
+ function visiblePlacements(e){return pageView(e).placements;}
+ function measure(e){
+   const width=panel?.clientWidth||Math.min(panel?.getBoundingClientRect().width||window.innerWidth,window.innerWidth);
+   const height=panel?.clientHeight||Math.min(panel?.getBoundingClientRect().height||window.innerHeight,window.innerHeight);
+   if(width<=0||height<=0)return false;
+   const gap=Math.max(4,Math.min(12,width*.01)),g=W.viewport(width,height,gap);
+   const key=JSON.stringify(g);if(key===e.geometryKey)return false;
+   e.geometryKey=key;e.geometry=g;d.dataset.compact=String(g.compact);
+   for(const [k,v] of Object.entries({'--hws-cols':g.columns,'--hws-rows':g.rows,'--hws-unit':g.unit+'px','--hws-gap':g.gap+'px'}))d.style.setProperty(k,String(v));
+   return true;
  }
  function spatialUpdate(){
    if(!motion||!window.requestAnimationFrame||blurFrame||!d.open)return;
    blurFrame=window.requestAnimationFrame(()=>{
      blurFrame=0;if(!d.open||!entry)return;
-     const bottom=bar?.getBoundingClientRect().bottom;if(Number.isFinite(bottom)&&bottom>0&&bottom<window.innerHeight/2)d.style.setProperty('--hws-panel-top',Math.ceil(bottom+8)+'px');
+     const bottom=bar?.getBoundingClientRect().bottom;if(Number.isFinite(bottom)&&bottom>0&&bottom<window.innerHeight-48)d.style.setProperty('--hws-panel-top',Math.ceil(bottom+8)+'px');
+     const changed=measure(entry);
+     if(changed){entry.editor?.cancelPointer?.();render(entry);controls(entry);}
      const state=entry.editor?.state();
-     const placements=state?.phase==='editing'?state.candidate.placements:visiblePlacements(entry);
-     const result=motion.spatial(placements);blurMode=result.mode;d.dataset.blur=result.mode;d.dataset.quarters=String(result.quarters);
+     const view=state?.phase==='editing'?pageView(entry,state.candidate.placements):pageView(entry);
+     const result=motion.spatial(view.placements,view.columns);blurMode=result.mode;d.dataset.blur=result.mode;d.dataset.quarters=String(result.quarters);
    });
  }
  function resetSpatial(){
    if(blurFrame)window.cancelAnimationFrame?.(blurFrame);blurFrame=0;blurMode='none';d.dataset.blur='none';d.dataset.quarters='0';
-   resizeObserver?.disconnect();resizeObserver=null;d.style.removeProperty('--hws-panel-top');
+   resizeObserver?.disconnect();resizeObserver=null;d.style.removeProperty('--hws-panel-top');for(const k of ['--hws-cols','--hws-rows','--hws-unit','--hws-gap'])d.style.removeProperty(k);
  }
  function clearDraft(e){for(const url of e.draftUrls.values())URL.revokeObjectURL(url);e.draftUrls.clear();e.pendingPhotos.clear();}
- function widget(p,data,preview=false,photoUrl=null,editing=false){
+ function widget(p,data,preview=false,photoUrl=null,editing=false,columns=W.grid.columns){
    const model=W.info(p,data,{preview}),card=make(preview||editing?'span':'article','hws-widget');
    card.dataset.state=model.state;card.dataset.w=String(p.w);card.dataset.h=String(p.h);
-   card.style.gridColumn=(W.grid.columns-p.x-p.w+1)+' / span '+p.w;card.style.gridRow=(p.y+1)+' / span '+p.h;card.style.setProperty('--hws-col',String(W.grid.columns-p.x-p.w+1));card.style.setProperty('--hws-row',String(p.y+1));card.style.setProperty('--hws-w',String(p.w));card.style.setProperty('--hws-h',String(p.h));
+   card.style.gridColumn=(columns-p.x-p.w+1)+' / span '+p.w;card.style.gridRow=(p.y+1)+' / span '+p.h;card.style.setProperty('--hws-col',String(columns-p.x-p.w+1));card.style.setProperty('--hws-row',String(p.y+1));card.style.setProperty('--hws-w',String(p.w));card.style.setProperty('--hws-h',String(p.h));
    if(W.shortcut(p.sectionType)){
      card.className+=' hws-shortcut';
      const url=destination(W.shortcut(p.sectionType).path);
@@ -71,13 +100,13 @@
  function render(e){
    if(!live(e))return;
    grid.replaceChildren();
-   const placements=visiblePlacements(e);
+   const placements=e.editor?.state().phase==='editing'?pagesFor(e)[0].placements:visiblePlacements(e);
    grid.dataset.adapted=String(!!e.confirmed&&!W.fitted(e.confirmed));
    if(!placements.length){const empty=make('div','hws-empty',e.confirmed?'Tu Home está vacío.':e.busy?'Cargando tu organización…':'Organización no disponible.');
-     grid.append(empty);e.editor?.refresh();spatialUpdate();return;}
+     grid.append(empty);e.editor?.refresh();controls(e);spatialUpdate();return;}
    const values=e.reader.state().values;
-   for(const p of W.order(placements))grid.append(widget(p,route()?values.find(v=>v.typeId===p.sectionType):null,false,e.photos.get(p.instanceId)));
-   e.editor?.refresh();spatialUpdate();
+   for(const p of W.order(placements))grid.append(widget(p,route()?values.find(v=>v.typeId===p.sectionType):null,false,e.photos.get(p.instanceId),false,e.geometry.columns));
+   e.editor?.refresh();controls(e);spatialUpdate();
  }
  function controls(e){
    if(!live(e))return;
@@ -86,16 +115,16 @@
    add.hidden=!editing;add.disabled=!!state?.gesture;
    const selected=editing&&state.candidate.placements.find(p=>p.instanceId===e.editor.selected());
    if(replace){replace.hidden=!selected||selected.sectionType!==W.PHOTO;replace.disabled=!!state?.gesture;}
-   const legacy=e.confirmed&&!W.fitted(e.confirmed),pages=Math.ceil((e.confirmed?.placements.length||0)/32);
-   if(prev){prev.hidden=!legacy||pages<=1;prev.disabled=e.page<=0;}
-   if(next){next.hidden=!legacy||pages<=1;next.disabled=e.page>=pages-1;}
+   const pages=e.pageCount||1;
+   if(prev){prev.hidden=pages<=1;prev.disabled=e.page<=0||!!state?.gesture;prev.setAttribute('aria-label','Página anterior · '+(e.page+1)+' de '+pages);}
+   if(next){next.hidden=pages<=1;next.disabled=e.page>=pages-1||!!state?.gesture;next.setAttribute('aria-label','Página siguiente · '+(e.page+1)+' de '+pages);}
    d.dataset.editing=String(!!editing);
  }
  function destroyEditor(e){e.editor?.destroy();e.editor=null;host.replaceChildren();}
  function editChange(e,editing,commit){
    if(!live(e))return;
    controls(e);
-   if(!editing&&!commit)clearDraft(e);
+   if(!editing){e.lastSelected=null;if(!commit)clearDraft(e);render(e);}
    spatialUpdate();
    if(!editing&&gallery.open)closeGallery(true);
    if(!editing&&e.stale)queueRead(e);
@@ -104,7 +133,7 @@
    destroyEditor(e);
    if(!e.ready||e.busy||!e.confirmed||!W.fitted(e.confirmed))return;
    const mounted=E.mount({host,content:grid,surface:W.surface,grid:W.grid,candidate:e.confirmed,cellHeight:108,gap:12,
-     allowRemove:true,animateReflow:true,direct:true,compact:true,toolbarHost:toolbar,reverseColumns:true,squareCells:true,onRender:()=>{controls(e);spatialUpdate();},renderPreview:p=>{const value=route()?e.reader.state().values.find(v=>v.typeId===p.sectionType):null;const url=e.draftUrls.get(p.instanceId)||e.photos.get(p.instanceId);return {key:JSON.stringify([p.w,p.h,value,url]),node:widget(p,value,false,url,true)};},summary:p=>({title:W.get(p.sectionType).title,detail:W.descriptions[p.sectionType]}),
+     allowRemove:true,animateReflow:true,direct:true,compact:true,toolbarHost:toolbar,reverseColumns:true,squareCells:true,projection:(c,selected)=>e.geometry.compact?pageView(e,c.placements,selected):null,onRender:()=>{controls(e);spatialUpdate();},renderPreview:p=>{const value=route()?e.reader.state().values.find(v=>v.typeId===p.sectionType):null;const url=e.draftUrls.get(p.instanceId)||e.photos.get(p.instanceId);return {key:JSON.stringify([p.w,p.h,value,url]),node:widget(p,value,false,url,true)};},summary:p=>({title:W.get(p.sectionType).title,detail:W.descriptions[p.sectionType]}),
      onApply:c=>void save(e,c),onEditChange:(editing,commit)=>editChange(e,editing,commit)});
    if(mounted.ok)e.editor=mounted.value;
  }
@@ -115,7 +144,7 @@
  }
  async function readPhotos(e){
    if(!live(e))return;
-   const ids=visiblePlacements(e).filter(p=>p.sectionType===W.PHOTO).map(p=>p.instanceId);
+   const ids=(e.confirmed&&!W.fitted(e.confirmed)?visiblePlacements(e):e.confirmed?.placements||[]).filter(p=>p.sectionType===W.PHOTO).map(p=>p.instanceId);
    const task=e.photos.refresh(ids);render(e);await task;if(live(e))render(e);
  }
  function queueRead(e){
@@ -279,8 +308,8 @@
    if(document.querySelector('dialog[open],.modal.show'))return;
    const id=identity();if(!id?.scope||!id?.account)return;
    let client,reader,photos;try{client=P.createClient({base,identity});reader=R.createReader({base,identity});photos=F.create({base,identity});}catch{return;}
-   const e={stamp:JSON.stringify(id),client,reader,photos,pendingPhotos:new Map(),draftUrls:new Map(),confirmed:null,editor:null,ready:false,busy:false,reading:false,stale:false,readGen:0,readTimer:null,autoTimer:null,page:0};
-   entry=e;document.documentElement?.classList.add('hws-home-lock');d.dataset.closing='false';d.dataset.blur='none';d.showModal();launch.setAttribute('aria-expanded','true');
+   const e={stamp:JSON.stringify(id),client,reader,photos,pendingPhotos:new Map(),draftUrls:new Map(),confirmed:null,editor:null,ready:false,busy:false,reading:false,stale:false,readGen:0,readTimer:null,autoTimer:null,page:0,pageCount:1,lastSelected:null,geometry:W.viewport(window.innerWidth,window.innerHeight),geometryKey:''};
+   entry=e;document.documentElement?.classList.add('hws-home-lock');d.dataset.closing='false';d.dataset.blur='none';d.showModal();measure(e);launch.setAttribute('aria-expanded','true');
    if(window.ResizeObserver&&panel){resizeObserver=new window.ResizeObserver(spatialUpdate);resizeObserver.observe(panel);resizeObserver.observe(grid);resizeObserver.observe(host);if(bar)resizeObserver.observe(bar);}
    controls(e);void load(e);render(e);e.autoTimer=setInterval(()=>autoRead(e),motion?.refreshMs||60000);
  }
@@ -290,7 +319,7 @@
    if(!live(e)||closing||document.hidden||!e.ready||e.busy||e.reading||e.editor?.state().phase==='editing')return;
    queueRead(e);
  }
- function page(delta){const e=entry;if(!live(e)||!e.confirmed||W.fitted(e.confirmed))return;const index=e.page+delta;if(index<0||index>=Math.ceil(e.confirmed.placements.length/32))return;e.page=index;controls(e);render(e);void readPhotos(e);}
+ function page(delta){const e=entry;if(!live(e)||!e.confirmed||e.editor?.state().gesture)return;const index=e.page+delta;if(index<0||index>=e.pageCount)return;e.page=index;if(e.editor?.state().phase==='editing'){e.editor.refresh();controls(e);spatialUpdate();}else{render(e);controls(e);if(!W.fitted(e.confirmed))void readPhotos(e);}}
  prev?.addEventListener('click',()=>page(-1));next?.addEventListener('click',()=>page(1));
  document.addEventListener('visibilitychange',()=>{if(entry&&!document.hidden)autoRead(entry);});
  retry.addEventListener('click',()=>{if(entry)void load(entry);});
