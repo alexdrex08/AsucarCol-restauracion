@@ -35,9 +35,9 @@
    if(e.confirmed&&!W.fitted(e.confirmed))return Array.from({length:Math.max(1,Math.ceil(placements.length/32))},(_,i)=>({columns:8,rows:4,placements:placements.slice(i*32,i*32+32).map(p=>({...p,y:p.y%4}))}));
    return W.project(placements,e.geometry);
  }
- function pageView(e,placements,selected){
+ function pageView(e,placements,selected,follow=false){
    const pages=pagesFor(e,placements);
-   if(selected!==undefined&&selected!==e.lastSelected){
+   if(selected!==undefined&&(follow||selected!==e.lastSelected)){
      e.lastSelected=selected;
      const index=pages.findIndex(page=>page.placements.some(p=>p.instanceId===selected));
      if(index>=0)e.page=index;
@@ -66,6 +66,7 @@
      const changed=measure(entry);
      if(changed){entry.editor?.cancelPointer?.();render(entry);controls(entry);}
      const state=entry.editor?.state();
+     if(state?.gesture&&entry.geometry.compact)return;
      const view=state?.phase==='editing'?pageView(entry,state.candidate.placements):pageView(entry);
      const result=motion.spatial(d.dataset.stage==='loading'?[]:view.placements,view.columns);blurMode=result.mode;d.dataset.blur=result.mode;d.dataset.quarters=String(result.quarters);
    });
@@ -94,12 +95,22 @@
      return card;
    }
    const title=make(preview||editing?'span':'h3','hws-widget-title',model.title),value=make('strong','hws-value',model.value);
-   card.append(title,value);
+   card.append(title);if(model.value!=='')card.append(value);
+   if(model.rows?.length){
+     const list=make('span','hws-recent-list'),href=restorationLink(p.sectionType);
+     for(const row of model.rows){
+       const item=make(!preview&&!editing&&href?'a':'span','hws-recent-row');
+       item.append(make('span','hws-recent-spv','•••• '+row.suffix),make('span','hws-recent-state',row.state));
+       if(!preview&&!editing&&href){item.href=href+'/'+row.id;item.setAttribute('aria-label','Abrir restauración terminada en '+row.suffix+', '+row.state);item.addEventListener('click',()=>forceClose());}
+       list.append(item);
+     }
+     card.append(list);
+   }
    for(const detail of model.details)card.append(make('small','hws-detail',detail));
    if(model.progress!==null){const bar=make('progress','hws-progress');bar.max=100;bar.value=model.progress;bar.setAttribute('aria-label',p.sectionType==='restauraciones-finalizacion'?'Porcentaje de restauraciones finalizadas':'Cumplimiento visual, hasta 100 por ciento');card.append(bar);}
-   if(!preview&&!editing&&p.sectionType.startsWith('restauraciones-')&&restorationLink(p.sectionType)){
+   if(!preview&&!editing&&p.sectionType!=='restauraciones-recientes'&&p.sectionType.startsWith('restauraciones-')&&restorationLink(p.sectionType)){
      const link=make('a','hws-shortcut-link');link.href=restorationLink(p.sectionType);link.setAttribute('aria-label',p.sectionType==='restauraciones-alertas'?'Abrir alertas de restauraciones':'Abrir restauraciones');link.addEventListener('click',()=>forceClose());card.append(link);
-   }else if(!preview&&!editing&&p.h>=2&&metricRoute(p.sectionType)){const link=make('a','hws-module-link',p.sectionType.startsWith('restauraciones-')?'Abrir Restauraciones':'Abrir Marcaciones');link.href=metricRoute(p.sectionType);link.addEventListener('click',()=>forceClose());card.append(link);}
+   }else if(!preview&&!editing&&p.sectionType!=='restauraciones-recientes'&&p.h>=2&&metricRoute(p.sectionType)){const link=make('a','hws-module-link',p.sectionType.startsWith('restauraciones-')?'Abrir Restauraciones':'Abrir Marcaciones');link.href=metricRoute(p.sectionType);link.addEventListener('click',()=>forceClose());card.append(link);}
    return card;
  }
  function render(e){
@@ -154,7 +165,7 @@
    destroyEditor(e);
    if(!e.ready||e.busy||!e.confirmed||!W.fitted(e.confirmed))return;
    const mounted=E.mount({host,content:grid,surface:W.surface,grid:W.grid,candidate:e.confirmed,cellHeight:108,gap:12,
-     allowRemove:true,animateReflow:true,direct:true,compact:true,toolbarHost:toolbar,reverseColumns:true,squareCells:true,positionCard:(node,p)=>W.position(node,p,e.geometry),geometry:()=>e.geometry,projection:(c,selected)=>e.geometry.compact?pageView(e,c.placements,selected):null,onRender:()=>{controls(e);spatialUpdate();},renderPreview:p=>{const value=metricRoute(p.sectionType)?e.reader.state().values.find(v=>v.typeId===p.sectionType):null;const url=e.draftUrls.get(p.instanceId)||e.photos.get(p.instanceId);return {key:JSON.stringify([p.w,p.h,value,url]),node:widget(p,value,false,url,true)};},summary:p=>({title:W.get(p.sectionType).title,detail:W.descriptions[p.sectionType]}),
+     allowRemove:true,animateReflow:true,direct:true,compact:true,toolbarHost:toolbar,reverseColumns:true,squareCells:true,positionCard:(node,p)=>W.position(node,p,e.geometry),geometry:()=>e.geometry,projection:(c,selected,follow)=>e.geometry.compact?pageView(e,c.placements,selected,follow):null,onRender:()=>{controls(e);spatialUpdate();},renderPreview:p=>{const value=metricRoute(p.sectionType)?e.reader.state().values.find(v=>v.typeId===p.sectionType):null;const url=e.draftUrls.get(p.instanceId)||e.photos.get(p.instanceId);return {key:JSON.stringify([p.w,p.h,value,url]),node:widget(p,value,false,url,true)};},summary:p=>({title:W.get(p.sectionType).title,detail:W.descriptions[p.sectionType]}),
      onApply:c=>void save(e,c),onEditChange:(editing,commit)=>editChange(e,editing,commit)});
    if(mounted.ok)e.editor=mounted.value;
  }
@@ -359,7 +370,7 @@
  function page(delta){const e=entry;if(!live(e)||!e.confirmed||e.editor?.state().gesture)return;const index=e.page+delta;if(index<0||index>=e.pageCount)return;e.page=index;if(e.editor?.state().phase==='editing'){e.editor.refresh();controls(e);spatialUpdate();}else{render(e);controls(e);if(!W.fitted(e.confirmed))void readPhotos(e);}}
  prev?.addEventListener('click',()=>page(-1));next?.addEventListener('click',()=>page(1));
  let swipeStart=null;
- panel?.addEventListener('touchstart',ev=>{const t=ev.touches?.[0];swipeStart=entry?.geometry.compact&&ev.touches.length===1&&t&&!gallery.open?{x:t.clientX,y:t.clientY}:null;},{passive:true});
+ panel?.addEventListener('touchstart',ev=>{const t=ev.touches?.[0];swipeStart=entry?.geometry.compact&&ev.touches.length===1&&t&&!gallery.open&&!ev.target?.closest?.('.ale-card')?{x:t.clientX,y:t.clientY}:null;},{passive:true});
  panel?.addEventListener('touchend',ev=>{const start=swipeStart;swipeStart=null;const t=ev.changedTouches?.[0];if(!start||!t||!entry||entry.editor?.state().gesture)return;const dx=t.clientX-start.x,dy=t.clientY-start.y;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5){gapPress=false;page(dx<0?1:-1);}},{passive:true});
  panel?.addEventListener('touchcancel',()=>{swipeStart=null;},{passive:true});
  document.addEventListener('visibilitychange',()=>{if(entry&&!document.hidden)autoRead(entry);});

@@ -17,6 +17,7 @@ class El{
  click(){if(!this.disabled)this.fire('click',{target:this});}
  key(key){this.fire('keydown',{key,preventDefault(){},stopPropagation(){}});}
  getBoundingClientRect(){return this.className.includes('hws-widget')||this.className.includes('ale-card')?{left:700,right:800,top:200,bottom:308,width:100,height:108}:{left:0,right:1000,top:0,bottom:800,width:1000,height:800};}
+ setPointerCapture(id){this.captured=id;} hasPointerCapture(id){return this.captured===id;} releasePointerCapture(id){if(this.captured===id)this.captured=null;}
  showModal(){this.open=true;}
  close(){this.open=false;this.fire('close');}
 }
@@ -40,7 +41,7 @@ let current={schemaVersion:1,revision:0,layouts:{}},writes=0,reads=0,metricReads
 const response=(body,status=200)=>({ok:status===200,status,redirected:false,headers:{get:()=> 'application/json'},json:async()=>body});
 const fetch=async(url,opts)=>{if(url.includes('/photos/')){photoReads++;assert.equal(opts.headers['X-Aurora-Scope'],scope);const blob=photos.get(url.split('/').at(-1));return {ok:!!blob,status:blob?200:404,headers:{get:()=> 'image/jpeg'},blob:async()=>blob};}reads++;if(hold)return hold.promise;return response(current);};
 const today='marcaciones-hoy',budget='marcaciones-presupuesto-semanal',progress='marcaciones-cumplimiento-semanal';
-const value=type=>({typeId:type,state:'ready',value:type===today?4:type===budget?150000:type===progress?120:42,reason:null,from:type===today||type.startsWith('restauraciones-')&&type!=='restauraciones-creadas-semana'?'2026-12-18':'2026-12-13',through:type===today||type.startsWith('restauraciones-')?'2026-12-18':'2026-12-19',registeredDays:type===progress?5:null});
+const value=type=>({typeId:type,state:'ready',...(type==='restauraciones-recientes'?{rows:[{id:123,suffix:'1234',state:'En taller',date:'2026-12-18'}]}:{}),value:type==='restauraciones-recientes'?1:type===today?4:type===budget?150000:type===progress?120:42,reason:null,from:type===today||type.startsWith('restauraciones-')&&type!=='restauraciones-creadas-semana'?'2026-12-18':'2026-12-13',through:type===today||type.startsWith('restauraciones-')?'2026-12-18':'2026-12-19',registeredDays:type===progress?5:null});
 window.AuroraShield={request:async(url,opts)=>{
  if(url.endsWith('/widgets/read')){metricReads++;return response({values:opts.body.getAll('types').map(value)});}
  writes++;if(error){const s=error;error=0;return response(null,s);}
@@ -54,7 +55,7 @@ let auto=null;const run=f=>new Function('window','document','fetch','location','
 for(const f of ['aurora-layout-model.js','aurora-layout-placement.js','aurora-layout-editor.js','aurora-widget-catalog.js','aurora-layout-preferences.js','aurora-widget-reader.js','aurora-home-widgets.js','aurora-home-photos.js','aurora-home-motion.js'])run(f);
 const W=window.AuroraHomeWidgets,M=window.AuroraLayoutModel,C=window.AuroraWidgetCatalog;
 check(W.fitted(W.empty(0))&&W.empty(0).placements.length===0,'empty canonical');
-check(W.categories.flatMap(c=>c.types).length===10,'reviewed categories');
+check(W.categories.flatMap(c=>c.types).length===12,'reviewed categories');
 const id=i=>'w-00000000-0000-4000-8000-'+String(i).padStart(12,'0');
 for(const desc of C.descriptors)for(const size of desc.dimensionConstraints.allowedShapes){
  const p=W.findSlot(W.empty(0),desc.typeId,size.w,size.h,id(1));check(!!p,'all allowed gallery forms');
@@ -167,6 +168,10 @@ run('aurora-home-workspace.js');
  const editCard=find('.ale-card');check(editCard.style.width===readCard.style.width&&editCard.style.height===readCard.style.height,'editor/read share explicit pixel dimensions');
  find('.ale-move').click();check(find('.ale-card')===editCard,'selection preserves existing editor node');
  find('.ale-move').click();find('.ale-resize').click();check(find('.ale-settings').open,'phone resize exposes adjustment controls');
+ const touchBoard=find('.ale-board'),touchMove=find('.ale-move'),touchEvent=(x,y)=>({pointerId:89,button:0,clientX:x,clientY:y,preventDefault(){},stopPropagation(){}});
+ touchMove.fire('pointerdown',touchEvent(100,100));check(touchBoard.hasPointerCapture(89)&&find('.ale-apply').disabled,'compact direct gesture captures and guards save');
+ touchBoard.fire('pointermove',touchEvent(110,115));check(find('.ale-card').style.transform.includes('translate'),'compact continuous pointer motion');
+ touchBoard.fire('pointercancel',touchEvent(110,115));check(!touchBoard.hasPointerCapture(89)&&!find('.ale-apply').disabled,'compact cancellation releases capture');
  window.innerWidth=780;window.innerHeight=220;window.fire('resize');await sleep(10);
  check(d.dataset.compact==='true'&&Number(d.style['--hws-rows'])<=2,'landscape reprojects without dropping editor');
  find('.ale-cancel').click();check(JSON.stringify(current)===unchanged&&writes===writeCount,'orientation and cancel do not write');
@@ -174,16 +179,20 @@ run('aurora-home-workspace.js');
  check(launch.style['--hws-launch-top']==='84px','Home launch below measured navbar');
  navBottom=46;window.fire('resize');check(launch.style['--hws-launch-top']==='54px','landscape navbar position recomputed');
  await open();await sleep(900);check(d.dataset.stage==='ready','initial panel revealed after readings');
- find('.ale-edit').click();find('[data-hws-add]').click();choose(0,2,0);find('[data-hws-add]').click();choose(0,3,0);find('[data-hws-add]').click();choose(2,2,1);
+ find('.ale-edit').click();find('[data-hws-add]').click();choose(0,2,0);find('[data-hws-add]').click();choose(0,3,0);find('[data-hws-add]').click();choose(2,2,1);find('[data-hws-add]').click();choose(0,4,1);find('[data-hws-add]').click();choose(0,5,0);
  find('.ale-apply').click();await tick();await sleep(900);
  check(current.layouts['home-workspace'].placements.some(p=>p.sectionType==='restauraciones-pendientes'),'new pending widget persists');
  check(grid.querySelectorAll('.hws-widget-title').some(p=>p.textContent==='Restauraciones pendientes'),'new pending displayed');
  check(grid.querySelectorAll('.hws-shortcut-link').some(a=>a.href==='http://local/asuras/restauraciones/alertas'),'alert widget opens authorized alerts route');
  check(grid.querySelector('.hws-progress')?.value===42,'completion visual from real read DTO');
+ check(current.layouts['home-workspace'].placements.some(p=>p.sectionType==='restauraciones-recientes'),'recent widget persists');
+ check(current.layouts['home-workspace'].placements.some(p=>p.sectionType==='restauraciones-entregadas-hoy'),'delivered widget persists');
+ check(grid.querySelectorAll('.hws-recent-row').some(a=>a.href==='http://local/asuras/restauraciones/123'),'recent row links to authorized detail');
+ check(grid.querySelector('.hws-recent-spv')?.textContent==='•••• 1234','recent row masks SPV');
  await close();let resolve;hold={promise:new Promise(r=>resolve=r)};await open();check(d.dataset.stage==='loading','slow initial layout remains staged');
  revoked=true;doc.fire('aurora:layout-session-revoked');resolve(response(current));await tick();
  check(!d.open&&!grid.children.length&&!find('.ale-edit'),'revocation clears and ignores late layout');
  const head=fs.readFileSync(path.join(dir,'../../templates/fragments/head.html'),'utf8');
  for(const f of ['aurora-widget-reader','aurora-home-widgets','aurora-home-photos','aurora-home-motion','aurora-home-workspace'])check(head.includes('th:if="${auroraGlassBeta}" th:src="@{/js/'+f+'.js}"'),'beta dependency gate');
- console.log(n+' comprobaciones Aurora Home Workspace P4.3 correctas (DOM/HTTP simulados).');
+ console.log(n+' comprobaciones Aurora Home Workspace P4.4 correctas (DOM/HTTP simulados).');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -28,6 +28,10 @@ public interface RestauracionDAO extends JpaRepository<Restauracion, Long>, org.
     List<Object[]> widgetCountsByFinalState();
     long countByActivoTrueAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(java.time.LocalDateTime from, java.time.LocalDateTime through);
 
+    @org.springframework.data.jpa.repository.Query("select r.id, r.numeroSpv, r.estadoActual.nombre, r.fechaCreacion from Restauracion r where r.activo = true and r.fechaCreacion < :until order by r.fechaCreacion desc, r.id desc")
+    List<Object[]> widgetRecent(@org.springframework.data.repository.query.Param("until") java.time.LocalDateTime until, org.springframework.data.domain.Pageable page);
+    long countByActivoTrueAndFechaEntregaGreaterThanEqualAndFechaEntregaLessThan(java.time.LocalDateTime from, java.time.LocalDateTime through);
+
     Optional<Restauracion> findByNumeroSpv(String numeroSpv);
     List<Restauracion> findByNumeroSpvEndingWithOrderByIdAsc(String sufijo);
 

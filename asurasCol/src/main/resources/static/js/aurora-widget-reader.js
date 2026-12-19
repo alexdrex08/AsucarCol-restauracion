@@ -8,6 +8,7 @@
  const exact=(o,keys)=>o!==null&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o))&&
    Reflect.ownKeys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k)&&Object.hasOwn(Object.getOwnPropertyDescriptor(o,k),'value'));
  const today='marcaciones-hoy',budget='marcaciones-presupuesto-semanal',progress='marcaciones-cumplimiento-semanal';
+ const recent='restauraciones-recientes';
  const created='restauraciones-creadas-semana',completion='restauraciones-finalizacion';
  const restoration=t=>t.startsWith('restauraciones-');
  const period=s=>{
@@ -16,11 +17,19 @@
    return Number.isFinite(+date)&&date.toISOString().slice(0,10)===s?date:null;
  };
  function validateValue(v){
-   if(!exact(v,['typeId','state','value','reason','from','through','registeredDays'])||!C.get(v.typeId))return false;
+   const keys=['typeId','state','value','reason','from','through','registeredDays'];
+   if(v?.typeId===recent)keys.push('rows');
+   if(!exact(v,keys)||!C.get(v.typeId))return false;
    const from=period(v.from),through=period(v.through);
    if(!from||!through)return false;
    if(restoration(v.typeId)){
      if(v.registeredDays!==null)return false;
+     if(v.typeId===recent){
+       if(v.state!=='ready'||!Array.isArray(v.rows)||v.rows.length>5||v.value!==v.rows.length||new Set(v.rows.map(r=>r?.id)).size!==v.rows.length)return false;
+       if(!Array.from(v.rows).every((r,i)=>exact(r,['id','suffix','state','date'])&&Number.isSafeInteger(r.id)&&r.id>0&&
+          typeof r.suffix==='string'&&/^(?:[0-9]{4}|—)$/.test(r.suffix)&&typeof r.state==='string'&&r.state.trim().length>0&&r.state.length<=50&&
+          !!period(r.date)&&r.date<=v.through&&(i===0||r.date<=v.rows[i-1].date)))return false;
+     }
      const elapsed=(+through-+from)/86400000;
      if(v.typeId===created?(from.getUTCDay()!==0||elapsed<0||elapsed>6):elapsed!==0)return false;
      if(v.state==='ready')return v.reason===null&&typeof v.value==='number'&&Number.isFinite(v.value)&&v.value>=0&&
@@ -63,7 +72,7 @@
      if(p.registeredDays>elapsed||(d.state==='ready'&&p.registeredDays===0)||
        (d.state==='empty'&&p.registeredDays===elapsed))return null;
    }
-   return freeze(types.map(t=>freeze({...byId.get(t)})));
+   return freeze(types.map(t=>{const v=byId.get(t);return freeze(t===recent?{...v,rows:freeze(v.rows.map(r=>freeze({...r})))}:{...v});}));
  }
  // Text-only presentation contract for the eventual summary and full card.
  // A missing metric is an em dash, never an invented zero.

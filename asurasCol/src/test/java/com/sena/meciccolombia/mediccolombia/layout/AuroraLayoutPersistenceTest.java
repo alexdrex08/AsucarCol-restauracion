@@ -59,12 +59,19 @@ class AuroraLayoutPersistenceTest {
         }
     }
     @Test void restorationMetricShapesAreBoundedAndReviewed() {
-        for(String type:List.of("restauraciones-pendientes","restauraciones-alertas","restauraciones-creadas-semana","restauraciones-finalizacion")) {
+        for(String type:List.of("restauraciones-pendientes","restauraciones-alertas","restauraciones-creadas-semana","restauraciones-finalizacion","restauraciones-entregadas-hoy")) {
             var p=update(HOME,bytes(request(0,"["+placement(WIDGET,type,0,0,2,1)+"]"))).layout().placements().get(0);
             assertEquals(type,p.sectionType());
             assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"["+placement(WIDGET,type,0,0,4,1)+"]"))));
         }
         assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"["+placement(WIDGET,"restauraciones-pendientes",0,0,2,2)+"]"))));
+    }
+    @Test void recentRestorationsFormats() {
+        for(int[] shape:new int[][]{{2,1},{2,2},{3,2}}) {
+            var p=update(HOME,bytes(request(0,"["+placement(WIDGET,"restauraciones-recientes",0,0,shape[0],shape[1])+"]"))).layout().placements().get(0);
+            assertEquals(shape[0],p.w());assertEquals(shape[1],p.h());
+        }
+        assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"["+placement(WIDGET,"restauraciones-recientes",0,0,4,1)+"]"))));
     }
     @Test void photoBannerAndIntermediateShapes() {
         for(int[] shape:new int[][]{{1,1},{2,1},{3,1},{4,1},{1,2},{2,2}}) {

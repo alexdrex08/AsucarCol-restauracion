@@ -22,8 +22,10 @@ public class AuroraWidgetReadService {
     public static final String ALERTS = "restauraciones-alertas";
     public static final String CREATED = "restauraciones-creadas-semana";
     public static final String COMPLETION = "restauraciones-finalizacion";
+    public static final String RECENT = "restauraciones-recientes";
+    public static final String DELIVERED = "restauraciones-entregadas-hoy";
     private static final Set<String> MARCACIONES = Set.of(TODAY, BUDGET, PROGRESS);
-    private static final Set<String> TYPES = Set.of(TODAY, BUDGET, PROGRESS, PENDING, ALERTS, CREATED, COMPLETION);
+    private static final Set<String> TYPES = Set.of(TODAY, BUDGET, PROGRESS, PENDING, ALERTS, CREATED, COMPLETION, RECENT, DELIVERED);
 
     private final MarcacionService marcaciones;
     private final MarcacionDiariaDAO days;
@@ -37,7 +39,13 @@ public class AuroraWidgetReadService {
 
     // No account, store, advisor, entity, parameterized SQL or arbitrary date from the client.
     public record Value(String typeId, String state, BigDecimal value, String reason,
-                        LocalDate from, LocalDate through, Integer registeredDays) {}
+                        LocalDate from, LocalDate through, Integer registeredDays,
+                        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) List<Recent> rows) {
+        public Value(String typeId,String state,BigDecimal value,String reason,LocalDate from,LocalDate through,Integer registeredDays){
+            this(typeId,state,value,reason,from,through,registeredDays,null);
+        }
+    }
+    public record Recent(long id, String suffix, String state, LocalDate date) {}
     public record Result(List<Value> values) {}
     public static boolean validTypes(List<String> types) {
         return types!=null && !types.isEmpty() && types.size()<=TYPES.size()
@@ -70,6 +78,17 @@ public class AuroraWidgetReadService {
             LocalDate start=MarcacionCalculos.inicioSemana(today);
             long count=restorations.countByActivoTrueAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(start.atStartOfDay(),today.plusDays(1).atStartOfDay());
             result.put(CREATED,value(CREATED,"ready",BigDecimal.valueOf(count),null,start,today,null));
+        }
+        if(types.contains(DELIVERED)){
+            long count=restorations.countByActivoTrueAndFechaEntregaGreaterThanEqualAndFechaEntregaLessThan(today.atStartOfDay(),today.plusDays(1).atStartOfDay());
+            result.put(DELIVERED,value(DELIVERED,"ready",BigDecimal.valueOf(count),null,today,today,null));
+        }
+        if(types.contains(RECENT)){
+            List<Recent> recent=restorations.widgetRecent(today.plusDays(1).atStartOfDay(),org.springframework.data.domain.PageRequest.of(0,5)).stream().map(row->{
+                String spv=(String)row[1];String suffix=spv!=null&&spv.length()>4&&spv.matches(".*[0-9]{4}$")?spv.substring(spv.length()-4):"—";
+                return new Recent(((Number)row[0]).longValue(),suffix,(String)row[2],((java.time.LocalDateTime)row[3]).toLocalDate());
+            }).toList();
+            result.put(RECENT,new Value(RECENT,"ready",BigDecimal.valueOf(recent.size()),null,today,today,null,recent));
         }
         return new Result(types.stream().map(result::get).toList());
     }

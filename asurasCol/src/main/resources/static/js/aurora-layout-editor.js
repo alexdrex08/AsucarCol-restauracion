@@ -143,7 +143,7 @@
      const previous=new Map();
      if(motion)for(const [id,card] of cards){previous.set(id,{rect:card.el.getBoundingClientRect(),key:card.positionKey});}
      const state=S.state(),editing=state.phase==='editing',c=state.candidate;
-     const view=editing?projection?.(c,selected):null;
+     const view=editing?(pointer?.projectedView||projection?.(c,selected)):null;
      const displayed=view?new Map(view.placements.map(p=>[p.instanceId,p])):null;
      board.dataset.projected=String(!!view?.compact);
      pencil.hidden=editing;apply.hidden=cancel.hidden=tools.hidden=board.hidden=!editing;hint.hidden=compact||!editing;if(settings){settings.hidden=!editing;if(!editing)settings.open=false;}if(remove&&compact)remove.hidden=!editing||!at(c,selected);
@@ -199,7 +199,6 @@
    }
    function step(kind,id,dx,dy){if(!id||pointer||destroyed)return;selected=id;report(S.step(kind,id,dx,dy));render();}
    function pointerStart(e,kind,id){
-     if(board.dataset.projected==='true')return;
      if(destroyed||pointer||e.isPrimary===false||e.button!==0||S.state().phase!=='editing')return;
      const box=board.getBoundingClientRect(),computed=direct?window.getComputedStyle?.(board):null;
      const dimensions=geometry?.();const actualGap=dimensions?.gap??parseFloat(computed?.columnGap),spacing=Number.isFinite(actualGap)&&actualGap>=0?actualGap:gap;
@@ -207,8 +206,12 @@
      const pitch=squareCells&&Number.isFinite(measuredColumn)&&measuredColumn>0?measuredColumn+spacing:(box.width+spacing)/validatedGrid.columns,actualRow=dimensions?.unit??(direct?parseFloat(computed?.gridTemplateRows||computed?.gridAutoRows):cellHeight);
      const rowHeight=Number.isFinite(actualRow)&&actualRow>0?actualRow:cellHeight;
      if(!Number.isFinite(pitch)||pitch<=spacing)return;
+     const originalCandidate=S.state().candidate;
+     const projectedView=board.dataset.projected==='true'?projection?.(originalCandidate,id):null;
+     const shown=projectedView?.placements.find(p=>p.instanceId===id);
+     if(projectedView&&!shown)return;
      const start=S.start(kind,id);if(!start.ok)return;
-     selected=id;pointer={id:e.pointerId,instanceId:id,kind,original:S.state().gesture.original,x:e.clientX-box.left,y:e.clientY-box.top,pitch,rowHeight,spacing,dx:0,dy:0,rawX:0,rawY:0};
+     selected=id;pointer={id:e.pointerId,instanceId:id,kind,original:S.state().gesture.original,x:e.clientX-box.left,y:e.clientY-box.top,pitch,rowHeight,spacing,dx:0,dy:0,rawX:0,rawY:0,projectedView,shown,originalCandidate,moved:false};
      try{board.setPointerCapture(e.pointerId);}catch{pointer=null;S.cancelGesture();return;}
      prevent(e);render();
    }
@@ -218,6 +221,19 @@
      const gap=p.spacing,row=p.rowHeight+gap,orig=p.original;
      const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
      card.el.dataset.lifted='true';
+     if(p.projectedView){
+       const v=p.projectedView,q=p.shown;
+       if(p.kind==='move'){
+         const dx=clamp(reverseColumns?-p.rawX:p.rawX,-q.x*p.pitch,(v.columns-q.x-q.w)*p.pitch);
+         const dy=clamp(p.rawY,-q.y*row,(v.rows-q.y-q.h)*row);
+         card.el.style.transform='translate('+(reverseColumns?-dx:dx)+'px,'+dy+'px)';
+       }else{
+         const width=clamp(q.w*p.pitch-gap+(reverseColumns?-p.rawX:p.rawX),p.pitch-gap,(v.columns-q.x)*p.pitch-gap);
+         const height=clamp(q.h*row-gap+p.rawY,row-gap,(v.rows-q.y)*row-gap);
+         card.el.style.width=width+'px';card.el.style.height=height+'px';
+       }
+       return;
+     }
      if(p.kind==='move'){
        const logical=reverseColumns?-p.rawX:p.rawX;const snapped=clamp(logical,-orig.x*p.pitch,(validatedGrid.columns-orig.x-orig.w)*p.pitch)-(current.x-orig.x)*p.pitch;const x=reverseColumns?-snapped:snapped;
        const y=clamp(p.rawY,-orig.y*row,(validatedGrid.rows-orig.y-orig.h)*row)-(current.y-orig.y)*row;
@@ -232,7 +248,19 @@
    function pointerMove(e){
      if(!pointer||e.pointerId!==pointer.id)return;
      prevent(e);const box=board.getBoundingClientRect();pointer.rawX=e.clientX-box.left-pointer.x;pointer.rawY=e.clientY-box.top-pointer.y;
-     const dx=Math.round((reverseColumns?-pointer.rawX:pointer.rawX)/pointer.pitch),dy=Math.round(pointer.rawY/(pointer.rowHeight+pointer.spacing));
+     let dx=Math.round((reverseColumns?-pointer.rawX:pointer.rawX)/pointer.pitch),dy=Math.round(pointer.rawY/(pointer.rowHeight+pointer.spacing));
+     if(pointer.projectedView){
+       if(Math.hypot(pointer.rawX,pointer.rawY)<8&&!pointer.moved)return;
+       pointer.moved=true;
+       const q=pointer.shown,v=pointer.projectedView,o=pointer.original;
+       if(pointer.kind==='move'&&(dx||dy)){
+         const x=Math.max(0,Math.min(v.columns-q.w,q.x+dx)),y=Math.max(0,Math.min(v.rows-q.h,q.y+dy));
+         const target=v.placements.find(p=>p.instanceId!==pointer.instanceId&&x>=p.x&&x<p.x+p.w&&y>=p.y&&y<p.y+p.h);
+         const logical=target&&at(pointer.originalCandidate,target.instanceId);
+         dx=Math.max(0,Math.min(validatedGrid.columns-o.w,logical?logical.x:o.x+x-q.x))-o.x;
+         dy=Math.max(0,Math.min(validatedGrid.rows-o.h,logical?logical.y:o.y+y-q.y))-o.y;
+       }
+     }
      if(dx===pointer.dx&&dy===pointer.dy){drawPointer();return;}pointer.dx=dx;pointer.dy=dy;
      report(S.preview(dx,dy));render();
    }
@@ -243,7 +271,10 @@
    function pointerEnd(e,commit){
      if(!pointer||e.pointerId!==pointer.id)return;prevent(e);
      if(commit)pointerMove(e);
+     const tappedResize=pointer.projectedView&&!pointer.moved&&pointer.kind==='resize';const follow=!!pointer.projectedView;
      const id=pointer.id,card=cards.get(pointer.instanceId),before=direct&&card?card.el.getBoundingClientRect():null,hadChange=S.state().dirty;const r=commit?S.drop():S.cancelGesture();releasePointer(id);
+     if(commit&&tappedResize&&settings){operation.value='resize';settings.open=true;}
+     if(commit&&follow)projection?.(S.state().candidate,selected,true);
      render();if(before&&card?.el.animate&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){const after=card.el.getBoundingClientRect();if(after.width&&after.height){card.animation?.cancel();card.animation=card.el.animate([{transformOrigin:'top left',transform:'translate('+(before.left-after.left)+'px,'+(before.top-after.top)+'px) scale('+before.width/after.width+','+before.height/after.height+')'},{transformOrigin:'top left',transform:'none'}],{duration:190,easing:'cubic-bezier(.2,.82,.25,1)'});}}if(r.ok)announce(commit?(hadChange?'Se mantiene la distribución válida.':'Sin cambios de distribución.'):'Movimiento cancelado.');
    }
    board.addEventListener('pointermove',pointerMove);

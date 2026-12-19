@@ -118,6 +118,31 @@ class AuroraWidgetReadTest {
         assertEquals(BigDecimal.ZERO,service.read(List.of(ALERTS),today).values().get(0).value());
         verifyNoInteractions(restorations,marcaciones,days,budgets);
     }
+    @Test void recentAndDeliveredAreBoundedMaskedAndReadOnly() throws Exception {
+        var page=org.springframework.data.domain.PageRequest.of(0,5);
+        when(restorations.widgetRecent(today.plusDays(1).atStartOfDay(),page)).thenReturn(List.of(
+            new Object[]{11L,"1234567890","En taller",today.atTime(10,0)},
+            new Object[]{12L,"1234","Finalizado",today.minusDays(1).atStartOfDay()}));
+        when(restorations.countByActivoTrueAndFechaEntregaGreaterThanEqualAndFechaEntregaLessThan(today.atStartOfDay(),today.plusDays(1).atStartOfDay())).thenReturn(7L);
+        var values=service.read(List.of(RECENT,DELIVERED),today).values();
+        assertEquals(BigDecimal.valueOf(2),values.get(0).value());
+        assertEquals(List.of(new Recent(11L,"7890","En taller",today),new Recent(12L,"—","Finalizado",today.minusDays(1))),values.get(0).rows());
+        assertEquals(BigDecimal.valueOf(7),values.get(1).value());
+        assertNull(values.get(1).rows());
+        var mapper=new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules();
+        var json=mapper.writeValueAsString(values);
+        assertFalse(json.contains("1234567890"));
+        assertFalse(mapper.readTree(json).get(1).has("rows"));
+        verify(restorations).widgetRecent(today.plusDays(1).atStartOfDay(),page);
+        verifyNoInteractions(marcaciones,days,budgets,alerts);
+    }
+    @Test void emptyRecentAndDeliveriesAreValidZeros() {
+        when(restorations.widgetRecent(eq(today.plusDays(1).atStartOfDay()),any())).thenReturn(List.of());
+        var values=service.read(List.of(RECENT,DELIVERED),today).values();
+        assertEquals(BigDecimal.ZERO,values.get(0).value());
+        assertTrue(values.get(0).rows().isEmpty());
+        assertEquals(BigDecimal.ZERO,values.get(1).value());
+    }
     private Authentication actor(long id,String role) {
         var auth=mock(Authentication.class);var user=mock(MyUserDetails.class);
         when(auth.isAuthenticated()).thenReturn(true);when(auth.getPrincipal()).thenReturn(user);

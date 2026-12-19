@@ -48,9 +48,9 @@ public final class AuroraLayoutContract {
     private static boolean shape(String type,int w,int h) {
         return switch(type) {
             case PHOTO -> (w>=1&&w<=4&&h==1)||(w>=1&&w<=2&&h==2);
-            case "marcaciones-hoy", "restauraciones-acceso", "restauraciones-nueva-acceso", "restauraciones-pendientes", "restauraciones-alertas" -> (w==1||w==2)&&h==1;
+            case "marcaciones-hoy", "restauraciones-acceso", "restauraciones-nueva-acceso", "restauraciones-pendientes", "restauraciones-alertas", "restauraciones-entregadas-hoy" -> (w==1||w==2)&&h==1;
             case "marcaciones-presupuesto-semanal", "restauraciones-creadas-semana" -> w==2&&(h==1||h==2);
-            case "marcaciones-cumplimiento-semanal", "restauraciones-finalizacion" -> (w==2&&(h==1||h==2))||(w==3&&h==2);
+            case "marcaciones-cumplimiento-semanal", "restauraciones-finalizacion", "restauraciones-recientes" -> (w==2&&(h==1||h==2))||(w==3&&h==2);
             default -> false;
         };
     }
