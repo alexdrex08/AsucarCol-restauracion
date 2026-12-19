@@ -67,7 +67,7 @@
     <script th:src="@{/js/glass-shell.js}" defer></script>
     <th:block th:if="${#authentication != null and #authentication.principal != null and #authentication.principal != 'anonymousUser'}"><div th:replace="~{fragments/azoe :: azoe}"></div></th:block>
 <th:block th:if="${auroraGlassBeta}">
-<button type="button" id="ag-home-launch" aria-label="Abrir Home Workspace" aria-controls="ag-home-control" aria-expanded="false">▦ Home</button>
+<button type="button" id="ag-home-launch" aria-label="Abrir Home Workspace" aria-controls="ag-home-control" aria-expanded="false">Home</button>
 <dialog id="ag-home-control" aria-labelledby="ag-home-control-title">
  <header class="hws-control" data-hws-control>
   <button type="button" data-hws-close aria-label="Cerrar Home">×</button><h2 id="ag-home-control-title">HOME</h2>

@@ -12,7 +12,11 @@
  const descriptors=freeze([
    make('marcaciones-hoy','Marcaciones de hoy','units',[[1,1],[2,1]],'marcaciones.today.units'),
    make('marcaciones-presupuesto-semanal','Presupuesto semanal','COP',[[2,1],[2,2]],'marcaciones.week.budget'),
-   make('marcaciones-cumplimiento-semanal','Cumplimiento semanal','percent',[[2,1],[2,2],[3,2]],'marcaciones.week.compliance')
+   make('marcaciones-cumplimiento-semanal','Cumplimiento semanal','percent',[[2,1],[2,2],[3,2]],'marcaciones.week.compliance'),
+   make('restauraciones-pendientes','Restauraciones pendientes','units',[[1,1],[2,1]],'restauraciones.pending.count'),
+   make('restauraciones-alertas','Alertas pendientes','units',[[1,1],[2,1]],'restauraciones.alerts.count'),
+   make('restauraciones-creadas-semana','Restauraciones de la semana','units',[[2,1],[2,2]],'restauraciones.week.created'),
+   make('restauraciones-finalizacion','Tasa de finalización','percent',[[2,1],[2,2],[3,2]],'restauraciones.completion.percent')
  ]);
  const byId=new Map(descriptors.map(d=>[d.typeId,d]));
  const token=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(v);

@@ -1,6 +1,8 @@
 package com.sena.meciccolombia.mediccolombia.service;
 
 import com.sena.meciccolombia.mediccolombia.dao.MarcacionDiariaDAO;
+import com.sena.meciccolombia.mediccolombia.dao.RestauracionDAO;
+import com.sena.meciccolombia.mediccolombia.dao.AlertaRestauracionDAO;
 import com.sena.meciccolombia.mediccolombia.dao.PresupuestoMarcacionDAO;
 import com.sena.meciccolombia.mediccolombia.domain.MarcacionDiaria;
 import com.sena.meciccolombia.mediccolombia.domain.PresupuestoMarcacion;
@@ -16,13 +18,21 @@ public class AuroraWidgetReadService {
     public static final String TODAY = "marcaciones-hoy";
     public static final String BUDGET = "marcaciones-presupuesto-semanal";
     public static final String PROGRESS = "marcaciones-cumplimiento-semanal";
-    private static final Set<String> TYPES = Set.of(TODAY, BUDGET, PROGRESS);
+    public static final String PENDING = "restauraciones-pendientes";
+    public static final String ALERTS = "restauraciones-alertas";
+    public static final String CREATED = "restauraciones-creadas-semana";
+    public static final String COMPLETION = "restauraciones-finalizacion";
+    private static final Set<String> MARCACIONES = Set.of(TODAY, BUDGET, PROGRESS);
+    private static final Set<String> TYPES = Set.of(TODAY, BUDGET, PROGRESS, PENDING, ALERTS, CREATED, COMPLETION);
 
     private final MarcacionService marcaciones;
     private final MarcacionDiariaDAO days;
     private final PresupuestoMarcacionDAO budgets;
-    public AuroraWidgetReadService(MarcacionService marcaciones, MarcacionDiariaDAO days, PresupuestoMarcacionDAO budgets) {
-        this.marcaciones=marcaciones; this.days=days; this.budgets=budgets;
+    private final RestauracionDAO restorations;
+    private final AlertaRestauracionDAO alerts;
+    public AuroraWidgetReadService(MarcacionService marcaciones, MarcacionDiariaDAO days, PresupuestoMarcacionDAO budgets,
+                                   RestauracionDAO restorations, AlertaRestauracionDAO alerts) {
+        this.marcaciones=marcaciones; this.days=days; this.budgets=budgets; this.restorations=restorations; this.alerts=alerts;
     }
 
     // No account, store, advisor, entity, parameterized SQL or arbitrary date from the client.
@@ -39,6 +49,32 @@ public class AuroraWidgetReadService {
     public Result read(List<String> requested, LocalDate today) {
         if(!validTypes(requested) || today==null) throw new IllegalArgumentException("Consulta inválida");
         List<String> types=List.copyOf(requested);
+        Map<String, Value> result=new HashMap<>();
+        List<String> marking=types.stream().filter(MARCACIONES::contains).toList();
+        if(!marking.isEmpty())for(Value v:readMarcaciones(marking,today).values())result.put(v.typeId(),v);
+        if(types.contains(PENDING)||types.contains(COMPLETION)){
+            long pending=0,finished=0;
+            for(Object[] row:restorations.widgetCountsByFinalState()){
+                long count=((Number)row[1]).longValue();
+                if(Boolean.TRUE.equals(row[0]))finished+=count;else pending+=count;
+            }
+            if(types.contains(PENDING))result.put(PENDING,value(PENDING,"ready",BigDecimal.valueOf(pending),null,today,today,null));
+            if(types.contains(COMPLETION)){
+                long total=pending+finished;
+                result.put(COMPLETION,total==0?value(COMPLETION,"empty",null,"no-restorations",today,today,null)
+                    :value(COMPLETION,"ready",BigDecimal.valueOf(finished).multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(total),2,java.math.RoundingMode.HALF_UP),null,today,today,null));
+            }
+        }
+        if(types.contains(ALERTS))result.put(ALERTS,value(ALERTS,"ready",BigDecimal.valueOf(alerts.countByResueltaFalse()),null,today,today,null));
+        if(types.contains(CREATED)){
+            LocalDate start=MarcacionCalculos.inicioSemana(today);
+            long count=restorations.countByActivoTrueAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(start.atStartOfDay(),today.plusDays(1).atStartOfDay());
+            result.put(CREATED,value(CREATED,"ready",BigDecimal.valueOf(count),null,start,today,null));
+        }
+        return new Result(types.stream().map(result::get).toList());
+    }
+
+    private Result readMarcaciones(List<String> types,LocalDate today) {
         LocalDate sunday=MarcacionCalculos.inicioSemana(today), saturday=sunday.plusDays(6);
         String store;
         try { store=marcaciones.tienda(); }

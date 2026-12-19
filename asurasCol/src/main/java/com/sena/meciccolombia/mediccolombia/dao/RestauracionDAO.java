@@ -23,6 +23,11 @@ public interface RestauracionDAO extends JpaRepository<Restauracion, Long>, org.
     @org.springframework.data.jpa.repository.Query("select r.id, r.numeroSpv, e.nombre from Restauracion r left join r.estadoActual e where r.numeroSpv like concat('%', :q) order by r.id")
     List<Object[]> buscarSpvSufijo(@org.springframework.data.repository.query.Param("q") String q, org.springframework.data.domain.Pageable limit);
 
+    // Widget aggregates only: never load client, SPV, history or contact details.
+    @org.springframework.data.jpa.repository.Query("select r.estadoActual.esFinal, count(r) from Restauracion r where r.activo = true group by r.estadoActual.esFinal")
+    List<Object[]> widgetCountsByFinalState();
+    long countByActivoTrueAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(java.time.LocalDateTime from, java.time.LocalDateTime through);
+
     Optional<Restauracion> findByNumeroSpv(String numeroSpv);
     List<Restauracion> findByNumeroSpvEndingWithOrderByIdAsc(String sufijo);
 

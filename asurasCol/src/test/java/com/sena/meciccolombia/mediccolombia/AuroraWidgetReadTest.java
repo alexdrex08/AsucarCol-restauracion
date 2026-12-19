@@ -1,6 +1,8 @@
 package com.sena.meciccolombia.mediccolombia;
 
 import com.sena.meciccolombia.mediccolombia.dao.MarcacionDiariaDAO;
+import com.sena.meciccolombia.mediccolombia.dao.RestauracionDAO;
+import com.sena.meciccolombia.mediccolombia.dao.AlertaRestauracionDAO;
 import com.sena.meciccolombia.mediccolombia.dao.PresupuestoMarcacionDAO;
 import com.sena.meciccolombia.mediccolombia.domain.MarcacionDiaria;
 import com.sena.meciccolombia.mediccolombia.domain.PresupuestoMarcacion;
@@ -23,7 +25,9 @@ class AuroraWidgetReadTest {
     private final MarcacionService marcaciones=mock(MarcacionService.class);
     private final MarcacionDiariaDAO days=mock(MarcacionDiariaDAO.class);
     private final PresupuestoMarcacionDAO budgets=mock(PresupuestoMarcacionDAO.class);
-    private final AuroraWidgetReadService service=new AuroraWidgetReadService(marcaciones,days,budgets);
+    private final RestauracionDAO restorations=mock(RestauracionDAO.class);
+    private final AlertaRestauracionDAO alerts=mock(AlertaRestauracionDAO.class);
+    private final AuroraWidgetReadService service=new AuroraWidgetReadService(marcaciones,days,budgets,restorations,alerts);
     private final List<String> types=List.of(TODAY,BUDGET,PROGRESS);
     private MarcacionDiaria day(LocalDate date,int a,int b) {
         var d=new MarcacionDiaria();d.setFecha(date);d.setCantidadA(a);d.setCantidadB(b);
@@ -91,6 +95,28 @@ class AuroraWidgetReadTest {
         assertThrows(IllegalArgumentException.class,()->service.read(List.of(TODAY,TODAY),today));
         assertThrows(IllegalArgumentException.class,()->service.read(List.of(),today));
         verifyNoInteractions(days,budgets);
+    }
+    @Test void restorationWidgetsUseScalarCountsAndActualCommercialDates() {
+        when(restorations.widgetCountsByFinalState()).thenReturn(List.of(new Object[]{false,3L},new Object[]{true,5L}));
+        when(alerts.countByResueltaFalse()).thenReturn(2L);
+        when(restorations.countByActivoTrueAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(sunday.atStartOfDay(),today.plusDays(1).atStartOfDay())).thenReturn(4L);
+        var values=service.read(List.of(PENDING,ALERTS,CREATED,COMPLETION),today).values();
+        assertEquals(List.of(BigDecimal.valueOf(3),BigDecimal.valueOf(2),BigDecimal.valueOf(4),new BigDecimal("62.50")),values.stream().map(Value::value).toList());
+        assertEquals(sunday,values.get(2).from()); assertEquals(today,values.get(2).through());
+        verify(restorations,times(1)).widgetCountsByFinalState();verifyNoInteractions(marcaciones,days,budgets);
+    }
+    @Test void emptyRestorationsAndMissingStoreDoNotInventValues() {
+        when(restorations.widgetCountsByFinalState()).thenReturn(List.of());
+        when(marcaciones.tienda()).thenThrow(new IllegalArgumentException());
+        var v=service.read(List.of(TODAY,PENDING,COMPLETION),today).values();
+        assertEquals("store-not-configured",v.get(0).reason()); assertEquals(BigDecimal.ZERO,v.get(1).value());
+        assertEquals("no-restorations",v.get(2).reason()); assertNull(v.get(2).value());
+        verifyNoInteractions(days,budgets,alerts);
+    }
+    @Test void onlyRequestedRestorationQueriesExecute() {
+        when(alerts.countByResueltaFalse()).thenReturn(0L);
+        assertEquals(BigDecimal.ZERO,service.read(List.of(ALERTS),today).values().get(0).value());
+        verifyNoInteractions(restorations,marcaciones,days,budgets);
     }
     private Authentication actor(long id,String role) {
         var auth=mock(Authentication.class);var user=mock(MyUserDetails.class);

@@ -31,7 +31,8 @@ const grid=elem('section','data-hws-grid');elem('p','data-hws-status');elem('but
 gallery.setAttribute('data-hws-gallery','');d.append(gallery);elem('button','data-hws-gallery-close',gallery);const opts=elem('div','data-hws-options',gallery);
 let scope='scope-a',account='a',revoked=false,allowed=true;
 doc.getElementById=id=>({'azoe-root':root,'ag-home-launch':launch,'ag-home-control':d})[id]||null;
-doc.querySelector=q=>q==='dialog[open],.modal.show'?d.open?d:null:q.includes('continuity-scope')?{content:scope}:q.includes('shell-account')?{content:account}:null;
+let navBottom=76;const nav={getBoundingClientRect:()=>({bottom:navBottom})};
+ doc.querySelector=q=>q==='.asuras-glass-nav'?nav:q==='dialog[open],.modal.show'?d.open?d:null:q.includes('continuity-scope')?{content:scope}:q.includes('shell-account')?{content:account}:null;
 doc.querySelectorAll=()=>allowed?[{origin:'http://local',pathname:'/asuras/marcaciones',search:'',hash:'',href:'http://local/asuras/marcaciones'},...['/restauraciones','/restauraciones/nueva'].map(path=>({origin:'http://local',pathname:'/asuras'+path,search:'',hash:'',href:'http://local/asuras'+path}))]:[];
 let agree=true,reduced=true;
 const window={...events(),AuroraConfirm:{registerDirty(fn){this.dirty=fn;},ask:async()=>agree},AuroraContinuity:{isRevoked:()=>revoked},matchMedia:()=>({matches:reduced}),innerWidth:1000,innerHeight:800,requestAnimationFrame:fn=>setTimeout(fn,0),cancelAnimationFrame:clearTimeout};
@@ -39,7 +40,7 @@ let current={schemaVersion:1,revision:0,layouts:{}},writes=0,reads=0,metricReads
 const response=(body,status=200)=>({ok:status===200,status,redirected:false,headers:{get:()=> 'application/json'},json:async()=>body});
 const fetch=async(url,opts)=>{if(url.includes('/photos/')){photoReads++;assert.equal(opts.headers['X-Aurora-Scope'],scope);const blob=photos.get(url.split('/').at(-1));return {ok:!!blob,status:blob?200:404,headers:{get:()=> 'image/jpeg'},blob:async()=>blob};}reads++;if(hold)return hold.promise;return response(current);};
 const today='marcaciones-hoy',budget='marcaciones-presupuesto-semanal',progress='marcaciones-cumplimiento-semanal';
-const value=type=>({typeId:type,state:'ready',value:type===today?4:type===budget?150000:120,reason:null,from:type===today?'2026-12-18':'2026-12-13',through:type===today?'2026-12-18':'2026-12-19',registeredDays:type===progress?5:null});
+const value=type=>({typeId:type,state:'ready',value:type===today?4:type===budget?150000:type===progress?120:42,reason:null,from:type===today||type.startsWith('restauraciones-')&&type!=='restauraciones-creadas-semana'?'2026-12-18':'2026-12-13',through:type===today||type.startsWith('restauraciones-')?'2026-12-18':'2026-12-19',registeredDays:type===progress?5:null});
 window.AuroraShield={request:async(url,opts)=>{
  if(url.endsWith('/widgets/read')){metricReads++;return response({values:opts.body.getAll('types').map(value)});}
  writes++;if(error){const s=error;error=0;return response(null,s);}
@@ -53,7 +54,7 @@ let auto=null;const run=f=>new Function('window','document','fetch','location','
 for(const f of ['aurora-layout-model.js','aurora-layout-placement.js','aurora-layout-editor.js','aurora-widget-catalog.js','aurora-layout-preferences.js','aurora-widget-reader.js','aurora-home-widgets.js','aurora-home-photos.js','aurora-home-motion.js'])run(f);
 const W=window.AuroraHomeWidgets,M=window.AuroraLayoutModel,C=window.AuroraWidgetCatalog;
 check(W.fitted(W.empty(0))&&W.empty(0).placements.length===0,'empty canonical');
-check(W.categories.flatMap(c=>c.types).length===6,'reviewed categories');
+check(W.categories.flatMap(c=>c.types).length===10,'reviewed categories');
 const id=i=>'w-00000000-0000-4000-8000-'+String(i).padStart(12,'0');
 for(const desc of C.descriptors)for(const size of desc.dimensionConstraints.allowedShapes){
  const p=W.findSlot(W.empty(0),desc.typeId,size.w,size.h,id(1));check(!!p,'all allowed gallery forms');
@@ -170,10 +171,19 @@ run('aurora-home-workspace.js');
  check(d.dataset.compact==='true'&&Number(d.style['--hws-rows'])<=2,'landscape reprojects without dropping editor');
  find('.ale-cancel').click();check(JSON.stringify(current)===unchanged&&writes===writeCount,'orientation and cancel do not write');
  await close();[window.innerWidth,window.innerHeight]=oldWidths;
- let resolve;hold={promise:new Promise(r=>resolve=r)};await open();
+ check(launch.style['--hws-launch-top']==='84px','Home launch below measured navbar');
+ navBottom=46;window.fire('resize');check(launch.style['--hws-launch-top']==='54px','landscape navbar position recomputed');
+ await open();await sleep(900);check(d.dataset.stage==='ready','initial panel revealed after readings');
+ find('.ale-edit').click();find('[data-hws-add]').click();choose(0,2,0);find('[data-hws-add]').click();choose(0,3,0);find('[data-hws-add]').click();choose(2,2,1);
+ find('.ale-apply').click();await tick();await sleep(900);
+ check(current.layouts['home-workspace'].placements.some(p=>p.sectionType==='restauraciones-pendientes'),'new pending widget persists');
+ check(grid.querySelectorAll('.hws-widget-title').some(p=>p.textContent==='Restauraciones pendientes'),'new pending displayed');
+ check(grid.querySelectorAll('.hws-shortcut-link').some(a=>a.href==='http://local/asuras/restauraciones/alertas'),'alert widget opens authorized alerts route');
+ check(grid.querySelector('.hws-progress')?.value===42,'completion visual from real read DTO');
+ await close();let resolve;hold={promise:new Promise(r=>resolve=r)};await open();check(d.dataset.stage==='loading','slow initial layout remains staged');
  revoked=true;doc.fire('aurora:layout-session-revoked');resolve(response(current));await tick();
  check(!d.open&&!grid.children.length&&!find('.ale-edit'),'revocation clears and ignores late layout');
  const head=fs.readFileSync(path.join(dir,'../../templates/fragments/head.html'),'utf8');
  for(const f of ['aurora-widget-reader','aurora-home-widgets','aurora-home-photos','aurora-home-motion','aurora-home-workspace'])check(head.includes('th:if="${auroraGlassBeta}" th:src="@{/js/'+f+'.js}"'),'beta dependency gate');
- console.log(n+' comprobaciones Aurora Home Workspace P4.2.2 correctas (DOM/HTTP simulados).');
+ console.log(n+' comprobaciones Aurora Home Workspace P4.3 correctas (DOM/HTTP simulados).');
 })().catch(e=>{console.error(e);process.exitCode=1;});

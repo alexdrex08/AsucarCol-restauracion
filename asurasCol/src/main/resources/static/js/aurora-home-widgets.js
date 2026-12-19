@@ -7,8 +7,8 @@
  const surface=P.descriptor('home-workspace').surface, PHOTO=P.photo.typeId;
  const shortcut=id=>P.shortcuts.find(d=>d.typeId===id)||null;
  const get=id=>id===PHOTO?P.photo:shortcut(id)||C.get(id);
- const categories=Object.freeze([{id:'restauraciones',title:'Restauraciones',types:Object.freeze(P.shortcuts.map(d=>d.typeId))},{id:'marcaciones',title:'Marcaciones',types:Object.freeze(C.descriptors.filter(d=>d.typeId!=='marcaciones-cumplimiento-semanal').map(d=>d.typeId))},{id:'estadisticas',title:'Estadísticas',types:Object.freeze(['marcaciones-cumplimiento-semanal'])},{id:'personalizacion',title:'Personalización',types:Object.freeze([PHOTO])}]);
- const descriptions=Object.freeze({'restauraciones-acceso':'Acceso directo al listado de restauraciones.','restauraciones-nueva-acceso':'Abrir el formulario de una nueva restauración.','marcaciones-hoy':'Cantidad de marcaciones registradas hoy.',
+ const categories=Object.freeze([{id:'restauraciones',title:'Restauraciones',types:Object.freeze([...P.shortcuts.map(d=>d.typeId),'restauraciones-pendientes','restauraciones-alertas'])},{id:'marcaciones',title:'Marcaciones',types:Object.freeze(C.descriptors.filter(d=>d.typeId.startsWith('marcaciones-')&&d.typeId!=='marcaciones-cumplimiento-semanal').map(d=>d.typeId))},{id:'estadisticas',title:'Estadísticas',types:Object.freeze(['marcaciones-cumplimiento-semanal','restauraciones-creadas-semana','restauraciones-finalizacion'])},{id:'personalizacion',title:'Personalización',types:Object.freeze([PHOTO])}]);
+ const descriptions=Object.freeze({'restauraciones-pendientes':'Restauraciones activas cuyo estado no es final.','restauraciones-alertas':'Alertas de restauraciones sin resolver.','restauraciones-creadas-semana':'Restauraciones activas registradas desde el domingo hasta hoy.','restauraciones-finalizacion':'Porcentaje de restauraciones activas en un estado final.','restauraciones-acceso':'Acceso directo al listado de restauraciones.','restauraciones-nueva-acceso':'Abrir el formulario de una nueva restauración.','marcaciones-hoy':'Cantidad de marcaciones registradas hoy.',
    'marcaciones-presupuesto-semanal':'Importe del presupuesto de la semana comercial.',
    'marcaciones-cumplimiento-semanal':'Porcentaje de cumplimiento de la semana comercial.',[PHOTO]:'Una foto privada para personalizar tu espacio.'});
  const empty=revision=>({schemaVersion:1,surfaceId:surface.id,baseRevision:revision,viewportClass:'desktop',placements:[]});
@@ -86,6 +86,13 @@
    const ready=output.state==='ready'||output.state==='stale';
    const large=p.h>=2,wide=p.w>=2,largest=p.w>=3&&large;
    const details=[];
+   if(p.sectionType.startsWith('restauraciones-')){
+     const percentage=p.sectionType==='restauraciones-finalizacion';
+     if(preview){if(wide)details.push(descriptions[p.sectionType]);}
+     else if(!ready)details.push(output.detail);
+     else{if(wide)details.push(descriptions[p.sectionType]);if(large)details.push(output.detail);}
+     return {title:d.title,value:preview?'—':output.valueText,state:preview?'preview':output.state,details,progress:!preview&&ready&&percentage?Math.min(100,data.value):null};
+   }
    if(preview){
      if(wide)details.push(p.sectionType==='marcaciones-hoy'?'Fecha de registro':'Periodo comercial');
      if(large)details.push(p.sectionType==='marcaciones-cumplimiento-semanal'?'Días registrados':'Presupuesto de domingo a sábado');

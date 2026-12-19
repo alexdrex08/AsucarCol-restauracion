@@ -8,6 +8,8 @@
  const exact=(o,keys)=>o!==null&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o))&&
    Reflect.ownKeys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k)&&Object.hasOwn(Object.getOwnPropertyDescriptor(o,k),'value'));
  const today='marcaciones-hoy',budget='marcaciones-presupuesto-semanal',progress='marcaciones-cumplimiento-semanal';
+ const created='restauraciones-creadas-semana',completion='restauraciones-finalizacion';
+ const restoration=t=>t.startsWith('restauraciones-');
  const period=s=>{
    if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;
    const date=new Date(s+'T00:00:00Z');
@@ -16,7 +18,16 @@
  function validateValue(v){
    if(!exact(v,['typeId','state','value','reason','from','through','registeredDays'])||!C.get(v.typeId))return false;
    const from=period(v.from),through=period(v.through);
-   if(!from||!through||(v.typeId===today?+through!==+from:(from.getUTCDay()!==0||+through-+from!==6*86400000)))return false;
+   if(!from||!through)return false;
+   if(restoration(v.typeId)){
+     if(v.registeredDays!==null)return false;
+     const elapsed=(+through-+from)/86400000;
+     if(v.typeId===created?(from.getUTCDay()!==0||elapsed<0||elapsed>6):elapsed!==0)return false;
+     if(v.state==='ready')return v.reason===null&&typeof v.value==='number'&&Number.isFinite(v.value)&&v.value>=0&&
+       (v.typeId===completion?v.value<=100:Number.isSafeInteger(v.value));
+     return v.typeId===completion&&v.state==='empty'&&v.value===null&&v.reason==='no-restorations';
+   }
+   if(v.typeId===today?+through!==+from:(from.getUTCDay()!==0||+through-+from!==6*86400000))return false;
    if(v.typeId!==progress&&v.registeredDays!==null)return false;
    if(v.typeId===progress){
      if(v.reason==='store-not-configured'){if(v.registeredDays!==null)return false;}
@@ -38,7 +49,9 @@
    // combinations instead of presenting individually valid but conflicting cards.
    const d=byId.get(today),b=byId.get(budget),p=byId.get(progress),week=b||p;
    const unconfigured=body.values.filter(v=>v.reason==='store-not-configured').length;
-   if(unconfigured&&unconfigured!==types.length)return null;
+   if(unconfigured&&unconfigured!==types.filter(t=>!restoration(t)).length)return null;
+   const restorationValues=body.values.filter(v=>restoration(v.typeId));
+   if(restorationValues.some(v=>v.through!==(restorationValues[0]?.through))||d&&restorationValues.some(v=>v.through!==d.through))return null;
    if(b&&p&&(b.from!==p.from||b.through!==p.through))return null;
    if(d&&week&&(d.from<week.from||d.from>week.through))return null;
    if(b&&p&&!unconfigured){
@@ -64,15 +77,15 @@
    const usable=matching&&(state==='ready'?validateValue(data):state==='stale'&&
      validateValue({...data,state:'ready',reason:null}));
    if(usable){
-     const format=new Intl.NumberFormat('es-CO',typeId===budget?{style:'currency',currency:'COP',maximumFractionDigits:0,minimumFractionDigits:0}:
-       {maximumFractionDigits:typeId===progress?2:0});
-     metric=format.format(data.value)+(typeId===progress?' %':'');
-     const range=typeId===today?data.from:data.from+' – '+data.through;
+     const format=new Intl.NumberFormat('es-CO',descriptor.unit==='COP'?{style:'currency',currency:'COP',maximumFractionDigits:0,minimumFractionDigits:0}:
+       {maximumFractionDigits:descriptor.unit==='percent'?2:0});
+     metric=format.format(data.value)+(descriptor.unit==='percent'?' %':'');
+     const range=data.from===data.through?data.from:data.from+' – '+data.through;
      detail=range+(typeId===progress?' · '+data.registeredDays+' día(s) registrado(s)':'')+
        (state==='stale'?' · '+statuses.stale:'');
    }else if(state==='ready'||state==='stale'){shownState='unavailable';detail=statuses.unavailable;}
    else if(matching){
-     const reasons={'no-record':'Sin registro de hoy','missing-budget':'Sin presupuesto definido','zero-budget':'Presupuesto de cero: porcentaje no calculable',
+     const reasons={'no-restorations':'Sin restauraciones activas registradas','no-record':'Sin registro de hoy','missing-budget':'Sin presupuesto definido','zero-budget':'Presupuesto de cero: porcentaje no calculable',
        'no-records':'Sin registros de la semana','store-not-configured':'Tienda sin configurar','session-unverified':'Sesión no verificada','rate-limited':'Espera antes de consultar nuevamente','read-timeout':'La consulta tardó demasiado. Intenta nuevamente'};
      detail=Object.hasOwn(reasons,data.reason)?reasons[data.reason]:detail;
    }

@@ -12,7 +12,7 @@ const requests=[];
 const fetch=(url,options)=>{const d={url,options};requests.push(d);return new Promise((resolve,reject)=>{d.resolve=resolve;d.reject=reject;});};
 for(const file of ['aurora-layout-model.js','aurora-layout-placement.js','aurora-layout-editor.js','aurora-widget-catalog.js','aurora-shield.js','aurora-widget-reader.js'])new Function('window','document','fetch',fs.readFileSync(path.join(dir,file),'utf8'))(window,document,fetch);
 const M=window.AuroraLayoutModel,E=window.AuroraLayoutPlacement,A=window.AuroraLayoutEditor,C=window.AuroraWidgetCatalog,R=window.AuroraWidgetReader;
-const types=C.descriptors.map(d=>d.typeId),[today,budget,progress]=types;
+const allTypes=C.descriptors.map(d=>d.typeId),types=allTypes.slice(0,3),[today,budget,progress]=types;
 const surface={id:'home-workspace',schemaVersion:1,placementPolicy:'bounded',sections:C.layoutSections()};
 const grid={columns:6,rows:4},empty={schemaVersion:1,surfaceId:surface.id,baseRevision:23,viewportClass:'desktop',placements:[]};
 const at=(c,id)=>c.placements.find(p=>p.instanceId===id);
@@ -49,7 +49,7 @@ function scenario(seed){
  for(let i=0;i<120;i++){
    const before=editor.state().candidate,kind=random(4),all=before.placements,p=all[random(Math.max(1,all.length))];
    let op;
-   if(kind===0||!p){const type=types[random(types.length)],shapes=C.get(type).dimensionConstraints.allowedShapes,shape=shapes[random(shapes.length)];
+   if(kind===0||!p){const type=allTypes[random(allTypes.length)],shapes=C.get(type).dimensionConstraints.allowedShapes,shape=shapes[random(shapes.length)];
      op=add(placement('w-'+serial++,type,random(8)-1,random(6)-1,shape.w,shape.h));}
    else if(kind===1)op={kind:'move',instanceId:p.instanceId,x:random(8)-1,y:random(6)-1};
    else if(kind===2)op={kind:'resize',instanceId:p.instanceId,w:random(5),h:random(4)};

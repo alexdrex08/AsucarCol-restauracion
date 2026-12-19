@@ -300,3 +300,14 @@ html.hws-home-lock{overscroll-behavior:none}
 #ag-home-control .hws-size-grid .hws-photo-placeholder{min-height:0;padding:5px;line-height:1.1;font-size:.72rem}
 #ag-home-control .hws-size-grid .hws-preview-choice{min-width:0}
 #ag-home-control [data-hws-gallery]{overflow-x:hidden;touch-action:pan-y}
+
+/* P4.3: reveal the actual board once; keep its last frame until exit ends. */
+#ag-home-control[data-stage="loading"] .hws-panel{animation:none}
+#ag-home-control[data-stage="loading"] .hws-panel [data-hws-grid],
+#ag-home-control[data-stage="loading"] .hws-panel [data-hws-editor]{visibility:hidden}
+#ag-home-control[data-stage="loading"] [data-hws-toolbar]{visibility:hidden}
+#ag-home-control[data-stage="ready"][data-closing="false"] .hws-panel{animation:hws-slide-in 320ms cubic-bezier(.18,.82,.25,1.035) both}
+#ag-home-control[data-stage="loading"][data-closing="true"] .hws-panel{animation:hws-fade-out 180ms ease-in both}
+@media(prefers-reduced-motion:reduce){#ag-home-control[data-stage="ready"] .hws-panel{animation:none!important}}
+#ag-home-control[data-stage="loading"] [data-hws-status]{animation:hws-loading-hint 0s 240ms both}
+@keyframes hws-loading-hint{from{visibility:hidden}to{visibility:visible}}

@@ -6,7 +6,7 @@ let n=0;const check=(v,msg)=>{assert.ok(v,msg);n++;};
 for(const f of ['aurora-layout-model.js','aurora-widget-catalog.js','aurora-widget-reader.js'])new Function('window',fs.readFileSync(path.join(root,f),'utf8'))(window);
 const C=window.AuroraWidgetCatalog,R=window.AuroraWidgetReader,M=window.AuroraLayoutModel;
 const [today,budget,progress]=C.descriptors.map(d=>d.typeId),ids=[today,budget,progress];
-check(C.version===1&&R.version===1&&C.descriptors.length===3,'catalogue and reader version');
+check(C.version===1&&R.version===1&&C.descriptors.length===7,'catalogue and reader version');
 for(const d of C.descriptors){
  check(Object.isFrozen(d)&&Object.isFrozen(d.dimensionConstraints)&&Object.isFrozen(d.dimensionConstraints.allowedShapes)&&d.dimensionConstraints.allowedShapes.every(Object.isFrozen),'immutable geometry');
  check(d.parameterSchema.length===0&&d.actionCapabilities.length===0,'read-only, no private parameters');
@@ -21,7 +21,18 @@ check(C.validTypes(ids)&&C.get('constructor')===null,'known types only');
 const val=(typeId,state='ready',value=0,reason=null,extra={})=>({typeId,state,value,reason,
  from:typeId===today?'2026-12-16':'2026-12-13',through:typeId===today?'2026-12-16':'2026-12-19',registeredDays:typeId===progress?2:null,...extra});
 const all=[val(today),val(budget,'ready',100000),val(progress,'ready',120.25)];
+const pending='restauraciones-pendientes',alerts='restauraciones-alertas',created='restauraciones-creadas-semana',completion='restauraciones-finalizacion';
+const rest=[val(pending,'ready',0,null,{from:'2026-12-16',through:'2026-12-16'}),val(alerts,'ready',3,null,{from:'2026-12-16',through:'2026-12-16'}),val(created,'ready',8,null,{through:'2026-12-16'}),val(completion,'ready',62.5,null,{from:'2026-12-16',through:'2026-12-16'})];
 const parse=(values,types=ids)=>R.validateResponse(types,{values});
+check(parse(rest,[pending,alerts,created,completion])?.length===4,'new reviewed restoration metrics');
+check(parse([...all,...rest],[...ids,pending,alerts,created,completion])?.length===7,'mixed widget batch');
+check(!!parse([{...rest[0],value:0}],[pending]),'actual zero pending is valid');
+check(!parse([{...rest[3],value:101}],[completion]),'completion bounded at 100');
+check(!parse([{...rest[0],spv:'secret'}],[pending]),'private fields rejected');
+check(!parse([{...rest[0],value:0.5}],[pending]),'count must be integer');
+check(!parse([{...rest[2],through:'2026-12-20'}],[created]),'weekly interval bounded');
+check(!!parse([{...rest[3],state:'empty',reason:'no-restorations',value:null}],[completion]),'no denominator distinct from zero percent');
+check(!!parse([val(today,'unavailable',null,'store-not-configured'),rest[0]],[today,pending]),'missing store does not block restorations');
 check(parse(all)?.[0].value===0,'zero is ready');
 check(parse(all)?.[2].value===120.25,'progress can exceed 100');
 check(parse([...all].reverse())?.map(x=>x.typeId).join()===ids.join(),'response ordered');
@@ -66,5 +77,5 @@ const response=(values,status=200,contentType='application/json')=>({ok:status==
  check(!(await reader.refresh(ids)),'closed reader cannot fetch');
  for(const base of ['https://evil.test','//evil.test','/../secret','/base?x=1']){let threw=false;try{R.createReader({base});}catch{threw=true;}check(threw,'reject arbitrary endpoint');}
  check(!/localStorage|sessionStorage|document\.cookie|innerHTML/.test(fs.readFileSync(path.join(root,'aurora-widget-reader.js'),'utf8')),'no persistent or HTML access');
- console.log(n+' comprobaciones Aurora Widget Catalog & Reader P4 correctas.');
+ console.log(n+' comprobaciones Aurora Widget Catalog & Reader P4.3 correctas.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
