@@ -85,3 +85,6 @@ cc0017d aprobado 19/19. HWS-003/004, WGT-001/002, LAY-004: categoría Personaliz
 
 ## 6.3 P4 aprobado / P4.1
 82b423f aprobado 23/23. HWS-001/002/003/004, AGB-REF-001, LAY-002/003, ACC-001: viewport completo sin scroll de tablero, cálculo de blur por cuartos invisibles (derecha hacia izquierda, cuarto final activa blur completo), barra contextual con Guardar, control operativo a derecha, polling visible 60 s + invalidación/eventos, guardas X/gaps y acceso por teclado. No migrar preferencias ni alterar API/BD. Ver 46.
+
+## 6.3 P4.1 aprobado / P4.2
+5a88582 aprobado 20/20. LAY-002/003, HWS-003/004, WGT-001/002 y ACC-001: geometría 8×4 compatible con coordenadas previas, 1×1 cuadrado, blur por dos celdas por cuarto, galería jerárquica y salida, scroll de página bloqueado, controles operativos por encima de editor y accesos autorizados a restauraciones. Datos y favoritos Azoe requieren entrega posterior; caso de contexto/confirmaciones repetitivas registrado en 47.

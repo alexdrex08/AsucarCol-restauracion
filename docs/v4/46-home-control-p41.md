@@ -10,3 +10,6 @@ Base 82b423f aprobada 23/23. Refinamiento visual solicitado; no cambia los contr
 - Pruebas JS en DOM/HTTP simulados. La validación visual real (incluidos tamaños pequeños, Safari, blur, animaciones y contraste), Maven/LAB, rendimiento y cierre de sprint se deben comprobar por usuario.
 
 Resultados: 27 Home Motion, 127 Layout Editor, 97 Home Workspace, 45 Operational Layout, 53/53 suites JS en fixtures. Sin prueba visual real ni Maven/LAB local.
+
+## Aprobación
+5a88582 aprobado 20/20: 53 suites JS, Maven/LAB, blur y control contextual, guardas y móvil conformes. Observaciones: menú ⋯ superpuesto a secciones operativas, animaciones pendientes, 1×1 rectangular en Home, galería con exceso de color/scroll visible y sin animación de salida; ampliar catálogo comercial y evolución Azoe 2. P4.2 corrige galería/geometría y añade accesos de Restauraciones.

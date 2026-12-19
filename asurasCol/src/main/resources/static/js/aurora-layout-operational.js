@@ -44,7 +44,7 @@
    if(!ready||!entry.wide)return;
    const base=entry.snapshot.layouts[entry.id]||P.defaultCandidate(entry.id,entry.snapshot.revision);
    const mounted=E.mount({host:entry.editorHost,content:entry.group,...entry.descriptor,candidate:base,cellHeight:82,
-     compact:true,toolbarHost:entry.actions,summary:p=>({title:labels[p.sectionType]}),onEditChange:editing=>{entry.reset.hidden=editing;},onApply:c=>{void save(entry,c);}});
+     compact:true,animateReflow:true,direct:true,toolbarHost:entry.actions,summary:p=>({title:labels[p.sectionType]}),onEditChange:editing=>{entry.reset.hidden=editing;},onApply:c=>{void save(entry,c);}});
    if(!mounted.ok){status(entry,'No se pudo iniciar la edición. Se conserva la vista.');return;}
    entry.editor=mounted.value;entry.editorHost.hidden=false;
  }

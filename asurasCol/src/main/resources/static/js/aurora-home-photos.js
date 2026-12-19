@@ -9,7 +9,7 @@
    function clear(){generation++;controller?.abort();controller=null;for(const url of values.values())urls.revokeObjectURL(url);values.clear();ownerStamp=null;}
    function get(id){if(ownerStamp!==null&&ownerStamp!==JSON.stringify(identity())){clear();return null;}return values.get(id)||null;}
    async function refresh(ids){
-     clear();if(closed||!Array.isArray(ids)||ids.length>16||ids.some(id=>!idPattern.test(id))||new Set(ids).size!==ids.length)return false;
+     clear();if(closed||!Array.isArray(ids)||ids.length>32||ids.some(id=>!idPattern.test(id))||new Set(ids).size!==ids.length)return false;
      const owner=identity();if(!owner?.scope||!owner?.account)return false;
      const stamp=JSON.stringify(owner),gen=generation,active=new AbortController();controller=active;ownerStamp=stamp;
      const timer=setTimeout(()=>active.abort(),timeoutMs);

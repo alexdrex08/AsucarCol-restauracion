@@ -69,7 +69,7 @@
  // Mount only into an explicitly supplied, empty host. The operational content
  // remains in its original sibling subtree, with existing form values/listeners.
  // The integrator supplies viewport geometry and an optional trusted text summary.
- function mount({host,content=null,surface,grid,candidate,summary,cellHeight=72,gap=8,onApply,onEditChange,allowRemove=false,animateReflow=false,direct=false,renderPreview,onRender,toolbarHost=null,compact=false,reverseColumns=false}={}){
+ function mount({host,content=null,surface,grid,candidate,summary,cellHeight=72,gap=8,onApply,onEditChange,allowRemove=false,animateReflow=false,direct=false,renderPreview,onRender,toolbarHost=null,compact=false,reverseColumns=false,squareCells=false}={}){
    if(!host||host.nodeType!==1||host.childNodes.length||!host.ownerDocument||
        (content&&(content.nodeType!==1||content.ownerDocument!==host.ownerDocument||
        content.parentNode!==host.parentNode||content===host))||
@@ -166,7 +166,7 @@
        card.move.setAttribute('aria-label','Mover '+pos);card.move.setAttribute('aria-pressed',String(p.instanceId===selected));
        card.resize.setAttribute('aria-label','Cambiar tamaño de '+pos);
        card.el.dataset.selected=String(p.instanceId===selected);card.el.style.gridColumn=(reverseColumns?validatedGrid.columns-p.x-p.w+1:p.x+1)+' / span '+p.w;
-       card.el.style.gridRow=(p.y+1)+' / span '+p.h;
+       card.el.style.gridRow=(p.y+1)+' / span '+p.h;if(direct){card.el.style.setProperty('--hws-w',String(p.w));card.el.style.setProperty('--hws-h',String(p.h));}
      }
      board.style.gridTemplateRows=validatedGrid.rows===null?'':validatedGrid.rows===0?'none':'repeat('+validatedGrid.rows+', var(--ale-row))';
      board.dataset.empty=String(!c.placements.length);
@@ -214,9 +214,10 @@
        const y=clamp(p.rawY,-orig.y*row,(validatedGrid.rows-orig.y-orig.h)*row)-(current.y-orig.y)*row;
        card.el.style.transform='translate('+x+'px,'+y+'px)';
      }else{
-       const width=clamp(orig.w*p.pitch-gap+(reverseColumns?-p.rawX:p.rawX),p.pitch-gap,(validatedGrid.columns-orig.x)*p.pitch-gap);
-       const height=clamp(orig.h*row-gap+p.rawY,p.rowHeight,(validatedGrid.rows-orig.y)*row-gap);
-       card.el.style.width=width+'px';card.el.style.height=height+'px';if(reverseColumns)card.el.style.transform='translateX('+(current.w*p.pitch-gap-width)+'px)';
+       const unit=Math.min(p.pitch-gap,p.rowHeight),horizontal=squareCells?unit+gap:p.pitch,vertical=squareCells?unit+gap:row;
+       const width=clamp(orig.w*horizontal-gap+(reverseColumns?-p.rawX:p.rawX)*(horizontal/p.pitch),horizontal-gap,(validatedGrid.columns-orig.x)*horizontal-gap);
+       const height=clamp(orig.h*vertical-gap+p.rawY*(vertical/row),vertical-gap,(validatedGrid.rows-orig.y)*vertical-gap);
+       card.el.style.width=width+'px';card.el.style.height=height+'px';if(reverseColumns&&!squareCells)card.el.style.transform='translateX('+(current.w*p.pitch-gap-width)+'px)';
      }
    }
    function pointerMove(e){

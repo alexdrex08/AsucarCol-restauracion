@@ -6,18 +6,18 @@ const {spatial,quarters,exitMs,refreshMs}=window.AuroraHomeMotion;
 let n=0;const check=(v,m)=>{assert.ok(v,m);n++};const p=(x,w=1,y=0,h=1)=>({x,w,y,h});
 check(spatial([]).mode==='none','empty no blur');
 check(quarters(null)===0,'malformed candidate');
-for(let x=0;x<4;x++){check(quarters([p(x)])===x+1,'whole column');check(spatial([p(x)]).mode===(x===3?'full':'local'),'correct mode');}
-for(let w=1;w<=4;w++)check(quarters([p(0,w)])===w,'span reaches each quarter');
-check(quarters([p(0,1,3),p(2,1,0)])===3,'gaps between occupied columns included');
+for(let x=0;x<8;x++){check(quarters([p(x)])===Math.ceil((x+1)/2),'two cells per quarter');check(spatial([p(x)]).mode===(x>=6?'full':'local'),'correct mode');}
+for(let w=1;w<=8;w++)check(quarters([p(0,w)])===Math.ceil(w/2),'span reaches each quarter');
+check(quarters([p(0,1,3),p(4,1,0)])===3,'gaps between occupied columns included');
 check(quarters([p(0),p(0,1,3)])===1,'height and count irrelevant');
-check(quarters([p(0),p(3)])===4,'single last quarter turns full');
-check(quarters([p(3,2),p(-1),p(1,0),p(0)])===1,'invalid shapes ignored');
+check(quarters([p(0),p(7)])===4,'single last quarter turns full');
+check(quarters([p(7,2),p(-1),p(1,0),p(0)])===1,'invalid shapes ignored');
 check(quarters([p(1.2),p(0,NaN)])===0,'invalid coordinates');
-check(quarters(Array.from({length:16},()=>p(0)).concat(p(3)))===1,'bounded work');
+check(quarters(Array.from({length:32},()=>p(0)).concat(p(7)))===1,'bounded work');
 check(spatial([p(0)]).quarters===1,'returns from full immediately');
 check(exitMs===220&&refreshMs===60000,'exit and refresh cadence');
 const css=fs.readFileSync(path.join(dir,'../css/aurora-home-workspace.css'),'utf8');
 for(const [q,stop] of [[1,25],[2,50],[3,75]])check(css.includes('data-quarters="'+q+'"')&&css.includes('#000 0 '+stop+'%'),'static gradient for quarter '+q);
 check(css.includes('data-quarters="4"')&&css.includes('data-quarters="0"'),'none/full rules');
 check(!css.includes('content:"1/4"'),'no visible quarter indicators');
-console.log(n+' comprobaciones Aurora Home Motion P4.1 correctas.');
+console.log(n+' comprobaciones Aurora Home Motion P4.2 correctas.');

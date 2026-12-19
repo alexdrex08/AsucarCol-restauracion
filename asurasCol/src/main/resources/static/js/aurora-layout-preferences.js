@@ -7,8 +7,13 @@
  const photoType='personal-imagen';
  const photo=freeze({typeId:photoType,title:'Imagen personal',dimensionConstraints:freeze({minW:1,maxW:2,minH:1,maxH:2,allowedShapes:freeze([[1,1],[2,1],[2,2]].map(([w,h])=>freeze({w,h})))})});
  const photoSection=freeze({id:photoType,summaryRenderer:'photo-summary',fullRenderer:'photo-full',...photo.dimensionConstraints,minInstances:0,maxInstances:null});
- const surface=freeze({id:HOME,schemaVersion:1,placementPolicy:'bounded',sections:freeze([...C.layoutSections(),photoSection])});
- const homeGrid=freeze({columns:4,rows:4});
+ const shortcuts=freeze([
+   freeze({typeId:'restauraciones-acceso',title:'Restauraciones',path:'/restauraciones',dimensionConstraints:freeze({minW:1,maxW:2,minH:1,maxH:1,allowedShapes:freeze([freeze({w:1,h:1}),freeze({w:2,h:1})])})}),
+   freeze({typeId:'restauraciones-nueva-acceso',title:'Nueva restauración',path:'/restauraciones/nueva',dimensionConstraints:freeze({minW:1,maxW:2,minH:1,maxH:1,allowedShapes:freeze([freeze({w:1,h:1}),freeze({w:2,h:1})])})})
+ ]);
+ const shortcutSections=shortcuts.map(d=>freeze({id:d.typeId,summaryRenderer:d.typeId+'-summary',fullRenderer:d.typeId+'-full',...d.dimensionConstraints,minInstances:0,maxInstances:null}));
+ const surface=freeze({id:HOME,schemaVersion:1,placementPolicy:'bounded',sections:freeze([...C.layoutSections(),photoSection,...shortcutSections])});
+ const homeGrid=freeze({columns:8,rows:4});
  const operationGrid=freeze({columns:3,rows:8});
  const groups=freeze({'inicio-modulos':freeze(['restauraciones','marcaciones','clientes','usuarios','parametros']),
    'marcaciones-resumen':freeze(['semana','mes','ritmo'])});
@@ -130,5 +135,5 @@
    function close(){clear();closed=true;}
    return freeze({state,load,save,resetAll,clear,close});
  }
- window.AuroraLayoutPreferences=freeze({version:1,validateSnapshot,createClient,descriptor,defaultCandidate,homeGrid,photo});
+ window.AuroraLayoutPreferences=freeze({version:1,validateSnapshot,createClient,descriptor,defaultCandidate,homeGrid,photo,shortcuts});
 })();

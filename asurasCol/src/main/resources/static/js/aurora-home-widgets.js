@@ -5,9 +5,10 @@
  if(!C||!R||!M)return;
  const P=window.AuroraLayoutPreferences,GRID=P?.homeGrid;if(!GRID)return;
  const surface=P.descriptor('home-workspace').surface, PHOTO=P.photo.typeId;
- const get=id=>id===PHOTO?P.photo:C.get(id);
- const categories=Object.freeze([{id:'marcaciones',title:'Marcaciones',types:Object.freeze(C.descriptors.map(d=>d.typeId))},{id:'personalizacion',title:'Personalización',types:Object.freeze([PHOTO])}]);
- const descriptions=Object.freeze({'marcaciones-hoy':'Cantidad de marcaciones registradas hoy.',
+ const shortcut=id=>P.shortcuts.find(d=>d.typeId===id)||null;
+ const get=id=>id===PHOTO?P.photo:shortcut(id)||C.get(id);
+ const categories=Object.freeze([{id:'restauraciones',title:'Restauraciones',types:Object.freeze(P.shortcuts.map(d=>d.typeId))},{id:'marcaciones',title:'Marcaciones',types:Object.freeze(C.descriptors.filter(d=>d.typeId!=='marcaciones-cumplimiento-semanal').map(d=>d.typeId))},{id:'estadisticas',title:'Estadísticas',types:Object.freeze(['marcaciones-cumplimiento-semanal'])},{id:'personalizacion',title:'Personalización',types:Object.freeze([PHOTO])}]);
+ const descriptions=Object.freeze({'restauraciones-acceso':'Acceso directo al listado de restauraciones.','restauraciones-nueva-acceso':'Abrir el formulario de una nueva restauración.','marcaciones-hoy':'Cantidad de marcaciones registradas hoy.',
    'marcaciones-presupuesto-semanal':'Importe del presupuesto de la semana comercial.',
    'marcaciones-cumplimiento-semanal':'Porcentaje de cumplimiento de la semana comercial.',[PHOTO]:'Una foto privada para personalizar tu espacio.'});
  const empty=revision=>({schemaVersion:1,surfaceId:surface.id,baseRevision:revision,viewportClass:'desktop',placements:[]});
@@ -38,6 +39,7 @@
  }
  function info(p,data,{preview=false}={}){
    const d=get(p.sectionType);if(!d)return null;
+   if(shortcut(p.sectionType))return {title:d.title,value:'',state:preview?'preview':'shortcut',details:[],progress:null};
    if(p.sectionType===PHOTO)return {title:d.title,value:'',state:preview?'preview':'photo',details:[],progress:null};
    const output=R.present(p.sectionType,data);
    const ready=output.state==='ready'||output.state==='stale';
@@ -57,5 +59,5 @@
    return {title:d.title,value:preview?'—':output.valueText,state:preview?'preview':output.state,
      details,progress:!preview&&ready&&large&&p.sectionType==='marcaciones-cumplimiento-semanal'?Math.min(100,data.value):null};
  }
- window.AuroraHomeWidgets=Object.freeze({grid:GRID,surface,categories,descriptions,empty,fitted,order,findSlot,instanceId,info,get,PHOTO});
+ window.AuroraHomeWidgets=Object.freeze({grid:GRID,surface,categories,descriptions,empty,fitted,order,findSlot,instanceId,info,get,shortcut,PHOTO});
 })();

@@ -4,9 +4,9 @@
  function quarters(placements){
    if(!Array.isArray(placements))return 0;
    let count=0;
-   for(const p of placements.slice(0,16)){
-     if(!p||!Number.isInteger(p.x)||!Number.isInteger(p.w)||p.x<0||p.w<1||p.x+p.w>4)continue;
-     count=Math.max(count,p.x+p.w);
+   for(const p of placements.slice(0,32)){
+     if(!p||!Number.isInteger(p.x)||!Number.isInteger(p.w)||p.x<0||p.w<1||p.x+p.w>8)continue;
+     count=Math.max(count,Math.ceil((p.x+p.w)/2));
    }
    return count;
  }

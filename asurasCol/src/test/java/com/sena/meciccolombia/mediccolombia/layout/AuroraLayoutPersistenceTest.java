@@ -44,13 +44,19 @@ class AuroraLayoutPersistenceTest {
         assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"[]").replace("\"desktop\"","\"mobile\""))));
     }
     @Test void fittedHomeWritesAndLegacyReadCompatibility() {
-        String last=placement(WIDGET,"marcaciones-hoy",3,3,1,1);
-        assertEquals(3,update(HOME,bytes(request(0,"["+last+"]"))).layout().placements().get(0).x());
-        String outside=placement(WIDGET,"marcaciones-hoy",4,0,1,1);
+        String last=placement(WIDGET,"marcaciones-hoy",7,3,1,1);
+        assertEquals(7,update(HOME,bytes(request(0,"["+last+"]"))).layout().placements().get(0).x());
+        String outside=placement(WIDGET,"marcaciones-hoy",8,0,1,1);
         assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"["+outside+"]"))));
-        assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"["+placement(WIDGET,"marcaciones-hoy",3,0,2,1)+"]"))));
-        var legacy=new Layout("desktop",List.of(new Placement(WIDGET,"marcaciones-hoy",4,0,1,1)));
+        assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"["+placement(WIDGET,"marcaciones-hoy",7,0,2,1)+"]"))));
+        var legacy=new Layout("desktop",List.of(new Placement(WIDGET,"marcaciones-hoy",12,0,1,1)));
         assertEquals(legacy,stored(encode(Map.of(HOME,legacy))).get(HOME));
+    }
+    @Test void restorationShortcutsHaveOnlyReviewedShapes() {
+        for(String type:List.of("restauraciones-acceso","restauraciones-nueva-acceso")) {
+            assertEquals(type,update(HOME,bytes(request(0,"["+placement(WIDGET,type,6,0,2,1)+"]"))).layout().placements().get(0).sectionType());
+            assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"["+placement(WIDGET,type,0,0,2,2)+"]"))));
+        }
     }
     @Test void operationalSurfacesRequireExactSectionsAndGeometry() {
         String surface="marcaciones-resumen";

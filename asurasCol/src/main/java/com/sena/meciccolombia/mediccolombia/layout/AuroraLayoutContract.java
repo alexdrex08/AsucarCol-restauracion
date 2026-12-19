@@ -12,7 +12,7 @@ public final class AuroraLayoutContract {
     public static final long MAX_REVISION=9007199254740991L;
     public static final String HOME="home-workspace", PHOTO="personal-imagen";
     public static boolean photoId(String id){return id!=null&&id.matches("w-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}");}
-    public static final int HOME_COLUMNS=4, HOME_ROWS=4;
+    public static final int HOME_COLUMNS=8, HOME_ROWS=4;
     private static final ObjectMapper JSON=new ObjectMapper(JsonFactory.builder()
         .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
         .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(12).maxStringLength(256).maxNumberLength(20).build())
@@ -48,7 +48,7 @@ public final class AuroraLayoutContract {
     private static boolean shape(String type,int w,int h) {
         return switch(type) {
             case PHOTO -> (w==1&&h==1)||(w==2&&(h==1||h==2));
-            case "marcaciones-hoy" -> (w==1||w==2)&&h==1;
+            case "marcaciones-hoy", "restauraciones-acceso", "restauraciones-nueva-acceso" -> (w==1||w==2)&&h==1;
             case "marcaciones-presupuesto-semanal" -> w==2&&(h==1||h==2);
             case "marcaciones-cumplimiento-semanal" -> (w==2&&(h==1||h==2))||(w==3&&h==2);
             default -> false;
