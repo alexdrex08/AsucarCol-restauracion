@@ -11,3 +11,6 @@ Base 02273a5 aprobada 19/19. Actualización beta; sin tocar Java, BD, persistenc
 ## Verificación
 21 comprobaciones Aurora Home Motion (unión geométrica, clipping, límites, local/full, histéresis). 119 Layout Editor, 88 Home Workspace (DOM/HTTP simulados), 53/53 suites JS. Chromium instalado como lanzador pero sin binario funcional; no se pudo verificar visualmente ni ejecutar Maven/MySQL aquí. LAB debe validar en PC, iPhone/iPad, Safari/Chromium, teclado, reduce motion, temas, cierre y fluidez real. No afirmar rendimiento medido.
 Siguiente P5: Quality & Regression, mediciones, correcciones visuales de feedback y pendientes aprobados.
+
+## Aprobación y refinamiento solicitado
+82b423f aprobado 23/23 por el usuario (21 Motion, 119 Editor, 88 Home, 53 suites, Maven/LAB y experiencia funcional). Observaciones visuales: quitar scroll y encabezado inferior, usar barra superior izquierda contextual y controles de vistas alineados a derecha; reemplazar halos/umbral de área por cuatro cuartos invisibles; ampliar tablero a pantalla completa; quitar actualización manual. P4.1 antes del cierre P5.

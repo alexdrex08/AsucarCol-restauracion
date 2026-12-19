@@ -39,16 +39,14 @@
  function controls(entry){
    destroyEditor(entry);
    const ready=entry.snapshot&&entry.client.state().status==='ready'&&!entry.busy;
-   entry.reset.disabled=!ready;entry.retry.hidden=!!ready||entry.busy;
+   entry.reset.hidden=false;entry.reset.disabled=!ready;entry.retry.hidden=!!ready||entry.busy;
    entry.editorHost.hidden=true;
    if(!ready||!entry.wide)return;
    const base=entry.snapshot.layouts[entry.id]||P.defaultCandidate(entry.id,entry.snapshot.revision);
    const mounted=E.mount({host:entry.editorHost,content:entry.group,...entry.descriptor,candidate:base,cellHeight:82,
-     summary:p=>({title:labels[p.sectionType]}),onApply:c=>{void save(entry,c);}});
+     compact:true,toolbarHost:entry.actions,summary:p=>({title:labels[p.sectionType]}),onEditChange:editing=>{entry.reset.hidden=editing;},onApply:c=>{void save(entry,c);}});
    if(!mounted.ok){status(entry,'No se pudo iniciar la edición. Se conserva la vista.');return;}
    entry.editor=mounted.value;entry.editorHost.hidden=false;
-   const pencil=entry.editorHost.querySelector('.ale-edit');
-   if(pencil){const icon=make('i','fa-solid fa-pen');icon.setAttribute('aria-hidden','true');pencil.prepend(icon);}
  }
  function applySnapshot(entry,snapshot){
    entry.snapshot=snapshot;
@@ -83,12 +81,12 @@
      entry.client.clear();entry.snapshot=null;
      status(entry,result.code==='revision-conflict'?'La organización cambió en otra sesión. Recarga las preferencias antes de editar.':'No se pudo confirmar el guardado. Recarga las preferencias para comprobar el estado.');
    }
-   controls(entry);(entry.editorHost.querySelector('.ale-edit')||entry.retry).focus({preventScroll:true});
+   controls(entry);(entry.actions.querySelector('.ale-edit')||entry.retry).focus({preventScroll:true});
  }
  async function save(entry,candidate){
    if(!valid(entry)||!entry.snapshot)return;
    const previous=entry.snapshot.layouts[entry.id]||P.defaultCandidate(entry.id,entry.snapshot.revision);
-   if(JSON.stringify(previous.placements)===JSON.stringify(candidate.placements)){controls(entry);entry.editorHost.querySelector('.ale-edit')?.focus();return;}
+   if(JSON.stringify(previous.placements)===JSON.stringify(candidate.placements)){controls(entry);entry.actions.querySelector('.ale-edit')?.focus();return;}
    await write(entry,()=>entry.client.save(candidate));
  }
  async function reset(entry){
@@ -112,9 +110,9 @@
    const host=make('div','alo-controls'),editorHost=make('div','alo-editor-host');
    const note=make('p','alo-note');note.setAttribute('role','status');
    const actions=make('div','alo-actions');
-   const entry={view,group,id,nodes,ids,descriptor,client,host,editorHost,note,wide:undefined,busy:false,snapshot:null};
+   const entry={view,group,id,nodes,ids,descriptor,client,host,editorHost,note,actions,wide:undefined,busy:false,snapshot:null};
    entry.retry=button('Recargar organización',()=>load(entry));
-   entry.reset=button('Restablecer organizaciones',()=>reset(entry));
+   entry.reset=button('Restablecer',()=>reset(entry));entry.reset.setAttribute('aria-label','Restablecer todas las organizaciones');
    entry.reset.classList.add('alo-reset');actions.append(entry.retry,entry.reset);host.append(actions,note);group.before(host,editorHost);
    // Keep editorHost independent so the layout engine's sibling contract stays intact.
    active=entry;

@@ -18,3 +18,19 @@
 .aurora-layout-editor .ale-resize{position:absolute;inset-inline-end:2px;bottom:2px;width:28px;height:28px;min-height:0;padding:0;border:0;touch-action:none;cursor:nwse-resize}
 .aurora-layout-editor .ale-direction{min-width:44px}
 @media(prefers-reduced-motion:reduce){.aurora-layout-editor *{animation:none!important;transition:none!important}}
+/* Shared compact control bar. Accessible fallback adjustment controls live in a disclosure. */
+.ale-compact{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px;position:relative;min-width:0}
+.ale-compact [hidden]{display:none!important}
+.ale-compact button,.ale-compact select,.ale-settings-toggle{font:inherit;color:inherit;border:0;border-radius:999px;padding:5px 10px;min-height:36px;background:transparent;cursor:pointer}
+.ale-compact button:disabled,.ale-compact select:disabled{opacity:.5;cursor:default}
+.ale-compact button:focus-visible,.ale-compact select:focus-visible,.ale-settings-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.ale-settings{position:relative}
+.ale-settings-toggle{display:flex;align-items:center;justify-content:center;list-style:none;min-width:36px;box-sizing:border-box}
+.ale-settings-toggle::-webkit-details-marker{display:none}
+.ale-settings .ale-tools{position:absolute;z-index:5;top:calc(100% + 6px);right:0;display:flex;flex-wrap:wrap;align-items:center;gap:5px;width:min(270px,calc(100vw - 24px));padding:8px;background:var(--mc-surface,#e9eef3);border:1px solid var(--glass-edge,#9aafc1);border-radius:18px;box-shadow:0 10px 28px #12233633}
+.ale-settings:not([open])>.ale-tools{display:none}
+.ale-settings .ale-tools select{max-width:100%;min-width:0;flex:1 1 100%}
+.ale-settings .ale-direction{min-width:40px}
+.ale-compact .ale-apply{background:var(--ag-sense-chrome,var(--glass-strong,#e3eaf0));font-weight:600}
+.ale-compact .ale-remove{color:inherit}
+@media(prefers-reduced-motion:reduce){.ale-compact *{animation:none!important;transition:none!important}}

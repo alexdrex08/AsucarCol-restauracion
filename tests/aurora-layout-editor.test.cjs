@@ -131,5 +131,18 @@ check(find(directCard,'ale-visual').children[0].textContent===at(direct.state().
 directBoard.fire('pointerup',{pointerId:22,clientX:158,clientY:40});check(directCard.style.width===''&&directCard.style.height===''&&renderCalls>0,'drop clears transient geometry');
 direct.cancel();check(equal(direct.state().candidate,base),'cancel restores original layout');direct.destroy();
 
+
+const external=doc.createElement('div');parent.append(external);
+const mirrored=ok(A.mount({host,content,surface,grid,candidate:base,direct:true,reverseColumns:true,compact:true,toolbarHost:external}),'mirrored compact mount');
+check(!!find(external,'ale-edit')&&!find(host,'ale-edit'),'external compact bar');
+mirrored.open();const mirrorBoard=find(host,'ale-board'),mirrorCard=mirrorBoard.children[0],mirrorMove=find(mirrorCard,'ale-move'),mirrorResize=find(mirrorCard,'ale-resize');
+check(mirrorCard.style.gridColumn==='5 / span 1','logical zero at visually rightmost column');
+check(mirrored.selected()===null,'no contextual selection until user selects');
+mirrorMove.fire('pointerdown',{pointerId:32,clientX:450,clientY:40});mirrorBoard.fire('pointermove',{pointerId:32,clientX:342,clientY:40});
+check(at(mirrored.state().candidate,'a').x===1&&mirrorCard.style.gridColumn==='4 / span 1','left drag progresses to next quarter');
+mirrorBoard.fire('pointercancel',{pointerId:32});check(equal(mirrored.state().candidate,base),'mirrored cancel restores');
+mirrorResize.fire('pointerdown',{pointerId:33,clientX:450,clientY:40});mirrorBoard.fire('pointermove',{pointerId:33,clientX:342,clientY:40});check(at(mirrored.state().candidate,'a').w===2&&mirrorCard.style.gridColumn==='4 / span 2','left resize expands from right anchor');
+mirrorBoard.fire('pointerup',{pointerId:33,clientX:342,clientY:40});mirrored.cancel();mirrored.destroy();check(external.children.length===0,'external toolbar removed on disposal');
+
 check(!/localStorage|sessionStorage|fetch\s*\(|XMLHttpRequest|innerHTML|document\.cookie/.test(fs.readFileSync(path.join(dir,'aurora-layout-editor.js'),'utf8')),'no persistence, network or untrusted HTML');
 console.log(n+' comprobaciones Aurora Layout Editor P3 correctas (sesión y DOM/puntero simulados).');

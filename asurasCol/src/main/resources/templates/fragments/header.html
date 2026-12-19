@@ -69,10 +69,12 @@
 <th:block th:if="${auroraGlassBeta}">
 <button type="button" id="ag-home-launch" aria-label="Abrir Home Workspace" aria-controls="ag-home-control" aria-expanded="false">▦ Home</button>
 <dialog id="ag-home-control" aria-labelledby="ag-home-control-title">
- <button type="button" class="hws-close-float" data-hws-close aria-label="Cerrar Home Workspace">×</button>
+ <header class="hws-control" data-hws-control>
+  <button type="button" data-hws-close aria-label="Cerrar Home">×</button><h2 id="ag-home-control-title">HOME</h2>
+  <div class="hws-actions"><button type="button" data-hws-add hidden aria-label="Añadir widgets">+</button><button type="button" data-hws-replace hidden>Cambiar imagen</button><button type="button" data-hws-retry hidden>Recargar</button><button type="button" data-hws-prev hidden aria-label="Página anterior">‹</button><button type="button" data-hws-next hidden aria-label="Página siguiente">›</button></div>
+  <div data-hws-toolbar></div>
+ </header>
  <div class="hws-panel">
- <header class="hws-heading"><h2 id="ag-home-control-title">Home Workspace</h2></header>
- <div class="hws-actions"><button type="button" data-hws-add hidden>+ Añadir widgets</button><button type="button" data-hws-replace hidden>Cambiar imagen seleccionada</button><button type="button" data-hws-refresh hidden>Actualizar datos</button><button type="button" data-hws-retry hidden>Recargar organización</button></div>
  <div data-hws-editor></div>
  <section data-hws-grid aria-label="Tus widgets"></section><p data-hws-status role="status" aria-live="polite"></p>
  </div>

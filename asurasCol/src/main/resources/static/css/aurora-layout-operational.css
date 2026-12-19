@@ -16,3 +16,12 @@
 [data-aurora-layout].alo-arranged.alo-wide [data-layout-section]{grid-column:var(--alo-col)/span var(--alo-w)!important;grid-row:var(--alo-row)/span var(--alo-h)!important}
 .alo-editor-host .ale-toolbar,.alo-actions{align-items:center}
 .alo-controls:has(+ .alo-editor-host .ale-board:not([hidden])) .alo-reset{display:none}
+/* P4.1: a single compact right-aligned organization control. */
+.alo-controls{justify-content:flex-end;align-items:center;margin:.25rem 0 .5rem}
+.alo-controls .alo-actions{margin-inline-start:auto;align-items:center;justify-content:flex-end;gap:4px;border:1px solid var(--glass-edge,#9aafc1);padding:3px 5px;border-radius:999px;background:var(--ag-sense-chrome,var(--glass-strong,#e8eef3));backdrop-filter:blur(16px)}
+.alo-controls .alo-actions>button{border:0;border-radius:999px;background:transparent;min-height:36px;font-size:.83rem}
+.alo-controls .alo-actions .ale-compact{font-size:.85rem}
+.alo-controls .alo-note{flex-basis:100%;text-align:right}
+.alo-controls .alo-actions:has(.ale-apply:not([hidden])) .alo-reset{display:none}
+.alo-editor-host .ale-status:empty,.alo-editor-host .aurora-layout-editor:has(.ale-board[hidden]) .ale-status{display:none}
+.alo-editor-host .aurora-layout-editor:has(.ale-board[hidden]){display:none}

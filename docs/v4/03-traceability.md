@@ -82,3 +82,6 @@ cc0017d aprobado 19/19. HWS-003/004, WGT-001/002, LAY-004: categoría Personaliz
 
 ## 6.3 P3.1 aprobado / P4 Immersive Workspace
 02273a5 aprobado 19/19, Java y MySQL incluidos. HWS-001/002/003/004, AGB-REF-001, LAY-002/003, ACC-001: diálogo inerte con X en acceso, gaps de lectura, salida animada y revocación inmediata; blur local por geometría visible y completo por umbral provisional con histéresis; edición directa opt-in, imágenes draft, formas discretas válidas y reflow, teclado y adaptación móvil. Referencias externas de diseño documentadas, sin dependencia ni código reutilizado. 21 Motion, 119 Editor, 88 Home, 53 JS; validar LAB y métricas antes de cierre. Ver 45.
+
+## 6.3 P4 aprobado / P4.1
+82b423f aprobado 23/23. HWS-001/002/003/004, AGB-REF-001, LAY-002/003, ACC-001: viewport completo sin scroll de tablero, cálculo de blur por cuartos invisibles (derecha hacia izquierda, cuarto final activa blur completo), barra contextual con Guardar, control operativo a derecha, polling visible 60 s + invalidación/eventos, guardas X/gaps y acceso por teclado. No migrar preferencias ni alterar API/BD. Ver 46.

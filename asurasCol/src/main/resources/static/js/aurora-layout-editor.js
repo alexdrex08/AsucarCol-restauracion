@@ -69,10 +69,11 @@
  // Mount only into an explicitly supplied, empty host. The operational content
  // remains in its original sibling subtree, with existing form values/listeners.
  // The integrator supplies viewport geometry and an optional trusted text summary.
- function mount({host,content=null,surface,grid,candidate,summary,cellHeight=72,gap=8,onApply,onEditChange,allowRemove=false,animateReflow=false,direct=false,renderPreview,onRender}={}){
+ function mount({host,content=null,surface,grid,candidate,summary,cellHeight=72,gap=8,onApply,onEditChange,allowRemove=false,animateReflow=false,direct=false,renderPreview,onRender,toolbarHost=null,compact=false,reverseColumns=false}={}){
    if(!host||host.nodeType!==1||host.childNodes.length||!host.ownerDocument||
        (content&&(content.nodeType!==1||content.ownerDocument!==host.ownerDocument||
        content.parentNode!==host.parentNode||content===host))||
+       (toolbarHost&&(toolbarHost.nodeType!==1||toolbarHost.ownerDocument!==host.ownerDocument))||
        (summary!==undefined&&typeof summary!=='function')||
        (onApply!==undefined&&typeof onApply!=='function')||
        (onEditChange!==undefined&&typeof onEditChange!=='function')||
@@ -88,17 +89,24 @@
    board.setAttribute('aria-label','Distribución de secciones');board.style.setProperty('--ale-columns',String(validatedGrid.columns));
    board.style.setProperty('--ale-row',cellHeight+'px');board.style.setProperty('--ale-gap',gap+'px');
    const hint=make('p','ale-hint',direct?'Arrastra un widget para moverlo o usa su esquina para cambiar el tamaño. También puedes usar los controles de teclado.':'Selecciona una tarjeta. Arrastra para mover o usa las flechas; el control de tamaño permite ampliar o reducir. También puedes usar los botones de dirección.');
-   const pencil=button('Editar organización','ale-edit',enter);
-   const apply=button('Aplicar cambios','ale-apply',()=>finish(true)),cancel=button('Cancelar edición','ale-cancel',()=>finish(false));
+   const pencil=button(compact?'Editar':'Editar organización','ale-edit',enter);
+   const apply=button(compact?'Guardar':'Aplicar cambios','ale-apply',()=>finish(true)),cancel=button(compact?'Cancelar':'Cancelar edición','ale-cancel',()=>finish(false));
    const operation=make('select','ale-operation');operation.setAttribute('aria-label','Tipo de ajuste');
    for(const [value,label] of [['move','Mover'],['resize','Redimensionar']]){const op=make('option','',label);op.value=value;operation.append(op);}
    const selection=make('select','ale-selection');selection.setAttribute('aria-label','Sección seleccionada');
    selection.addEventListener('change',()=>{selected=selection.value;render();});
-   const directions=[['←','Izquierda / reducir ancho',-1,0],['→','Derecha / ampliar ancho',1,0],['↑','Arriba / reducir alto',0,-1],['↓','Abajo / ampliar alto',0,1]];
+   const directions=[['←',reverseColumns?'Izquierda / ampliar ancho':'Izquierda / reducir ancho',reverseColumns?1:-1,0],['→',reverseColumns?'Derecha / reducir ancho':'Derecha / ampliar ancho',reverseColumns?-1:1,0],['↑','Arriba / reducir alto',0,-1],['↓','Abajo / ampliar alto',0,1]];
    const arrows=directions.map(([label,name,x,y])=>{const b=button(label,'ale-direction',()=>step(operation.value,selected,x,y));b.setAttribute('aria-label',name);return b;});
    tools.append(selection,operation,...arrows);
-   const remove=allowRemove?button('Quitar widget','ale-remove',()=>{if(selected)perform({kind:'remove',instanceId:selected});}):null;
-   if(remove)tools.append(remove);toolbar.append(pencil,apply,cancel);root.append(toolbar,hint,tools,board,status);
+   const remove=allowRemove?button(compact?'Quitar':'Quitar widget','ale-remove',()=>{if(selected)perform({kind:'remove',instanceId:selected});}):null;
+   let settings=null;
+   if(compact){
+     toolbar.className+=' ale-compact';
+     settings=make('details','ale-settings');const summaryButton=make('summary','ale-settings-toggle','⋯');summaryButton.setAttribute('aria-label','Ajustes de posición y tamaño');
+     settings.append(summaryButton,tools);if(remove)toolbar.append(remove);toolbar.append(settings,cancel,pencil,apply);
+     if(toolbarHost)toolbarHost.append(toolbar);else root.append(toolbar);
+     root.append(hint,board,status);
+   }else{if(remove)tools.append(remove);toolbar.append(pencil,apply,cancel);root.append(toolbar,hint,tools,board,status);}
    let selected=null,pointer=null,originalFlags=null,destroyed=false;
    const cards=new Map(),labels=new Map();
    const descriptor=M.defineSurface(surface).value;
@@ -116,7 +124,7 @@
      else announce(r.value.strategy==='direct'?'Distribución válida.':r.value.strategy==='local-reflow'?'Distribución válida: se recolocaron las secciones vecinas.':'Distribución válida: redistribución global.');
    }
    function prevent(e){e.preventDefault();e.stopPropagation();}
-   const keys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+   const keys={ArrowLeft:[reverseColumns?1:-1,0],ArrowRight:[reverseColumns?-1:1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
    function makeCard(p){
      const el=make('article','ale-card'),move=button('','ale-move',()=>{selected=p.instanceId;render();});
      const title=make('strong','ale-title'),detail=make('span','ale-detail'),geometry=make('span','ale-geometry');
@@ -135,19 +143,20 @@
      const previous=new Map();
      if(motion)for(const [id,card] of cards){previous.set(id,card.el.getBoundingClientRect());card.animation?.cancel();}
      const state=S.state(),editing=state.phase==='editing',c=state.candidate;
-     pencil.hidden=editing;apply.hidden=cancel.hidden=hint.hidden=tools.hidden=board.hidden=!editing;
+     pencil.hidden=editing;apply.hidden=cancel.hidden=tools.hidden=board.hidden=!editing;hint.hidden=compact||!editing;if(settings){settings.hidden=!editing;if(!editing)settings.open=false;}if(remove&&compact)remove.hidden=!editing||!at(c,selected);
      apply.disabled=!!state.gesture;cancel.disabled=false;
      if(!editing){for(const card of cards.values())card.el.remove();cards.clear();labels.clear();selection.replaceChildren();onRender?.();return;}
-     if(!at(c,selected))selected=c.placements[0]?.instanceId??null;
+     if(!at(c,selected))selected=compact?null:(c.placements[0]?.instanceId??null);
      const ids=new Set(c.placements.map(p=>p.instanceId));
      for(const [id,card] of cards)if(!ids.has(id)){card.el.remove();cards.delete(id);labels.delete(id);}
      // Keep existing DOM and focus during reflow. Rebuild option list only on membership change.
-     if(selection.options.length!==ids.size||Array.from(selection.options).some(o=>!ids.has(o.value))){
-       selection.replaceChildren(...c.placements.map(p=>{const op=make('option','',labelFor(p).title);op.value=p.instanceId;return op;}));
+     if(selection.options.length!==ids.size+(compact?1:0)||Array.from(selection.options).some(o=>o.value!==''&&!ids.has(o.value))){
+       const opts=c.placements.map(p=>{const op=make('option','',labelFor(p).title);op.value=p.instanceId;return op;});
+       if(compact){const prompt=make('option','','Seleccionar widget o sección');prompt.value='';opts.unshift(prompt);}selection.replaceChildren(...opts);
      }
-     selection.value=selected??'';selection.disabled=operation.disabled=!selected||!!state.gesture;
+     selection.value=selected??'';selection.disabled=!ids.size||!!state.gesture;operation.disabled=!selected||!!state.gesture;
      for(const b of arrows)b.disabled=!selected||!!state.gesture;
-     if(remove)remove.disabled=!selected||!!state.gesture;
+     if(remove){remove.disabled=!selected||!!state.gesture;if(compact)remove.hidden=!selected;}
      for(const p of c.placements){
        let card=cards.get(p.instanceId);if(!card){card=makeCard(p);cards.set(p.instanceId,card);}
        const label=labelFor(p);card.title.textContent=label.title;card.detail.textContent=label.detail;card.detail.hidden=!label.detail;
@@ -156,7 +165,7 @@
        const pos=label.title+', columna '+(p.x+1)+', fila '+(p.y+1)+', tamaño '+p.w+' por '+p.h;
        card.move.setAttribute('aria-label','Mover '+pos);card.move.setAttribute('aria-pressed',String(p.instanceId===selected));
        card.resize.setAttribute('aria-label','Cambiar tamaño de '+pos);
-       card.el.dataset.selected=String(p.instanceId===selected);card.el.style.gridColumn=(p.x+1)+' / span '+p.w;
+       card.el.dataset.selected=String(p.instanceId===selected);card.el.style.gridColumn=(reverseColumns?validatedGrid.columns-p.x-p.w+1:p.x+1)+' / span '+p.w;
        card.el.style.gridRow=(p.y+1)+' / span '+p.h;
      }
      board.style.gridTemplateRows=validatedGrid.rows===null?'':validatedGrid.rows===0?'none':'repeat('+validatedGrid.rows+', var(--ale-row))';
@@ -174,7 +183,7 @@
      if(destroyed||!S.open().ok)return;
      if(content){originalFlags={hidden:content.hidden,inert:content.inert};content.inert=true;content.hidden=true;}
      selected=null;operation.value='move';render();announce('Modo edición. Los cambios no se guardan todavía.');
-     (selection.disabled?cancel:selection).focus();onEditChange?.(true);
+     (compact?apply:selection.disabled?cancel:selection).focus();onEditChange?.(true);
    }
    function perform(op){
      if(destroyed||pointer)return fail('editor-not-ready');
@@ -184,35 +193,36 @@
    function step(kind,id,dx,dy){if(!id||pointer||destroyed)return;selected=id;report(S.step(kind,id,dx,dy));render();}
    function pointerStart(e,kind,id){
      if(destroyed||pointer||e.isPrimary===false||e.button!==0||S.state().phase!=='editing')return;
-     const box=board.getBoundingClientRect(),pitch=(box.width+gap)/validatedGrid.columns;
-     const actualRow=direct?parseFloat(window.getComputedStyle?.(board).gridAutoRows):cellHeight;
-     const rowHeight=Number.isFinite(actualRow)&&actualRow>=24?actualRow:cellHeight;
-     if(!Number.isFinite(pitch)||pitch<=gap)return;
+     const box=board.getBoundingClientRect(),computed=direct?window.getComputedStyle?.(board):null;
+     const actualGap=parseFloat(computed?.columnGap),spacing=Number.isFinite(actualGap)&&actualGap>=0?actualGap:gap;
+     const pitch=(box.width+spacing)/validatedGrid.columns,actualRow=direct?parseFloat(computed?.gridTemplateRows||computed?.gridAutoRows):cellHeight;
+     const rowHeight=Number.isFinite(actualRow)&&actualRow>0?actualRow:cellHeight;
+     if(!Number.isFinite(pitch)||pitch<=spacing)return;
      const start=S.start(kind,id);if(!start.ok)return;
-     selected=id;pointer={id:e.pointerId,instanceId:id,kind,original:S.state().gesture.original,x:e.clientX-box.left,y:e.clientY-box.top,pitch,rowHeight,dx:0,dy:0,rawX:0,rawY:0};
+     selected=id;pointer={id:e.pointerId,instanceId:id,kind,original:S.state().gesture.original,x:e.clientX-box.left,y:e.clientY-box.top,pitch,rowHeight,spacing,dx:0,dy:0,rawX:0,rawY:0};
      try{board.setPointerCapture(e.pointerId);}catch{pointer=null;S.cancelGesture();return;}
      prevent(e);render();
    }
    function drawPointer(){
      if(!direct||!pointer)return;
      const p=pointer,card=cards.get(p.instanceId),current=at(S.state().candidate,p.instanceId);if(!card||!current)return;
-     const row=p.rowHeight+gap,orig=p.original;
+     const gap=p.spacing,row=p.rowHeight+gap,orig=p.original;
      const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
      card.el.dataset.lifted='true';
      if(p.kind==='move'){
-       const x=clamp(p.rawX,-orig.x*p.pitch,(validatedGrid.columns-orig.x-orig.w)*p.pitch)-(current.x-orig.x)*p.pitch;
+       const logical=reverseColumns?-p.rawX:p.rawX;const snapped=clamp(logical,-orig.x*p.pitch,(validatedGrid.columns-orig.x-orig.w)*p.pitch)-(current.x-orig.x)*p.pitch;const x=reverseColumns?-snapped:snapped;
        const y=clamp(p.rawY,-orig.y*row,(validatedGrid.rows-orig.y-orig.h)*row)-(current.y-orig.y)*row;
        card.el.style.transform='translate('+x+'px,'+y+'px)';
      }else{
-       const width=clamp(orig.w*p.pitch-gap+p.rawX,p.pitch-gap,(validatedGrid.columns-orig.x)*p.pitch-gap);
+       const width=clamp(orig.w*p.pitch-gap+(reverseColumns?-p.rawX:p.rawX),p.pitch-gap,(validatedGrid.columns-orig.x)*p.pitch-gap);
        const height=clamp(orig.h*row-gap+p.rawY,p.rowHeight,(validatedGrid.rows-orig.y)*row-gap);
-       card.el.style.width=width+'px';card.el.style.height=height+'px';
+       card.el.style.width=width+'px';card.el.style.height=height+'px';if(reverseColumns)card.el.style.transform='translateX('+(current.w*p.pitch-gap-width)+'px)';
      }
    }
    function pointerMove(e){
      if(!pointer||e.pointerId!==pointer.id)return;
      prevent(e);const box=board.getBoundingClientRect();pointer.rawX=e.clientX-box.left-pointer.x;pointer.rawY=e.clientY-box.top-pointer.y;
-     const dx=Math.round(pointer.rawX/pointer.pitch),dy=Math.round(pointer.rawY/(pointer.rowHeight+gap));
+     const dx=Math.round((reverseColumns?-pointer.rawX:pointer.rawX)/pointer.pitch),dy=Math.round(pointer.rawY/(pointer.rowHeight+pointer.spacing));
      if(dx===pointer.dx&&dy===pointer.dy){drawPointer();return;}pointer.dx=dx;pointer.dy=dy;
      report(S.preview(dx,dy));render();
    }
@@ -239,15 +249,15 @@
      onEditChange?.(false,commit);
      if(commit&&onApply)onApply(r.value);
    }
-   root.addEventListener('keydown',e=>{
+   const escape=e=>{
      if(e.key!=='Escape'||e.isComposing||S.state().phase!=='editing'||e.defaultPrevented)return;
      prevent(e);if(pointer){const id=pointer.id;S.cancelGesture();releasePointer(id);render();announce('Movimiento cancelado.');}
      else finish(false);
-   });
+   };root.addEventListener('keydown',escape);if(toolbarHost)toolbar.addEventListener('keydown',escape);
    host.append(root);render();
    function destroy(){
      if(destroyed)return;destroyed=true;
-     if(pointer)releasePointer(pointer.id);S.dispose();restoreContent();cards.clear();labels.clear();root.remove();
+     if(pointer)releasePointer(pointer.id);S.dispose();restoreContent();cards.clear();labels.clear();toolbar.remove();root.remove();
    }
    return ok(Object.freeze({state:S.state,destroy,perform,selected:()=>selected,open:enter,cancel:()=>finish(false),refresh:render}));
  }
