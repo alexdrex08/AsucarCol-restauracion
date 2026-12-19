@@ -8,15 +8,23 @@
    let generation=0,controller=null,values=new Map(),closed=false,ownerStamp=null;
    function clear(){generation++;controller?.abort();controller=null;for(const url of values.values())urls.revokeObjectURL(url);values.clear();ownerStamp=null;}
    function get(id){if(ownerStamp!==null&&ownerStamp!==JSON.stringify(identity())){clear();return null;}return values.get(id)||null;}
-   async function refresh(ids){
-     clear();if(closed||!Array.isArray(ids)||ids.length>32||ids.some(id=>!idPattern.test(id))||new Set(ids).size!==ids.length)return false;
-     const owner=identity();if(!owner?.scope||!owner?.account)return false;
-     const stamp=JSON.stringify(owner),gen=generation,active=new AbortController();controller=active;ownerStamp=stamp;
+   async function refresh(ids,changed=null){
+     if(closed||!Array.isArray(ids)||ids.length>32||ids.some(id=>!idPattern.test(id))||new Set(ids).size!==ids.length){clear();return false;}
+     const owner=identity();if(!owner?.scope||!owner?.account){clear();return false;}
+     const stamp=JSON.stringify(owner);
+     // Only an owner-confirmed save may reuse unchanged, already authorized URLs.
+     if(changed===null||ownerStamp!==stamp)clear();
+     else{
+       generation++;controller?.abort();controller=null;
+       const keep=new Set(ids);
+       for(const [id,url] of values)if(!keep.has(id)||changed.includes(id)){urls.revokeObjectURL(url);values.delete(id);}
+     }
+     const gen=generation,active=new AbortController();controller=active;ownerStamp=stamp;
      const timer=setTimeout(()=>active.abort(),timeoutMs);
      const live=()=>!closed&&gen===generation&&!active.signal.aborted&&stamp===JSON.stringify(identity());
      try{
        // Bounded concurrency; an individual unavailable photo does not block the layout.
-       const pending=ids.slice();let unauthorized=false;
+       const pending=ids.filter(id=>!values.has(id));let unauthorized=false;
        async function worker(){
          while(pending.length&&live()&&!unauthorized){
            const id=pending.shift();

@@ -58,6 +58,15 @@ class AuroraLayoutPersistenceTest {
             assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"["+placement(WIDGET,type,0,0,2,2)+"]"))));
         }
     }
+    @Test void photoBannerAndIntermediateShapes() {
+        for(int[] shape:new int[][]{{1,1},{2,1},{3,1},{4,1},{1,2},{2,2}}) {
+            var p=update(HOME,bytes(request(0,"["+placement(WIDGET,PHOTO,0,0,shape[0],shape[1])+"]"))).layout().placements().get(0);
+            assertEquals(shape[0],p.w());assertEquals(shape[1],p.h());
+        }
+        for(int[] shape:new int[][]{{5,1},{3,2},{1,3}})
+            assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"["+placement(WIDGET,PHOTO,0,0,shape[0],shape[1])+"]"))));
+        assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"["+placement(WIDGET,PHOTO,5,0,4,1)+"]"))));
+    }
     @Test void operationalSurfacesRequireExactSectionsAndGeometry() {
         String surface="marcaciones-resumen";
         String week=placement("semana","semana",0,0,1,1);

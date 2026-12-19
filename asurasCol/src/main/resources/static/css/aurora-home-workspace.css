@@ -214,8 +214,6 @@
 @media(prefers-reduced-motion:reduce){#ag-home-control[open] .hws-control{animation:none}}
 
 /* P4.2: eight logical columns, two square cells per invisible quarter. */
-html.hws-home-lock,html.hws-home-lock body{overflow:hidden!important;scrollbar-width:none}
-html.hws-home-lock::-webkit-scrollbar,html.hws-home-lock body::-webkit-scrollbar{display:none}
 #ag-home-control .hws-panel{container-type:size}
 #ag-home-control .hws-panel [data-hws-grid][data-adapted]{grid-template-columns:repeat(8,minmax(0,1fr))}
 #ag-home-control .hws-panel .ale-board{grid-template-columns:repeat(8,minmax(0,1fr))}
@@ -279,3 +277,26 @@ html.hws-home-lock::-webkit-scrollbar,html.hws-home-lock body::-webkit-scrollbar
 #ag-home-control[data-compact="true"] .ale-compact,#ag-home-control[data-compact="true"] .ale-settings{position:static}
 #ag-home-control[data-compact="true"] .hws-control .ale-settings .ale-tools{right:0;top:calc(100% + 6px);box-sizing:border-box}
 #ag-home-control .hws-panel .ale-resize{min-width:28px;min-height:28px}
+
+/* P4.2.2 — physical card geometry, no percentage grid sizing in WebKit.
+   The native modal blocks background interaction without changing page overflow. */
+html.hws-home-lock{overscroll-behavior:none}
+#ag-home-control[open]{overscroll-behavior:none;touch-action:manipulation}
+#ag-home-control .hws-panel [data-hws-grid][data-adapted],
+#ag-home-control .hws-panel .ale-board{display:block;position:absolute;inset:0;overflow:hidden;contain:none}
+#ag-home-control .hws-panel [data-hws-grid][data-adapted]>.hws-widget,
+#ag-home-control .hws-panel .ale-card{position:absolute;left:auto;bottom:auto;min-width:0;min-height:0;max-width:none;max-height:none;box-sizing:border-box;margin:0;contain:none}
+#ag-home-control .hws-panel .ale-move,#ag-home-control .hws-panel .ale-visual,
+#ag-home-control .hws-panel .ale-visual>.hws-widget{position:absolute;inset:0;box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;max-width:none;max-height:none}
+#ag-home-control .hws-panel .hws-widget{container-type:normal;contain:none;animation:none}
+#ag-home-control .hws-panel .hws-widget-title{font-size:clamp(.74rem,1.3vw,1rem);overflow-wrap:break-word}
+#ag-home-control .hws-panel .hws-value{font-size:clamp(.9rem,2vw,1.75rem)}
+#ag-home-control .hws-panel .hws-empty{position:absolute;inset:0;display:grid;place-items:center}
+#ag-home-control[data-compact="true"] .hws-panel .hws-widget-title{font-size:clamp(.76rem,2.4vw,.98rem)}
+#ag-home-control[data-compact="true"] .hws-panel .hws-value{font-size:clamp(1rem,3.5vw,1.5rem)}
+#ag-home-control[data-compact="true"] .hws-panel .ale-resize{width:32px;height:32px;min-width:32px;min-height:32px}
+#ag-home-control .hws-size-grid .hws-preview-choice>.hws-widget{display:flex;flex-shrink:0;width:min(calc(96px * var(--preview-w,1)),72vw);height:auto;min-height:0;max-height:none;aspect-ratio:var(--preview-w,1)/var(--preview-h,1);container-type:normal}
+#ag-home-control .hws-size-grid .hws-preview-choice>.hws-photo{padding:0}
+#ag-home-control .hws-size-grid .hws-photo-placeholder{min-height:0;padding:5px;line-height:1.1;font-size:.72rem}
+#ag-home-control .hws-size-grid .hws-preview-choice{min-width:0}
+#ag-home-control [data-hws-gallery]{overflow-x:hidden;touch-action:pan-y}

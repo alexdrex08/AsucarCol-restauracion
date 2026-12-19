@@ -5,7 +5,7 @@
  if(M?.version!==1||C?.version!==1)return;
  const freeze=Object.freeze,HOME='home-workspace',GRID=freeze({columns:128,rows:128}),MAX=256;
  const photoType='personal-imagen';
- const photo=freeze({typeId:photoType,title:'Imagen personal',dimensionConstraints:freeze({minW:1,maxW:2,minH:1,maxH:2,allowedShapes:freeze([[1,1],[2,1],[2,2]].map(([w,h])=>freeze({w,h})))})});
+ const photo=freeze({typeId:photoType,title:'Imagen personal',dimensionConstraints:freeze({minW:1,maxW:4,minH:1,maxH:2,allowedShapes:freeze([[1,1],[2,1],[3,1],[4,1],[1,2],[2,2]].map(([w,h])=>freeze({w,h})))})});
  const photoSection=freeze({id:photoType,summaryRenderer:'photo-summary',fullRenderer:'photo-full',...photo.dimensionConstraints,minInstances:0,maxInstances:null});
  const shortcuts=freeze([
    freeze({typeId:'restauraciones-acceso',title:'Restauraciones',path:'/restauraciones',dimensionConstraints:freeze({minW:1,maxW:2,minH:1,maxH:1,allowedShapes:freeze([freeze({w:1,h:1}),freeze({w:2,h:1})])})}),

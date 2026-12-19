@@ -98,12 +98,14 @@
    }
    function state(){if(!closed)sync();return freeze({closed,values});}
    function clear(){abort();owner=null;values=empty();}
-   async function refresh(types){
+   async function refresh(types,{retain=false}={}){
      if(closed||!C.validTypes(types))return false;
      const ids=types.slice(),id=sync();
      abort();
      if(!id){values=local(ids,'unavailable','session-unverified');return false;}
-     const gen=generation,controller=new AbortController();pending=controller;values=local(ids,'loading');
+     const gen=generation,controller=new AbortController();pending=controller;
+     const previous=new Map(values.map(v=>[v.typeId,v]));
+     values=retain?freeze(local(ids,'loading').map(v=>{const old=previous.get(v.typeId);return old&&(old.state==='ready'||old.state==='stale')?old:v;})):local(ids,'loading');
      const live=()=>!closed&&generation===gen&&!controller.signal.aborted&&same(id,sync());
      const reject=reason=>{if(live())values=local(ids,'error',reason);return false;};
      // Race both the HTTP response and JSON decoding against the same

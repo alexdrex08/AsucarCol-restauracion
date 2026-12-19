@@ -92,7 +92,7 @@ run('aurora-home-workspace.js');
  find('.ale-edit').click();find('[data-hws-add]').click();choose(1,0,1);
  find('.ale-apply').click();await tick();await sleep(20);
  check(writes===1&&current.layouts['home-workspace'].placements.length===1&&!grid.hidden,'confirmed save');
- check(metricReads===1&&grid.querySelector('.hws-value').textContent==='4','live reader not fabricated');check(d.dataset.blur==='local'&&d.dataset.quarters==='1','two cells occupy one quarter');check(grid.querySelector('.hws-widget').style.gridColumn==='7 / span 2','right-anchored visual geometry');check(typeof auto==='function','automatic refresh scheduled');doc.hidden=true;auto();await tick();check(metricReads===1,'hidden tab skips read');doc.hidden=false;auto();await sleep(900);check(metricReads===2&&grid.querySelector('.hws-value').textContent==='4','automatic read refreshes visible Home');
+ check(metricReads===1&&grid.querySelector('.hws-value').textContent==='4','live reader not fabricated');check(d.dataset.blur==='local'&&d.dataset.quarters==='1','two cells occupy one quarter');check(grid.querySelector('.hws-widget').style.gridColumn==='7 / span 2','right-anchored visual geometry');check(typeof auto==='function','automatic refresh scheduled');doc.hidden=true;auto();await tick();check(metricReads===1,'hidden tab skips read');const stableCard=grid.querySelector('.hws-widget');doc.hidden=false;auto();await sleep(900);check(grid.querySelector('.hws-widget')===stableCard,'same metrics keep existing card across refresh');check(metricReads===2&&grid.querySelector('.hws-value').textContent==='4','automatic read refreshes visible Home');
  const prior=JSON.stringify(current);await close();check(!d.open&&!grid.children.length&&!launch.attrs['aria-expanded'].includes('true')&&!auto&&!lock.has('hws-home-lock'),'close clears rendered private data and interval');
  await open();check(grid.querySelector('.hws-widget')&&reads===2,'persisted layout reopens');
  find('.ale-edit').click();check(!!find('.ale-visual')&&!!find('.ale-board').querySelector('.hws-value'),'actual widget in edit mode');check(find('.ale-remove').hidden&&find('[data-hws-replace]').hidden,'no contextual actions before selection');find('.ale-move').click();find('.ale-remove').click();check(window.AuroraConfirm.dirty()&&find('.ale-board').children.length===0,'remove draft');
@@ -104,7 +104,7 @@ run('aurora-home-workspace.js');
  check(grid.querySelector('.hws-value').textContent==='—','no data without authorized menu');await close();
  allowed=true;await open();find('.ale-edit').click();find('[data-hws-add]').click();
  const search=opts.querySelector('.hws-gallery-search');search.value='imagen';search.fire('input');check(opts.querySelectorAll('.hws-gallery-item').filter(x=>!x.hidden).length===1,'gallery search');
- opts.querySelector('.hws-gallery-item').click();opts.querySelector('.hws-preview-choice').click();
+ opts.querySelector('.hws-gallery-item').click();check(opts.querySelectorAll('.hws-preview-choice').length===6,'gallery exposes all six photo formats');check(opts.querySelectorAll('.hws-size-label').some(el=>el.textContent.includes('4 × 1')),'banner visible in gallery');opts.querySelector('.hws-preview-choice').click();
  const input=opts.querySelector('.hws-photo-input'),jpeg=new Blob(['synthetic-photo'],{type:'image/jpeg'});
  input.files=[jpeg];input.fire('change');const preview=opts.querySelector('.hws-photo-image');preview.fire('load');
  const checkbox=opts.querySelector('.hws-photo-consent').children[0],confirm=opts.children.at(-1);
@@ -143,10 +143,28 @@ run('aurora-home-workspace.js');
    }
  }
  check(JSON.stringify(full)===original,'projection never rewrites layout');
+ const shapes=P=>P.dimensionConstraints.allowedShapes.map(({w,h})=>w+'x'+h);
+ check(shapes(W.get(W.PHOTO)).join(',')==='1x1,2x1,3x1,4x1,1x2,2x2','all photo shapes in catalogue');
+ const photoPlacement={instanceId:id(200),sectionType:W.PHOTO,x:0,y:0,w:1,h:1};
+ let banner={...W.empty(0),placements:[photoPlacement]};
+ for(let w=2;w<=4;w++){const result=window.AuroraLayoutPlacement.propose(W.surface,W.grid,banner,{kind:'resize',instanceId:photoPlacement.instanceId,w,h:1});check(result.ok,'continuous banner resize '+w);banner=result.value.candidate;}
+ check(W.fitted(banner)&&banner.placements[0].w===4,'banner is a valid saved geometry');
+ check(!W.fitted({...banner,placements:[{...banner.placements[0],x:5}]}),'banner cannot overflow');
+ for(const [width,height,touch] of [[375,660,true],[780,220,true],[768,950,true],[1024,590,true],[1280,700,false]]){
+   const g=W.viewport(width,height,8,touch),pages=W.project(banner.placements,g),p=pages[0].placements[0],box=W.rect(p,g);
+   check(box.width>0&&box.height>0&&box.right+box.width<=width&&box.top+box.height<=height,'physical banner box fits '+width);
+   check(box.width===p.w*g.unit+(p.w-1)*g.gap&&box.height===p.h*g.unit+(p.h-1)*g.gap,'physical pixel geometry '+width);
+   check(touch===g.compact,'touch presentation is independent '+width);
+ }
+
  const oldWidths=[window.innerWidth,window.innerHeight];window.innerWidth=375;window.innerHeight=660;
  const unchanged=JSON.stringify(current),writeCount=writes;
  await open();await sleep(5);check(d.dataset.compact==='true'&&Number(d.style['--hws-cols'])<=4,'phone chooses compact tracks');
+ const readCard=grid.querySelector('.hws-widget');
+ check(parseFloat(readCard.style.width)>=100&&parseFloat(readCard.style.height)>=100,'phone read has explicit readable dimensions');
  find('.ale-edit').click();check(find('.ale-board').dataset.projected==='true','phone editor projects same candidate');
+ const editCard=find('.ale-card');check(editCard.style.width===readCard.style.width&&editCard.style.height===readCard.style.height,'editor/read share explicit pixel dimensions');
+ find('.ale-move').click();check(find('.ale-card')===editCard,'selection preserves existing editor node');
  find('.ale-move').click();find('.ale-resize').click();check(find('.ale-settings').open,'phone resize exposes adjustment controls');
  window.innerWidth=780;window.innerHeight=220;window.fire('resize');await sleep(10);
  check(d.dataset.compact==='true'&&Number(d.style['--hws-rows'])<=2,'landscape reprojects without dropping editor');
@@ -157,5 +175,5 @@ run('aurora-home-workspace.js');
  check(!d.open&&!grid.children.length&&!find('.ale-edit'),'revocation clears and ignores late layout');
  const head=fs.readFileSync(path.join(dir,'../../templates/fragments/head.html'),'utf8');
  for(const f of ['aurora-widget-reader','aurora-home-widgets','aurora-home-photos','aurora-home-motion','aurora-home-workspace'])check(head.includes('th:if="${auroraGlassBeta}" th:src="@{/js/'+f+'.js}"'),'beta dependency gate');
- console.log(n+' comprobaciones Aurora Home Workspace P4.2.1 correctas (DOM/HTTP simulados).');
+ console.log(n+' comprobaciones Aurora Home Workspace P4.2.2 correctas (DOM/HTTP simulados).');
 })().catch(e=>{console.error(e);process.exitCode=1;});

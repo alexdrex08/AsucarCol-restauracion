@@ -23,13 +23,25 @@
  }
  const order=placements=>[...placements].sort((a,b)=>a.y-b.y||a.x-b.x);
  // Presentation only: keep canonical coordinates and shapes untouched on every device.
- function viewport(width,height,gap=8){
-   const room=(n,size)=>Math.max(1,Math.floor((size+gap)/(n+gap)));
-   const compact=width<900||height<460;
-   const columns=compact?Math.min(6,room(94,width)):GRID.columns;
-   const rows=compact?Math.min(8,room(94,height)):GRID.rows;
-   const unit=Math.max(1,Math.floor(Math.min((width-(columns-1)*gap)/columns,(height-(rows-1)*gap)/rows)));
+ function viewport(width,height,gap=8,touch=false){
+   const compact=touch||width<900||height<460;
+   // Phone: two readable columns in portrait, wider pages in landscape.
+   // Tablet: independent, denser touch presentation. Never shrink the desktop board.
+   const desired=width<540?2:width<900?4:width<1180?5:6;
+   const columns=compact?Math.max(1,Math.min(desired,Math.floor((width+gap)/(104+gap)))):GRID.columns;
+   const byWidth=Math.max(1,Math.floor((width-(columns-1)*gap)/columns));
+   const rows=compact?Math.max(1,Math.min(8,Math.floor((height+gap)/(Math.min(byWidth,154)+gap)))):GRID.rows;
+   const unit=Math.max(1,Math.floor(Math.min(byWidth,(height-(rows-1)*gap)/rows)));
    return {compact,columns,rows,unit,gap};
+ }
+ // Physical coordinates, not grid percentages (WebKit size containment can
+ // resolve percentage widths against the intrinsic min-content size).
+ function rect(p,g){
+   const pitch=g.unit+g.gap;
+   return {right:p.x*pitch,top:p.y*pitch,width:p.w*pitch-g.gap,height:p.h*pitch-g.gap};
+ }
+ function position(node,p,g){
+   for(const [name,value] of Object.entries(rect(p,g)))node.style[name]=value+'px';
  }
  function project(placements,geometry){
    const {columns,rows,compact}=geometry;
@@ -88,5 +100,5 @@
    return {title:d.title,value:preview?'—':output.valueText,state:preview?'preview':output.state,
      details,progress:!preview&&ready&&large&&p.sectionType==='marcaciones-cumplimiento-semanal'?Math.min(100,data.value):null};
  }
- window.AuroraHomeWidgets=Object.freeze({grid:GRID,surface,categories,descriptions,empty,fitted,order,viewport,project,findSlot,instanceId,info,get,shortcut,PHOTO});
+ window.AuroraHomeWidgets=Object.freeze({grid:GRID,surface,categories,descriptions,empty,fitted,order,viewport,rect,position,project,findSlot,instanceId,info,get,shortcut,PHOTO});
 })();

@@ -47,7 +47,7 @@ public final class AuroraLayoutContract {
     private static void version(JsonNode n){number(n,1,1);}
     private static boolean shape(String type,int w,int h) {
         return switch(type) {
-            case PHOTO -> (w==1&&h==1)||(w==2&&(h==1||h==2));
+            case PHOTO -> (w>=1&&w<=4&&h==1)||(w>=1&&w<=2&&h==2);
             case "marcaciones-hoy", "restauraciones-acceso", "restauraciones-nueva-acceso" -> (w==1||w==2)&&h==1;
             case "marcaciones-presupuesto-semanal" -> w==2&&(h==1||h==2);
             case "marcaciones-cumplimiento-semanal" -> (w==2&&(h==1||h==2))||(w==3&&h==2);

@@ -1,0 +1,10 @@
+# Sprint 6.3 P4.2.2 — Aurora Home Touch Geometry & Stable Motion
+
+P4.2.1 was validated 15/18 (technical delivery, desktop, gallery, operational controls, permissions, persistence and regression approved). Physical iPhone/iPad rendering and legibility were rejected; screenshot shows severely collapsed editor widths. Video demonstrates transient flashing during opening/edit/save and page displacement.
+
+- Home read/editor cards get explicit CSS-pixel right/top/width/height by the same projection function; no grid-percentage sizing or size containment on either board. Compact phone portrait uses two readable columns, landscape/tablet use available-space pages with up to six columns. Coarse touch uses that presentation independent of desktop breakpoints; rotation remains read-only with respect to preferences. Compact touch retains contextual direction/resize controls; no ambiguous direct drag over reprojected coordinates. Pages support arrows and horizontal swipes.
+- No document overflow change or scrollbar removal on open; native dialog keeps background inert, with wheel and overscroll protection.
+- Preserve unchanged DOM nodes and confirmed metric values during bounded refresh (clear on auth/error as previously). Unchanged confirmed image URLs survive successful same-account layout saves; removed/replaced URLs revoked, initial reload/session failure still clears. Show candidate placement during save instead of flashing back to old order. Editor FLIP only repositions changed geometry. Reduce motion respected.
+- Gallery category/type navigation slides in both directions, preview dimensions remain faithful; photo catalogue has 1x1, 2x1, 3x1, 4x1 banner, 1x2 and 2x2. Java and JavaScript accept exactly those shapes; no DB migration. Width-first notation: requested 1x4 horizontal banner is 4x1 in layout.
+- No new commercial widget services or Azoe capabilities in this corrective patch.
+- DOM/HTTP and geometry automated checks are not a physical Safari test. Maven/LAB and iPhone/iPad visual validation remain required.
