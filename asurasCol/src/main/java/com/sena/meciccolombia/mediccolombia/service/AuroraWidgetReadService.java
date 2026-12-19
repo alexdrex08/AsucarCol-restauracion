@@ -23,9 +23,10 @@ public class AuroraWidgetReadService {
     public static final String CREATED = "restauraciones-creadas-semana";
     public static final String COMPLETION = "restauraciones-finalizacion";
     public static final String RECENT = "restauraciones-recientes";
+    public static final String DELIVERED_WEEK = "restauraciones-entregadas-semana";
     public static final String DELIVERED = "restauraciones-entregadas-hoy";
     private static final Set<String> MARCACIONES = Set.of(TODAY, BUDGET, PROGRESS);
-    private static final Set<String> TYPES = Set.of(TODAY, BUDGET, PROGRESS, PENDING, ALERTS, CREATED, COMPLETION, RECENT, DELIVERED);
+    private static final Set<String> TYPES = Set.of(TODAY, BUDGET, PROGRESS, PENDING, ALERTS, CREATED, COMPLETION, RECENT, DELIVERED, DELIVERED_WEEK);
 
     private final MarcacionService marcaciones;
     private final MarcacionDiariaDAO days;
@@ -82,6 +83,11 @@ public class AuroraWidgetReadService {
         if(types.contains(DELIVERED)){
             long count=restorations.countByActivoTrueAndFechaEntregaGreaterThanEqualAndFechaEntregaLessThan(today.atStartOfDay(),today.plusDays(1).atStartOfDay());
             result.put(DELIVERED,value(DELIVERED,"ready",BigDecimal.valueOf(count),null,today,today,null));
+        }
+        if(types.contains(DELIVERED_WEEK)){
+            LocalDate start=MarcacionCalculos.inicioSemana(today);
+            long count=restorations.countByActivoTrueAndFechaEntregaGreaterThanEqualAndFechaEntregaLessThan(start.atStartOfDay(),today.plusDays(1).atStartOfDay());
+            result.put(DELIVERED_WEEK,value(DELIVERED_WEEK,"ready",BigDecimal.valueOf(count),null,start,today,null));
         }
         if(types.contains(RECENT)){
             List<Recent> recent=restorations.widgetRecent(today.plusDays(1).atStartOfDay(),org.springframework.data.domain.PageRequest.of(0,5)).stream().map(row->{

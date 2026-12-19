@@ -3,16 +3,21 @@
  'use strict';
  const M=window.AuroraLayoutModel,C=window.AuroraWidgetCatalog;
  if(M?.version!==1||C?.version!==1)return;
- const freeze=Object.freeze,HOME='home-workspace',GRID=freeze({columns:128,rows:128}),MAX=256;
+ const freeze=Object.freeze,HOME='home-workspace',FAVORITES='home-favorites',GRID=freeze({columns:128,rows:128}),MAX=256;
  const photoType='personal-imagen';
  const photo=freeze({typeId:photoType,title:'Imagen personal',dimensionConstraints:freeze({minW:1,maxW:4,minH:1,maxH:2,allowedShapes:freeze([[1,1],[2,1],[3,1],[4,1],[1,2],[2,2]].map(([w,h])=>freeze({w,h})))})});
  const photoSection=freeze({id:photoType,summaryRenderer:'photo-summary',fullRenderer:'photo-full',...photo.dimensionConstraints,minInstances:0,maxInstances:null});
  const shortcuts=freeze([
    freeze({typeId:'restauraciones-acceso',title:'Restauraciones',path:'/restauraciones',dimensionConstraints:freeze({minW:1,maxW:2,minH:1,maxH:1,allowedShapes:freeze([freeze({w:1,h:1}),freeze({w:2,h:1})])})}),
-   freeze({typeId:'restauraciones-nueva-acceso',title:'Nueva restauración',path:'/restauraciones/nueva',dimensionConstraints:freeze({minW:1,maxW:2,minH:1,maxH:1,allowedShapes:freeze([freeze({w:1,h:1}),freeze({w:2,h:1})])})})
+   freeze({typeId:'restauraciones-nueva-acceso',title:'Nueva restauración',path:'/restauraciones/nueva',dimensionConstraints:freeze({minW:1,maxW:2,minH:1,maxH:1,allowedShapes:freeze([freeze({w:1,h:1}),freeze({w:2,h:1})])})}),
+   ...[['marcaciones-acceso','Marcaciones','/marcaciones'],['clientes-acceso','Clientes','/clientes']].map(([typeId,title,path])=>freeze({typeId,title,path,dimensionConstraints:freeze({minW:1,maxW:2,minH:1,maxH:1,allowedShapes:freeze([freeze({w:1,h:1}),freeze({w:2,h:1})])})}))
  ]);
  const shortcutSections=shortcuts.map(d=>freeze({id:d.typeId,summaryRenderer:d.typeId+'-summary',fullRenderer:d.typeId+'-full',...d.dimensionConstraints,minInstances:0,maxInstances:null}));
  const surface=freeze({id:HOME,schemaVersion:1,placementPolicy:'bounded',sections:freeze([...C.layoutSections(),photoSection,...shortcutSections])});
+ const favoriteTypes=freeze([...C.descriptors.map(d=>d.typeId),...shortcuts.map(d=>d.typeId)]);
+ const validFavorites=types=>Array.isArray(types)&&types.length<=32&&Array.from(types).every(t=>favoriteTypes.includes(t))&&new Set(types).size===types.length;
+ const favoritesOf=snapshot=>freeze((snapshot?.layouts[FAVORITES]?.placements||[]).map(p=>p.sectionType));
+ const favoriteCandidate=(types,revision)=>({schemaVersion:1,surfaceId:FAVORITES,baseRevision:revision,viewportClass:'desktop',placements:types.map((t,x)=>({instanceId:t,sectionType:t,x,y:0,w:1,h:1}))});
  const homeGrid=freeze({columns:8,rows:4});
  const operationGrid=freeze({columns:3,rows:8});
  const groups=freeze({'inicio-modulos':freeze(['restauraciones','marcaciones','clientes','usuarios','parametros']),
@@ -43,9 +48,15 @@
  }
  function validateSnapshot(raw){
    if(!exact(raw,['schemaVersion','revision','layouts'])||raw.schemaVersion!==1||!rev(raw.revision)||
-      !raw.layouts||typeof raw.layouts!=='object'||!exact(raw.layouts,Object.keys(raw.layouts))||Object.keys(raw.layouts).some(k=>!descriptor(k)))return null;
+      !raw.layouts||typeof raw.layouts!=='object'||!exact(raw.layouts,Object.keys(raw.layouts))||Object.keys(raw.layouts).some(k=>k!==FAVORITES&&!descriptor(k)))return null;
    const layouts={};
-   for(const key of Object.keys(raw.layouts)){const v=candidate(raw.layouts[key],raw.revision,key);if(!v)return null;layouts[key]=v;}
+   for(const key of Object.keys(raw.layouts)){if(key===FAVORITES){
+     const v=raw.layouts[key],types=Array.isArray(v?.placements)?v.placements.map(p=>p?.sectionType):null;
+     if(!validFavorites(types)||!exact(v,['schemaVersion','surfaceId','baseRevision','viewportClass','placements']))return null;
+     const expected=favoriteCandidate(types,raw.revision);
+     if(v.schemaVersion!==1||v.surfaceId!==FAVORITES||v.baseRevision!==raw.revision||v.viewportClass!=='desktop'||v.placements.some((p,i)=>!exact(p,['instanceId','sectionType','x','y','w','h'])||Object.keys(expected.placements[i]).some(k=>p[k]!==expected.placements[i][k])))return null;
+     layouts[key]=freeze({...expected,placements:freeze(expected.placements.map(freeze))});
+   }else{const v=candidate(raw.layouts[key],raw.revision,key);if(!v)return null;layouts[key]=v;}}
    return freeze({schemaVersion:1,revision:raw.revision,layouts:freeze(layouts)});
  }
  const meta=()=>({scope:document.querySelector('meta[name="asuras-continuity-scope"]')?.content||'',
@@ -101,7 +112,7 @@
        if(!res.ok||!(res.headers.get('content-type')||'').includes('application/json'))return fail('unverified-response',write?'uncertain':'error');
        const parsed=validateSnapshot(await Promise.race([res.json(),aborted]));
        if(!current())return result(false,'cancelled');
-       if(!parsed||(write&&parsed.revision!==expected+1))return fail('invalid-response',write?'uncertain':'error');
+       if(!parsed||(write&&parsed.revision!==expected+1)||(write&&body?.favorites!==undefined&&JSON.stringify(favoritesOf(parsed))!==JSON.stringify(body.favorites)))return fail('invalid-response',write?'uncertain':'error');
        // A confirmed save must contain the requested geometry; a confirmed reset must be empty.
        if(write&&((path==='/reset'&&Object.keys(parsed.layouts).length!==0)||
           (path!=='/reset'&&(!parsed.layouts[body.candidate.surfaceId]||JSON.stringify(parsed.layouts[body.candidate.surfaceId].placements)!==JSON.stringify(body.candidate.placements)))))
@@ -111,7 +122,7 @@
      finally{clearTimeout(timer);controller.signal.removeEventListener('abort',listener);if(gen===generation)pending=null;}
    }
    function load(){return execute('GET','',null);}
-   function save(raw,photos=new Map()){
+   function save(raw,photos=new Map(),favorites=undefined){
      if(closed)return Promise.resolve(result(false,'closed'));sync();
      if(pending)return Promise.resolve(result(false,'busy'));
      if(status!=='ready'||!snapshot)return Promise.resolve(result(false,'reload-required'));
@@ -122,7 +133,8 @@
      let total=0;
      for(const [id,file] of photos)if(!next.has(id)||!(file instanceof Blob)||!file.size||file.size>3*1024*1024||(total+=file.size)>12*1024*1024||!['image/jpeg','image/png'].includes(file.type))return Promise.resolve(result(false,'invalid-candidate'));
      if([...next].some(id=>!previous.has(id)&&!photos.has(id)))return Promise.resolve(result(false,'invalid-candidate'));
-     const expected=snapshot.revision,body={schemaVersion:1,baseRevision:expected,candidate:c};
+     if(favorites!==undefined&&(c.surfaceId!==HOME||!validFavorites(favorites)))return Promise.resolve(result(false,'invalid-candidate'));
+     const expected=snapshot.revision,body={schemaVersion:1,baseRevision:expected,candidate:c,...(favorites===undefined?{}:{favorites:[...favorites]})};
      return photos.size?execute('POST','/'+HOME+'/photos',body,expected,new Map(photos)):execute('PUT','/'+c.surfaceId,body,expected);
    }
    function resetAll(confirmed){
@@ -135,5 +147,5 @@
    function close(){clear();closed=true;}
    return freeze({state,load,save,resetAll,clear,close});
  }
- window.AuroraLayoutPreferences=freeze({version:1,validateSnapshot,createClient,descriptor,defaultCandidate,homeGrid,photo,shortcuts});
+ window.AuroraLayoutPreferences=freeze({version:1,validateSnapshot,createClient,descriptor,defaultCandidate,homeGrid,photo,shortcuts,favoriteTypes,validFavorites,favoritesOf});
 })();

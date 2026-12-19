@@ -16,7 +16,7 @@ public class AuroraLayoutService {
     @Transactional
     public Snapshot save(long owner,String surface,byte[] raw) {
         Update u=update(surface,raw);
-        return mutate(owner,u.baseRevision(),layouts->{layouts.put(surface,u.layout());return layouts;},Map.of());
+        return mutate(owner,u.baseRevision(),layouts->{layouts.put(surface,u.layout());if(u.favorites()!=null)layouts.put(FAVORITES,u.favorites());return layouts;},Map.of());
     }
     @Transactional
     public Snapshot resetAll(long owner,byte[] raw) {
@@ -33,7 +33,7 @@ public class AuroraLayoutService {
             if(!ids.contains(file.getKey())||file.getValue()==null||(total+=file.getValue().length)>AuroraPhotoCodec.MAX_BATCH)throw new Invalid();
             normalized.put(file.getKey(),AuroraPhotoCodec.normalize(file.getValue()));
         }
-        return mutate(owner,u.baseRevision(),layouts->{layouts.put(HOME,u.layout());return layouts;},normalized);
+        return mutate(owner,u.baseRevision(),layouts->{layouts.put(HOME,u.layout());if(u.favorites()!=null)layouts.put(FAVORITES,u.favorites());return layouts;},normalized);
     }
     @Transactional(readOnly=true)
     public Optional<byte[]> readPhoto(long owner,String id) {

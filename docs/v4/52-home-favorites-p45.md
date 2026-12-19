@@ -1,0 +1,11 @@
+# Sprint 6.3 P4.5 — Aurora Personal Widgets & Touch Density
+
+P4.4 (d68f383) aprobado 14/14. El usuario observó que el tamaño de los widgets móviles y la cantidad visible por página necesitaban refinamiento.
+
+- Favoritos: desde la ficha de tamaños de un widget de la galería se puede añadirlo o quitarlo de Favoritos. La categoría sólo aparece si hay tipos favoritos actualmente autorizados. La colección se guarda por cuenta, separada de los widgets colocados; quitar un widget del tablero no elimina el preset. Se aplica o descarta con Guardar/Cancelar en Home, aun cuando no se cambie geometría. Reset global elimina la colección.
+- Contrato: extensión opcional del PUT y POST multipart de Home con lista de identificadores de catálogo, sin datos comerciales ni URLs ni parámetros libres. El servidor valida lista, duplicados y tipos, y guarda una representación interna bajo home-favorites dentro del payload existente, en la misma transacción con revisión optimista. No se añade tabla ni migración. Una petición de Home que omita la lista conserva los favoritos en el servidor; el cliente actualizado entiende la colección. La respuesta confirma la lista solicitada; los destinos siguen autorizados por Navbar/Sidebar y sus guardas. Las fotos personales no forman parte de la colección de presets.
+- Nuevos widgets: Entregas de la semana (domingo hasta hoy, fecha real de entrega, activos; 2×1 y 2×2), acceso directo a Marcaciones y a Clientes (1×1/2×1). El destino Clientes sólo aparece si existe el acceso autorizado.
+- Densidad: tres columnas en teléfonos de ancho suficiente, 2 en los más estrechos; más columnas en tablet/landscape y menor tamaño objetivo, disposición de primera cabida en páginas compactas. Indicador de página en barra de control; swipe y controles continúan. Ninguna proyección escribe el layout canónico. Se verifica que cada widget de un tablero completo aparezca una vez en las páginas.
+- Alcance: favoritos de tipos revisados, no generación de widgets arbitrarios ni referencias a un SPV individual. Preparada la lista de capacidades para posterior integración Azoe 2. Se mantiene el límite de Home de 8×4 en escritorio.
+
+Validación local: pruebas JavaScript DOM/HTTP y modelo. Pendiente Maven, LAB y dispositivos físicos por parte del usuario.

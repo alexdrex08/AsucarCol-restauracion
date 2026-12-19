@@ -126,6 +126,22 @@ class AuroraLayoutPersistenceTest {
         assertThrows(Corrupt.class,()->stored("{\"schemaVersion\":2,\"layouts\":{}}"));
         assertThrows(Corrupt.class,()->stored("invalid"));
     }
+    private static byte[] favoriteRequest(long revision,String favorites){
+        String body=request(revision,"[]");
+        return bytes(body.substring(0,body.length()-1)+",\"favorites\":"+favorites+"}");
+    }
+    @Test void favoritePresetsAreStrictAndIndependentOfGeometry(){
+        var u=update(HOME,favoriteRequest(0,"[\"marcaciones-acceso\",\"restauraciones-entregadas-semana\"]"));
+        assertTrue(u.layout().placements().isEmpty());assertEquals(2,u.favorites().placements().size());
+        assertEquals("marcaciones-acceso",u.favorites().placements().get(0).sectionType());
+        assertEquals(Map.of(HOME,u.layout(),FAVORITES,u.favorites()),stored(encode(Map.of(HOME,u.layout(),FAVORITES,u.favorites()))));
+        for(String invalid:List.of("[\"https://evil.test\"]","[\"personal-imagen\"]","[\"marcaciones-acceso\",\"marcaciones-acceso\"]","[{}]","null"))
+            assertThrows(Invalid.class,()->update(HOME,favoriteRequest(0,invalid)));
+        assertThrows(Invalid.class,()->update(FAVORITES,favoriteRequest(0,"[]")));
+        assertNull(update(HOME,save(0)).favorites());
+        for(String type:List.of("marcaciones-acceso","clientes-acceso","restauraciones-entregadas-semana"))
+            assertEquals(type,update(HOME,bytes(request(0,"["+placement(WIDGET,type,0,0,2,1)+"]"))).layout().placements().get(0).sectionType());
+    }
     @Test void isolatedAccountsResetAndConflicts() {
         AuroraLayoutStore store=mock(AuroraLayoutStore.class);
         Map<Long,AuroraLayoutStore.Row> rows=new HashMap<>();
@@ -137,7 +153,8 @@ class AuroraLayoutPersistenceTest {
         });
         var service=new AuroraLayoutService(store);
         assertEquals(0,service.read(1).revision());assertTrue(rows.isEmpty());
-        assertEquals(1,service.save(1,HOME,save(0)).revision());
+        assertEquals(1,service.save(1,HOME,favoriteRequest(0,"[\"marcaciones-hoy\"]")).revision());
+        assertEquals("marcaciones-hoy",service.read(1).layouts().get(FAVORITES).placements().get(0).sectionType());
         assertTrue(service.read(2).layouts().isEmpty());
         assertEquals(1,service.save(2,HOME,save(0)).revision());
         assertThrows(Conflict.class,()->service.save(1,HOME,save(0)));

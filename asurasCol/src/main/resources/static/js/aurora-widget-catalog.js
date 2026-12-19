@@ -18,7 +18,8 @@
    make('restauraciones-creadas-semana','Restauraciones de la semana','units',[[2,1],[2,2]],'restauraciones.week.created'),
    make('restauraciones-finalizacion','Tasa de finalización','percent',[[2,1],[2,2],[3,2]],'restauraciones.completion.percent'),
    make('restauraciones-recientes','Restauraciones recientes','units',[[2,1],[2,2],[3,2]],'restauraciones.recent.rows'),
-   make('restauraciones-entregadas-hoy','Entregas de hoy','units',[[1,1],[2,1]],'restauraciones.today.delivered')
+   make('restauraciones-entregadas-hoy','Entregas de hoy','units',[[1,1],[2,1]],'restauraciones.today.delivered'),
+   make('restauraciones-entregadas-semana','Entregas de la semana','units',[[2,1],[2,2]],'restauraciones.week.delivered')
  ]);
  const byId=new Map(descriptors.map(d=>[d.typeId,d]));
  const token=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(v);

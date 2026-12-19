@@ -143,6 +143,13 @@ class AuroraWidgetReadTest {
         assertTrue(values.get(0).rows().isEmpty());
         assertEquals(BigDecimal.ZERO,values.get(1).value());
     }
+    @Test void weeklyDeliveriesUseActualCommercialInterval(){
+        when(restorations.countByActivoTrueAndFechaEntregaGreaterThanEqualAndFechaEntregaLessThan(sunday.atStartOfDay(),today.plusDays(1).atStartOfDay())).thenReturn(9L);
+        var v=service.read(List.of(DELIVERED_WEEK),today).values().get(0);
+        assertEquals(BigDecimal.valueOf(9),v.value());assertEquals(sunday,v.from());assertEquals(today,v.through());
+        verify(restorations).countByActivoTrueAndFechaEntregaGreaterThanEqualAndFechaEntregaLessThan(sunday.atStartOfDay(),today.plusDays(1).atStartOfDay());
+        verifyNoInteractions(marcaciones,days,budgets,alerts);
+    }
     private Authentication actor(long id,String role) {
         var auth=mock(Authentication.class);var user=mock(MyUserDetails.class);
         when(auth.isAuthenticated()).thenReturn(true);when(auth.getPrincipal()).thenReturn(user);

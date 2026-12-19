@@ -11,6 +11,11 @@ const snapshot=(revision,layout=null)=>({schemaVersion:1,revision,layouts:layout
 check(P.version===1&&P.validateSnapshot(snapshot(0)).revision===0,'new account empty');
 check(P.validateSnapshot(snapshot(2,c(2))).layouts[home].placements.length===1,'valid saved layout');
 for(const value of [snapshot(-1),snapshot(1,c(0)),snapshot(1,c(1,{viewportClass:'mobile'})),snapshot(1,c(1,{ownerId:8})),{...snapshot(1),owner:1},{...snapshot(1),layouts:{unknown:c(1)}},snapshot(1,c(1,{placements:[{...c().placements[0],sectionType:'unknown'}]})),snapshot(1,c(1,{placements:[{...c().placements[0],instanceId:'123456789'}]})),snapshot(1,c(1,{placements:[{...c().placements[0],x:128}]})),snapshot(1,c(1,{placements:[{...c().placements[0],h:2}]})),snapshot(1,c(1,{placements:[c().placements[0],{...c().placements[0],instanceId:'w-bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'}]}))])check(P.validateSnapshot(value)===null,'reject invalid response');
+const withFavorites=(revision,types)=>({...snapshot(revision,c(revision)),layouts:{[home]:c(revision),'home-favorites':{schemaVersion:1,surfaceId:'home-favorites',baseRevision:revision,viewportClass:'desktop',placements:types.map((t,x)=>({instanceId:t,sectionType:t,x,y:0,w:1,h:1}))}}});
+check(P.favoritesOf(P.validateSnapshot(withFavorites(1,[type,'clientes-acceso']))).join()===type+',clientes-acceso','valid favorite collection');
+for(const types of [[type,type],['https://evil.test'],['personal-imagen']])check(!P.validateSnapshot(withFavorites(1,types)),'reject unreviewed favorite');
+const malformed=withFavorites(1,[type]);malformed.layouts['home-favorites'].placements[0].x=1;
+check(!P.validateSnapshot(malformed),'reject malformed favorite storage');
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
 const res=(body,status=200,extra={})=>({ok:status===200,status,redirected:false,headers:{get:()=> 'application/json'},json:async()=>body,...extra});
 (async()=>{
@@ -39,7 +44,12 @@ const res=(body,status=200,extra={})=>({ok:status===200,status,redirected:false,
  q=cli.load();last().resolve(res(snapshot(4,c(4))));check((await q).ok,'read reconciles possibly committed save');
  q=cli.save(c(4));last().resolve(res(snapshot(5)));check(!(await q).ok&&cli.state().status==='uncertain','invalid acknowledgement');
  q=cli.load();last().resolve(res(snapshot(5,c(5))));await q;
- q=cli.save(c(5));const old=last();identity={scope:'scope-b',account:'b'};check(cli.state().snapshot===null&&old.opts.signal.aborted,'identity change clears and aborts');
+ check((await cli.save(c(5),new Map(),['/admin'])).code==='invalid-candidate','invalid favorite request rejected before transport');
+ q=cli.save(c(5),new Map(),[type]);check(JSON.parse(last().opts.body).favorites[0]===type,'favorite save uses only preset IDs');
+ last().resolve(res(snapshot(6,c(6))));check(!(await q).ok&&cli.state().status==='uncertain','missing favorite acknowledgement rejected');
+ q=cli.load();last().resolve(res(snapshot(6,c(6))));await q;
+ q=cli.save(c(6),new Map(),[type]);last().resolve(res(withFavorites(7,[type])));check((await q).ok&&P.favoritesOf(cli.state().snapshot)[0]===type,'favorite acknowledgement confirmed');
+ q=cli.save(c(7));const old=last();identity={scope:'scope-b',account:'b'};check(cli.state().snapshot===null&&old.opts.signal.aborted,'identity change clears and aborts');
  check(!(await q).ok,'cancel settles ignoring transport');old.resolve(res(snapshot(6,c(6))));
  q=cli.load();last().resolve(res(snapshot(0)));check((await q).ok&&cli.state().snapshot.revision===0,'account B independent');
  q=cli.load();last().resolve(res(null,403));check(!(await q).ok&&cli.state().status==='unavailable','session rejected');
@@ -47,5 +57,5 @@ const res=(body,status=200,extra={})=>({ok:status===200,status,redirected:false,
  const timed=P.createClient({identity:()=>({scope:'a',account:'a'}),timeoutMs:10,request:()=>new Promise(()=>{})});
  check((await timed.load()).code==='timeout'&&timed.state().status==='error','bounded load');
  timed.close();
- console.log(n+' comprobaciones Aurora Layout Preferences P1 correctas (transporte simulado).');
+ console.log(n+' comprobaciones Aurora Layout Preferences P4.5 correctas (transporte simulado).');
 })().catch(e=>{console.error(e);process.exitCode=1;});

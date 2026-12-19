@@ -31,7 +31,7 @@
           !!period(r.date)&&r.date<=v.through&&(i===0||r.date<=v.rows[i-1].date)))return false;
      }
      const elapsed=(+through-+from)/86400000;
-     if(v.typeId===created?(from.getUTCDay()!==0||elapsed<0||elapsed>6):elapsed!==0)return false;
+     if((v.typeId===created||v.typeId==='restauraciones-entregadas-semana')?(from.getUTCDay()!==0||elapsed<0||elapsed>6):elapsed!==0)return false;
      if(v.state==='ready')return v.reason===null&&typeof v.value==='number'&&Number.isFinite(v.value)&&v.value>=0&&
        (v.typeId===completion?v.value<=100:Number.isSafeInteger(v.value));
      return v.typeId===completion&&v.state==='empty'&&v.value===null&&v.reason==='no-restorations';

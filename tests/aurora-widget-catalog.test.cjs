@@ -6,7 +6,7 @@ let n=0;const check=(v,msg)=>{assert.ok(v,msg);n++;};
 for(const f of ['aurora-layout-model.js','aurora-widget-catalog.js','aurora-widget-reader.js'])new Function('window',fs.readFileSync(path.join(root,f),'utf8'))(window);
 const C=window.AuroraWidgetCatalog,R=window.AuroraWidgetReader,M=window.AuroraLayoutModel;
 const [today,budget,progress]=C.descriptors.map(d=>d.typeId),ids=[today,budget,progress];
-check(C.version===1&&R.version===1&&C.descriptors.length===9,'catalogue and reader version');
+check(C.version===1&&R.version===1&&C.descriptors.length===10,'catalogue and reader version');
 for(const d of C.descriptors){
  check(Object.isFrozen(d)&&Object.isFrozen(d.dimensionConstraints)&&Object.isFrozen(d.dimensionConstraints.allowedShapes)&&d.dimensionConstraints.allowedShapes.every(Object.isFrozen),'immutable geometry');
  check(d.parameterSchema.length===0&&d.actionCapabilities.length===0,'read-only, no private parameters');
@@ -32,6 +32,9 @@ check(!parse([{...recentValue,rows:[{...recentValue.rows[0],suffix:'123456789'},
 check(!parse([{...recentValue,rows:[recentValue.rows[0],recentValue.rows[0]]}],[recent]),'reject duplicate record');
 check(!parse([{...recentValue,value:3}],[recent]),'reject mismatch count');
 check(!!parse([val(delivered,'ready',0,null,{from:'2026-12-16',through:'2026-12-16'})],[delivered]),'zero deliveries is ready');
+const weeklyDelivered='restauraciones-entregadas-semana';
+check(!!parse([val(weeklyDelivered,'ready',5,null,{through:'2026-12-16'})],[weeklyDelivered]),'weekly deliveries period');
+check(!parse([val(weeklyDelivered,'ready',5,null,{from:'2026-12-15',through:'2026-12-16'})],[weeklyDelivered]),'weekly deliveries must start Sunday');
 check(parse(rest,[pending,alerts,created,completion])?.length===4,'new reviewed restoration metrics');
 check(parse([...all,...rest],[...ids,pending,alerts,created,completion])?.length===7,'mixed widget batch');
 check(!!parse([{...rest[0],value:0}],[pending]),'actual zero pending is valid');
@@ -85,5 +88,5 @@ const response=(values,status=200,contentType='application/json')=>({ok:status==
  check(!(await reader.refresh(ids)),'closed reader cannot fetch');
  for(const base of ['https://evil.test','//evil.test','/../secret','/base?x=1']){let threw=false;try{R.createReader({base});}catch{threw=true;}check(threw,'reject arbitrary endpoint');}
  check(!/localStorage|sessionStorage|document\.cookie|innerHTML/.test(fs.readFileSync(path.join(root,'aurora-widget-reader.js'),'utf8')),'no persistent or HTML access');
- console.log(n+' comprobaciones Aurora Widget Catalog & Reader P4.4 correctas.');
+ console.log(n+' comprobaciones Aurora Widget Catalog & Reader P4.5 correctas.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

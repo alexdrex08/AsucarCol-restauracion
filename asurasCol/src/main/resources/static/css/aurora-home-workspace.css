@@ -321,3 +321,12 @@ html.hws-home-lock{overscroll-behavior:none}
 #ag-home-control[data-compact="true"] .hws-panel .ale-resize{touch-action:none;user-select:none;-webkit-user-select:none}
 #ag-home-control[data-compact="true"] .hws-panel .ale-move{cursor:grab}
 #ag-home-control[data-compact="true"] .hws-panel .ale-resize{cursor:nwse-resize}
+
+/* P4.5: denser touch board, clear page indicator and discreet favorite action. */
+#ag-home-control [data-hws-page]{font-size:.72rem;white-space:nowrap;font-variant-numeric:tabular-nums;align-self:center;color:inherit}
+#ag-home-control .hws-favorite-toggle{align-self:flex-start;padding:6px 12px;margin:0 0 8px;border-radius:16px;font-size:.82rem}
+#ag-home-control .hws-favorite-toggle[aria-pressed="true"]{border-color:currentColor}
+#ag-home-control[data-compact="true"] .hws-panel .hws-widget:not(.hws-photo){padding:6px;gap:3px}
+#ag-home-control[data-compact="true"] .hws-panel .hws-widget-title{font-size:clamp(.72rem,2vw,.92rem)}
+#ag-home-control[data-compact="true"] .hws-panel .hws-value{font-size:clamp(.86rem,3vw,1.36rem)}
+#ag-home-control[data-compact="true"] .hws-panel .ale-visual>.hws-widget:not(.hws-photo){padding:5px 5px 24px}
