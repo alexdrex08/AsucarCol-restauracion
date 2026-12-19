@@ -112,5 +112,24 @@ controller.destroy();check(host.children.length===0,'idempotent cleanup');
 content.hidden=true;content.inert=true;const c2=ok(A.mount({host,content,surface,grid,candidate:base}),'mount hidden content');find(host,'ale-edit').fire('click');c2.destroy();check(content.hidden&&content.inert,'preexisting content flags restored');
 host.append(doc.createElement('span'));bad(A.mount({host,content,surface,grid,candidate:base}),'invalid-editor-host');check(host.children.length===1,'nonempty host untouched');
 bad(A.mount({host:doc.createElement('div'),content,surface,grid,candidate:base}),'invalid-editor-host');
+
+// Direct Home only: live card inside the existing accessible mover.
+host.replaceChildren();content.hidden=false;content.inert=false;
+let previewCalls=0,renderCalls=0;
+const direct=ok(A.mount({host,content,surface,grid,candidate:base,direct:true,renderPreview:p=>{previewCalls++;const node=doc.createElement('span');node.textContent=p.w+'x'+p.h;return {key:p.w+'x'+p.h,node};},onRender:()=>renderCalls++}),'direct mount');
+direct.open();const directBoard=find(host,'ale-board'),directCard=directBoard.children[0],directMover=find(directCard,'ale-move'),directResize=find(directCard,'ale-resize');
+check(find(directCard,'ale-visual').children.length===1&&previewCalls>0,'direct preview');
+const before=direct.state().candidate;directMover.fire('pointerdown',{pointerId:21,clientX:40,clientY:40});directBoard.fire('pointermove',{pointerId:21,clientX:54,clientY:49});
+check(directCard.dataset.lifted==='true'&&directCard.style.transform.includes('14px,9px'),'continuous movement before snap');
+check(equal(direct.state().candidate,before),'subcell movement does not change canonical candidate');
+directBoard.fire('pointercancel',{pointerId:21});check(directCard.style.transform===''&&directCard.dataset.lifted==='false','cancel removes lift');
+directResize.fire('pointerdown',{pointerId:22,clientX:50,clientY:40});directBoard.fire('pointermove',{pointerId:22,clientX:60,clientY:49});
+check(directCard.style.width.endsWith('px')&&directCard.style.height.endsWith('px'),'continuous resize geometry');
+directBoard.fire('pointermove',{pointerId:22,clientX:158,clientY:40});
+check(at(direct.state().candidate,'a').w>at(before,'a').w,'legal resize changes canonical shape');
+check(find(directCard,'ale-visual').children[0].textContent===at(direct.state().candidate,'a').w+'x'+at(direct.state().candidate,'a').h,'content recomposes at valid shape');
+directBoard.fire('pointerup',{pointerId:22,clientX:158,clientY:40});check(directCard.style.width===''&&directCard.style.height===''&&renderCalls>0,'drop clears transient geometry');
+direct.cancel();check(equal(direct.state().candidate,base),'cancel restores original layout');direct.destroy();
+
 check(!/localStorage|sessionStorage|fetch\s*\(|XMLHttpRequest|innerHTML|document\.cookie/.test(fs.readFileSync(path.join(dir,'aurora-layout-editor.js'),'utf8')),'no persistence, network or untrusted HTML');
 console.log(n+' comprobaciones Aurora Layout Editor P3 correctas (sesión y DOM/puntero simulados).');

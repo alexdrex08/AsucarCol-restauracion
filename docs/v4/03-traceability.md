@@ -79,3 +79,6 @@ b445c7c aprobado 15/15. HWS-001/003/004, WGT-001/002, LAY-002/003/004: sustituye
 
 ## 6.3 P3 aprobado / P3.1 Imagen personal
 cc0017d aprobado 19/19. HWS-003/004, WGT-001/002, LAY-004: categoría Personalización, tres formas, filtro galería, preview y reemplazo, bytes normalizados en tabla privada independiente, transacción confirmada y reset, lectura limitada a propietario/scope, sin almacenamiento browser persistente. Aviso de prueba y política preliminar actualizados. 81 comprobaciones Home y 31 de lectura de imágenes; 52/52 JS; Java/MySQL y revisión visual pendientes. AGB-REF-001 y evolución de edición/galería continúan en P4. Ver 44.
+
+## 6.3 P3.1 aprobado / P4 Immersive Workspace
+02273a5 aprobado 19/19, Java y MySQL incluidos. HWS-001/002/003/004, AGB-REF-001, LAY-002/003, ACC-001: diálogo inerte con X en acceso, gaps de lectura, salida animada y revocación inmediata; blur local por geometría visible y completo por umbral provisional con histéresis; edición directa opt-in, imágenes draft, formas discretas válidas y reflow, teclado y adaptación móvil. Referencias externas de diseño documentadas, sin dependencia ni código reutilizado. 21 Motion, 119 Editor, 88 Home, 53 JS; validar LAB y métricas antes de cierre. Ver 45.

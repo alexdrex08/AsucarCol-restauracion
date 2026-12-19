@@ -69,7 +69,7 @@
  // Mount only into an explicitly supplied, empty host. The operational content
  // remains in its original sibling subtree, with existing form values/listeners.
  // The integrator supplies viewport geometry and an optional trusted text summary.
- function mount({host,content=null,surface,grid,candidate,summary,cellHeight=72,gap=8,onApply,onEditChange,allowRemove=false,animateReflow=false}={}){
+ function mount({host,content=null,surface,grid,candidate,summary,cellHeight=72,gap=8,onApply,onEditChange,allowRemove=false,animateReflow=false,direct=false,renderPreview,onRender}={}){
    if(!host||host.nodeType!==1||host.childNodes.length||!host.ownerDocument||
        (content&&(content.nodeType!==1||content.ownerDocument!==host.ownerDocument||
        content.parentNode!==host.parentNode||content===host))||
@@ -87,7 +87,7 @@
    status.setAttribute('role','status');status.setAttribute('aria-live','polite');
    board.setAttribute('aria-label','Distribución de secciones');board.style.setProperty('--ale-columns',String(validatedGrid.columns));
    board.style.setProperty('--ale-row',cellHeight+'px');board.style.setProperty('--ale-gap',gap+'px');
-   const hint=make('p','ale-hint','Selecciona una tarjeta. Arrastra para mover o usa las flechas; el control de tamaño permite ampliar o reducir. También puedes usar los botones de dirección.');
+   const hint=make('p','ale-hint',direct?'Arrastra un widget para moverlo o usa su esquina para cambiar el tamaño. También puedes usar los controles de teclado.':'Selecciona una tarjeta. Arrastra para mover o usa las flechas; el control de tamaño permite ampliar o reducir. También puedes usar los botones de dirección.');
    const pencil=button('Editar organización','ale-edit',enter);
    const apply=button('Aplicar cambios','ale-apply',()=>finish(true)),cancel=button('Cancelar edición','ale-cancel',()=>finish(false));
    const operation=make('select','ale-operation');operation.setAttribute('aria-label','Tipo de ajuste');
@@ -121,13 +121,14 @@
      const el=make('article','ale-card'),move=button('','ale-move',()=>{selected=p.instanceId;render();});
      const title=make('strong','ale-title'),detail=make('span','ale-detail'),geometry=make('span','ale-geometry');
      move.append(title,detail,geometry);
+     const visual=direct?make('span','ale-visual'):null;if(visual)move.append(visual);
      const resize=button('↘','ale-resize',()=>{selected=p.instanceId;operation.value='resize';render();});
      for(const [handle,kind] of [[move,'move'],[resize,'resize']]){
        handle.addEventListener('pointerdown',e=>pointerStart(e,kind,p.instanceId));
        handle.addEventListener('keydown',e=>{if(!Object.hasOwn(keys,e.key)||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return;prevent(e);step(kind,p.instanceId,...keys[e.key]);});
      }
      el.append(move,resize);board.append(el);
-     return {el,move,resize,title,detail,geometry};
+     return {el,move,resize,title,detail,geometry,visual,visualKey:null};
    }
    function render(){
      const motion=animateReflow&&typeof window.matchMedia==='function'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -136,7 +137,7 @@
      const state=S.state(),editing=state.phase==='editing',c=state.candidate;
      pencil.hidden=editing;apply.hidden=cancel.hidden=hint.hidden=tools.hidden=board.hidden=!editing;
      apply.disabled=!!state.gesture;cancel.disabled=false;
-     if(!editing){for(const card of cards.values())card.el.remove();cards.clear();labels.clear();selection.replaceChildren();return;}
+     if(!editing){for(const card of cards.values())card.el.remove();cards.clear();labels.clear();selection.replaceChildren();onRender?.();return;}
      if(!at(c,selected))selected=c.placements[0]?.instanceId??null;
      const ids=new Set(c.placements.map(p=>p.instanceId));
      for(const [id,card] of cards)if(!ids.has(id)){card.el.remove();cards.delete(id);labels.delete(id);}
@@ -151,6 +152,7 @@
        let card=cards.get(p.instanceId);if(!card){card=makeCard(p);cards.set(p.instanceId,card);}
        const label=labelFor(p);card.title.textContent=label.title;card.detail.textContent=label.detail;card.detail.hidden=!label.detail;
        card.geometry.textContent=p.w+' × '+p.h;
+       if(card.visual&&renderPreview){const view=renderPreview(p);if(view?.key!==card.visualKey){card.visual.replaceChildren(...(view?.node?[view.node]:[]));card.visualKey=view?.key;}}
        const pos=label.title+', columna '+(p.x+1)+', fila '+(p.y+1)+', tamaño '+p.w+' por '+p.h;
        card.move.setAttribute('aria-label','Mover '+pos);card.move.setAttribute('aria-pressed',String(p.instanceId===selected));
        card.resize.setAttribute('aria-label','Cambiar tamaño de '+pos);
@@ -161,10 +163,11 @@
      board.dataset.empty=String(!c.placements.length);
      if(motion)for(const [id,card] of cards){
        const old=previous.get(id),next=card.el.getBoundingClientRect();
-       if(!old||!next.width||!next.height||!card.el.animate)continue;
+       if(!old||!next.width||!next.height||!card.el.animate||(direct&&pointer?.instanceId===id))continue;
        if(old.left!==next.left||old.top!==next.top||old.width!==next.width||old.height!==next.height)
          card.animation=card.el.animate([{transformOrigin:'top left',transform:'translate('+(old.left-next.left)+'px,'+(old.top-next.top)+'px) scale('+old.width/next.width+','+old.height/next.height+')'},{transformOrigin:'top left',transform:'none'}],{duration:170,easing:'cubic-bezier(.2,.8,.25,1)'});
      }
+     if(direct&&pointer)drawPointer();onRender?.();
    }
    function restoreContent(){if(content&&originalFlags){content.hidden=originalFlags.hidden;content.inert=originalFlags.inert;originalFlags=null;}}
    function enter(){
@@ -182,27 +185,46 @@
    function pointerStart(e,kind,id){
      if(destroyed||pointer||e.isPrimary===false||e.button!==0||S.state().phase!=='editing')return;
      const box=board.getBoundingClientRect(),pitch=(box.width+gap)/validatedGrid.columns;
+     const actualRow=direct?parseFloat(window.getComputedStyle?.(board).gridAutoRows):cellHeight;
+     const rowHeight=Number.isFinite(actualRow)&&actualRow>=24?actualRow:cellHeight;
      if(!Number.isFinite(pitch)||pitch<=gap)return;
      const start=S.start(kind,id);if(!start.ok)return;
-     selected=id;pointer={id:e.pointerId,x:e.clientX-box.left,y:e.clientY-box.top,pitch,dx:0,dy:0};
+     selected=id;pointer={id:e.pointerId,instanceId:id,kind,original:S.state().gesture.original,x:e.clientX-box.left,y:e.clientY-box.top,pitch,rowHeight,dx:0,dy:0,rawX:0,rawY:0};
      try{board.setPointerCapture(e.pointerId);}catch{pointer=null;S.cancelGesture();return;}
      prevent(e);render();
    }
+   function drawPointer(){
+     if(!direct||!pointer)return;
+     const p=pointer,card=cards.get(p.instanceId),current=at(S.state().candidate,p.instanceId);if(!card||!current)return;
+     const row=p.rowHeight+gap,orig=p.original;
+     const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+     card.el.dataset.lifted='true';
+     if(p.kind==='move'){
+       const x=clamp(p.rawX,-orig.x*p.pitch,(validatedGrid.columns-orig.x-orig.w)*p.pitch)-(current.x-orig.x)*p.pitch;
+       const y=clamp(p.rawY,-orig.y*row,(validatedGrid.rows-orig.y-orig.h)*row)-(current.y-orig.y)*row;
+       card.el.style.transform='translate('+x+'px,'+y+'px)';
+     }else{
+       const width=clamp(orig.w*p.pitch-gap+p.rawX,p.pitch-gap,(validatedGrid.columns-orig.x)*p.pitch-gap);
+       const height=clamp(orig.h*row-gap+p.rawY,p.rowHeight,(validatedGrid.rows-orig.y)*row-gap);
+       card.el.style.width=width+'px';card.el.style.height=height+'px';
+     }
+   }
    function pointerMove(e){
      if(!pointer||e.pointerId!==pointer.id)return;
-     prevent(e);const box=board.getBoundingClientRect(),dx=Math.round((e.clientX-box.left-pointer.x)/pointer.pitch),
-       dy=Math.round((e.clientY-box.top-pointer.y)/(cellHeight+gap));
-     if(dx===pointer.dx&&dy===pointer.dy)return;pointer.dx=dx;pointer.dy=dy;
+     prevent(e);const box=board.getBoundingClientRect();pointer.rawX=e.clientX-box.left-pointer.x;pointer.rawY=e.clientY-box.top-pointer.y;
+     const dx=Math.round(pointer.rawX/pointer.pitch),dy=Math.round(pointer.rawY/(pointer.rowHeight+gap));
+     if(dx===pointer.dx&&dy===pointer.dy){drawPointer();return;}pointer.dx=dx;pointer.dy=dy;
      report(S.preview(dx,dy));render();
    }
    function releasePointer(id){
+     if(direct&&pointer){const card=cards.get(pointer.instanceId);if(card){card.el.dataset.lifted='false';card.el.style.transform='';card.el.style.width='';card.el.style.height='';}}
      pointer=null;try{if(board.hasPointerCapture(id))board.releasePointerCapture(id);}catch{}
    }
    function pointerEnd(e,commit){
      if(!pointer||e.pointerId!==pointer.id)return;prevent(e);
      if(commit)pointerMove(e);
-     const id=pointer.id,hadChange=S.state().dirty;const r=commit?S.drop():S.cancelGesture();releasePointer(id);
-     render();if(r.ok)announce(commit?(hadChange?'Se mantiene la distribución válida.':'Sin cambios de distribución.'):'Movimiento cancelado.');
+     const id=pointer.id,card=cards.get(pointer.instanceId),before=direct&&card?card.el.getBoundingClientRect():null,hadChange=S.state().dirty;const r=commit?S.drop():S.cancelGesture();releasePointer(id);
+     render();if(before&&card?.el.animate&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){const after=card.el.getBoundingClientRect();if(after.width&&after.height){card.animation?.cancel();card.animation=card.el.animate([{transformOrigin:'top left',transform:'translate('+(before.left-after.left)+'px,'+(before.top-after.top)+'px) scale('+before.width/after.width+','+before.height/after.height+')'},{transformOrigin:'top left',transform:'none'}],{duration:190,easing:'cubic-bezier(.2,.82,.25,1)'});}}if(r.ok)announce(commit?(hadChange?'Se mantiene la distribución válida.':'Sin cambios de distribución.'):'Movimiento cancelado.');
    }
    board.addEventListener('pointermove',pointerMove);
    board.addEventListener('pointerup',e=>pointerEnd(e,true));
@@ -227,7 +249,7 @@
      if(destroyed)return;destroyed=true;
      if(pointer)releasePointer(pointer.id);S.dispose();restoreContent();cards.clear();labels.clear();root.remove();
    }
-   return ok(Object.freeze({state:S.state,destroy,perform,selected:()=>selected,open:enter,cancel:()=>finish(false)}));
+   return ok(Object.freeze({state:S.state,destroy,perform,selected:()=>selected,open:enter,cancel:()=>finish(false),refresh:render}));
  }
  window.AuroraLayoutEditor=Object.freeze({version:1,createSession,mount});
 })();

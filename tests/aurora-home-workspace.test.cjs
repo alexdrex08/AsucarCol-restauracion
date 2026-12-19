@@ -16,22 +16,24 @@ class El{
  focus(){this.ownerDocument.activeElement=this;}
  click(){if(!this.disabled)this.fire('click',{target:this});}
  key(key){this.fire('keydown',{key,preventDefault(){},stopPropagation(){}});}
+ getBoundingClientRect(){return this.className.includes('hws-widget')||this.className.includes('ale-card')?{left:700,right:800,top:200,bottom:308,width:100,height:108}:{left:0,right:1000,top:0,bottom:800,width:1000,height:800};}
  showModal(){this.open=true;}
  close(){this.open=false;this.fire('close');}
 }
 const doc={...events(),createElement(tag){return new El(tag,this);},activeElement:null};
 const root=doc.createElement('div');root.dataset.base='/asuras';
 const launch=doc.createElement('button'),d=doc.createElement('dialog'),gallery=doc.createElement('dialog');
-const elem=(tag,attr,parent=d)=>{const e=doc.createElement(tag);e.setAttribute(attr,'');parent.append(e);return e;};
+const panel=doc.createElement('div');panel.className='hws-panel';d.append(panel);doc.head=doc.createElement('head');
+const elem=(tag,attr,parent=panel)=>{const e=doc.createElement(tag);e.setAttribute(attr,'');parent.append(e);return e;};
 elem('button','data-hws-add');elem('button','data-hws-replace');elem('button','data-hws-refresh');elem('button','data-hws-retry');elem('div','data-hws-editor');
-const grid=elem('section','data-hws-grid');elem('p','data-hws-status');elem('button','data-hws-close');
+const grid=elem('section','data-hws-grid');elem('p','data-hws-status');elem('button','data-hws-close',d);
 gallery.setAttribute('data-hws-gallery','');d.append(gallery);elem('button','data-hws-gallery-close',gallery);const opts=elem('div','data-hws-options',gallery);
 let scope='scope-a',account='a',revoked=false,allowed=true;
 doc.getElementById=id=>({'azoe-root':root,'ag-home-launch':launch,'ag-home-control':d})[id]||null;
 doc.querySelector=q=>q==='dialog[open],.modal.show'?d.open?d:null:q.includes('continuity-scope')?{content:scope}:q.includes('shell-account')?{content:account}:null;
 doc.querySelectorAll=()=>allowed?[{origin:'http://local',pathname:'/asuras/marcaciones',search:'',hash:'',href:'http://local/asuras/marcaciones'}]:[];
-let agree=true;
-const window={...events(),AuroraConfirm:{registerDirty(fn){this.dirty=fn;},ask:async()=>agree},AuroraContinuity:{isRevoked:()=>revoked},matchMedia:()=>({matches:true})};
+let agree=true,reduced=true;
+const window={...events(),AuroraConfirm:{registerDirty(fn){this.dirty=fn;},ask:async()=>agree},AuroraContinuity:{isRevoked:()=>revoked},matchMedia:()=>({matches:reduced}),innerWidth:1000,innerHeight:800,requestAnimationFrame:fn=>setTimeout(fn,0),cancelAnimationFrame:clearTimeout};
 let current={schemaVersion:1,revision:0,layouts:{}},writes=0,reads=0,metricReads=0,error=0,hold=null;const photos=new Map();let photoReads=0;
 const response=(body,status=200)=>({ok:status===200,status,redirected:false,headers:{get:()=> 'application/json'},json:async()=>body});
 const fetch=async(url,opts)=>{if(url.includes('/photos/')){photoReads++;assert.equal(opts.headers['X-Aurora-Scope'],scope);const blob=photos.get(url.split('/').at(-1));return {ok:!!blob,status:blob?200:404,headers:{get:()=> 'image/jpeg'},blob:async()=>blob};}reads++;if(hold)return hold.promise;return response(current);};
@@ -47,7 +49,7 @@ window.AuroraShield={request:async(url,opts)=>{
  return response(current);
 }};
 const run=f=>new Function('window','document','fetch','location',fs.readFileSync(path.join(dir,f),'utf8'))(window,doc,fetch,{origin:'http://local'});
-for(const f of ['aurora-layout-model.js','aurora-layout-placement.js','aurora-layout-editor.js','aurora-widget-catalog.js','aurora-layout-preferences.js','aurora-widget-reader.js','aurora-home-widgets.js','aurora-home-photos.js'])run(f);
+for(const f of ['aurora-layout-model.js','aurora-layout-placement.js','aurora-layout-editor.js','aurora-widget-catalog.js','aurora-layout-preferences.js','aurora-widget-reader.js','aurora-home-widgets.js','aurora-home-photos.js','aurora-home-motion.js'])run(f);
 const W=window.AuroraHomeWidgets,M=window.AuroraLayoutModel,C=window.AuroraWidgetCatalog;
 check(W.fitted(W.empty(0))&&W.empty(0).placements.length===0,'empty canonical');
 check(W.categories.flatMap(c=>c.types).length===4,'reviewed categories');
@@ -79,7 +81,7 @@ run('aurora-home-workspace.js');
 (async()=>{
  const testClient=window.AuroraLayoutPreferences.createClient({base:'/asuras',identity:()=>({scope,account}),request:async()=>response({schemaVersion:1,revision:0,layouts:{}})});
  await testClient.load();check((await testClient.save(legacy)).code==='invalid-candidate','new Home write must fit board');testClient.close();
- await open();check(d.open&&reads===1&&grid.children[0].className==='hws-empty'&&metricReads===0,'real empty home read only preferences');
+ await open();await sleep(5);check(d.open&&reads===1&&grid.children[0].className==='hws-empty'&&metricReads===0,'real empty home read only preferences');check(d.dataset.blur==='none','empty Home no backdrop blur');
  find('.ale-edit').click();check(grid.hidden&&find('[data-hws-add]').hidden===false,'edit reveals gallery button');
  find('[data-hws-add]').click();check(gallery.open&&opts.querySelectorAll('.hws-preview-choice').length===10,'gallery all ten formats');
  opts.querySelector('.hws-preview-choice').click();check(!gallery.open&&find('.ale-board').children.length===1&&writes===0,'draft add no persistence');
@@ -88,10 +90,10 @@ run('aurora-home-workspace.js');
  find('.ale-edit').click();find('[data-hws-add]').click();opts.querySelectorAll('.hws-preview-choice')[1].click();
  find('.ale-apply').click();await tick();await sleep(20);
  check(writes===1&&current.layouts['home-workspace'].placements.length===1&&!grid.hidden,'confirmed save');
- check(metricReads===1&&grid.querySelector('.hws-value').textContent==='4','live reader not fabricated');
+ check(metricReads===1&&grid.querySelector('.hws-value').textContent==='4','live reader not fabricated');check(d.dataset.blur==='local'&&doc.head.children.some(x=>x.textContent.includes('radial-gradient')),'widget-driven mask');
  const prior=JSON.stringify(current);await close();check(!d.open&&!grid.children.length&&!launch.attrs['aria-expanded'].includes('true'),'close clears rendered private data');
  await open();check(grid.querySelector('.hws-widget')&&reads===2,'persisted layout reopens');
- find('.ale-edit').click();find('.ale-remove').click();check(window.AuroraConfirm.dirty()&&find('.ale-board').children.length===0,'remove draft');
+ find('.ale-edit').click();check(!!find('.ale-visual')&&!!find('.ale-board').querySelector('.hws-value'),'actual widget in edit mode');find('.ale-remove').click();check(window.AuroraConfirm.dirty()&&find('.ale-board').children.length===0,'remove draft');
  error=409;find('.ale-apply').click();await tick();
  check(JSON.stringify(current)===prior&&find('[data-hws-status]').textContent.includes('Otra sesión')&&!find('.ale-edit'),'conflict preserves confirmed and forces reload');
  find('[data-hws-retry]').click();await tick();check(!!find('.ale-edit'),'explicit reload');
@@ -105,7 +107,7 @@ run('aurora-home-workspace.js');
  input.files=[jpeg];input.fire('change');const preview=opts.querySelector('.hws-photo-image');preview.fire('load');
  const checkbox=opts.querySelector('.hws-photo-consent').children[0],confirm=opts.children.at(-1);
  check(confirm.disabled,'image acknowledgement required');checkbox.checked=true;checkbox.fire('change');confirm.click();
- check(window.AuroraConfirm.dirty()&&photos.size===0,'image draft not uploaded');
+ check(window.AuroraConfirm.dirty()&&photos.size===0,'image draft not uploaded');check(!!find('.ale-board').querySelector('.hws-photo-image'),'draft image rendered in editor');
  find('.ale-cancel').click();check(photos.size===0,'cancel image draft');
  find('.ale-edit').click();find('[data-hws-add]').click();opts.querySelectorAll('.hws-preview-choice')[7].click();
  let input2=opts.querySelector('.hws-photo-input');input2.files=[jpeg];input2.fire('change');opts.querySelector('.hws-photo-image').fire('load');
@@ -120,11 +122,11 @@ run('aurora-home-workspace.js');
  check(window.AuroraConfirm.dirty(),'replacement only is dirty');find('.ale-apply').click();await tick();await tick();
  check(await photos.get(photoId).text()==='replacement','replace without geometry change');
  find('.ale-edit').click();find('.ale-selection').value=photoId;find('.ale-selection').fire('change');find('.ale-remove').click();find('.ale-apply').click();await tick();
- check(photos.size===0,'remove confirmed photo');await close();
+ check(photos.size===0,'remove confirmed photo');reduced=false;find('[data-hws-close]').click();await tick();check(d.open&&d.dataset.closing==='true'&&panel.inert,'exit retains native modal until animation finishes');launch.click();await sleep(240);check(!d.open&&!panel.inert&&!doc.head.children.length,'exit cleans geometry and blocks rapid reopen');reduced=true;
  let resolve;hold={promise:new Promise(r=>resolve=r)};await open();
  revoked=true;doc.fire('aurora:layout-session-revoked');resolve(response(current));await tick();
  check(!d.open&&!grid.children.length&&!find('.ale-edit'),'revocation clears and ignores late layout');
  const head=fs.readFileSync(path.join(dir,'../../templates/fragments/head.html'),'utf8');
- for(const f of ['aurora-widget-reader','aurora-home-widgets','aurora-home-photos','aurora-home-workspace'])check(head.includes('th:if="${auroraGlassBeta}" th:src="@{/js/'+f+'.js}"'),'beta dependency gate');
- console.log(n+' comprobaciones Aurora Home Workspace P3.1 correctas (DOM/HTTP simulados).');
+ for(const f of ['aurora-widget-reader','aurora-home-widgets','aurora-home-photos','aurora-home-motion','aurora-home-workspace'])check(head.includes('th:if="${auroraGlassBeta}" th:src="@{/js/'+f+'.js}"'),'beta dependency gate');
+ console.log(n+' comprobaciones Aurora Home Workspace P4 correctas (DOM/HTTP simulados).');
 })().catch(e=>{console.error(e);process.exitCode=1;});

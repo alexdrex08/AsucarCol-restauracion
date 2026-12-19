@@ -69,10 +69,13 @@
 <th:block th:if="${auroraGlassBeta}">
 <button type="button" id="ag-home-launch" aria-label="Abrir Home Workspace" aria-controls="ag-home-control" aria-expanded="false">▦ Home</button>
 <dialog id="ag-home-control" aria-labelledby="ag-home-control-title">
- <header class="hws-heading"><h2 id="ag-home-control-title">Home Workspace</h2><button type="button" data-hws-close aria-label="Cerrar Home Workspace">×</button></header>
+ <button type="button" class="hws-close-float" data-hws-close aria-label="Cerrar Home Workspace">×</button>
+ <div class="hws-panel">
+ <header class="hws-heading"><h2 id="ag-home-control-title">Home Workspace</h2></header>
  <div class="hws-actions"><button type="button" data-hws-add hidden>+ Añadir widgets</button><button type="button" data-hws-replace hidden>Cambiar imagen seleccionada</button><button type="button" data-hws-refresh hidden>Actualizar datos</button><button type="button" data-hws-retry hidden>Recargar organización</button></div>
  <div data-hws-editor></div>
  <section data-hws-grid aria-label="Tus widgets"></section><p data-hws-status role="status" aria-live="polite"></p>
+ </div>
  <dialog data-hws-gallery aria-labelledby="hws-gallery-title">
   <header class="hws-heading"><h2 id="hws-gallery-title">Galería de widgets</h2><button type="button" data-hws-gallery-close aria-label="Cerrar galería">×</button></header>
   <div data-hws-options></div>

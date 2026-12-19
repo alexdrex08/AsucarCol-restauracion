@@ -8,3 +8,6 @@ Base cc0017d aprobada 19/19. Extensión exclusiva Beta/LAB; no publicar a establ
 - Aviso de privacidad preliminar actualizado, sin nuevos terceros ni tracking. Confirmación de uso de imagen no sustituye autorización legal; no utilizar datos reales en LAB.
 - 81 comprobaciones Home, 31 Home Photos, 52/52 suites JS ejecutadas en copia aislada. Cuatro pruebas Java nuevas y ampliación MySQL pendientes de Maven/JDK/DB LAB; visual y accesibilidad real pendientes de usuario.
 - P4: edición directa (levantar/arrastrar widget, reflow suave, resize continuo y recomposición por tamaño), galería con transiciones y previsualización, blur espacial y cobertura completa según geometría/umbral medido, X/gaps y guardas. Adaptación móvil y escritorio, motion reducido, sin copiar interfaz iOS. No introducir dependencia externa sin evaluación.
+
+## Aprobación
+02273a5 aprobado 19/19 según informe del usuario: 81 comprobaciones Home, 31 Photos, 52 suites JavaScript, Maven, AuroraLayoutPhotoTest, LAB y AuroraLayoutMysqlTest sin omitir. Galería, personalización, aislamiento, cancelación, reset, temas y móvil conformes. Usuario aporta dos referencias para continuar P4.

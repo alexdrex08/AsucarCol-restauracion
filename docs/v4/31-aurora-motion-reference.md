@@ -13,3 +13,5 @@ Pruebas en fixtures JS con DOM/timers simulados. No navegador, Maven ni comparac
 
 ## Referencia de edición Home y widgets (18/12)
 Usuario solicita heredar fluidez y funciones, no copia de interfaz: levantar y mover tarjeta directamente, reflow progresivo, resize suave con contenido adaptado a tamaño, galería con categorías y previews, pop/rebotes y transiciones de entrada/salida; comportamiento adaptable a escritorio y pantallas táctiles. Mantener identidad Aurora Glass y los acuerdos de blur, botón y gaps, guardas, teclado y reducción de movimiento. Evolución progresiva P3.1/P4; no declarar refinamiento final hasta validación visual real.
+
+P4 6.3: HIG Widgets y WidgetExamples aportados por el usuario después de validar P3.1. Aplicar lectura rápida, contenido específico por tamaño y coherencia entre dispositivos; ejemplos nativos solo conceptuales. Máscara local de geometría visible, umbral técnico 42%/34% con histéresis, sin cálculo por frame; edición directa y transición salida con barrera nativa. Validar umbral y sensación visual real antes de cerrar. Ver 45.
