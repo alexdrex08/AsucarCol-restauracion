@@ -199,7 +199,7 @@
    destroyEditor(e);
    if(!e.ready||e.busy||!e.confirmed||!W.fitted(e.confirmed))return;
    const mounted=E.mount({host,content:grid,surface:W.surface,grid:W.grid,candidate:e.confirmed,cellHeight:108,gap:12,
-     allowRemove:true,animateReflow:true,direct:true,compact:true,toolbarHost:toolbar,reverseColumns:true,squareCells:true,positionCard:(node,p)=>W.position(node,p,e.geometry),geometry:()=>e.geometry,projection:(c,selected,follow)=>e.geometry.compact?pageView(e,c.placements,selected,follow):null,onRender:()=>{controls(e);spatialUpdate();},renderPreview:p=>{const value=metricRoute(p.sectionType)?e.reader.state().values.find(v=>v.typeId===p.sectionType):null;const url=e.draftUrls.get(p.instanceId)||e.photos.get(p.instanceId);return {key:JSON.stringify([p.w,p.h,value,url]),node:widget(p,value,false,url,true)};},summary:p=>({title:W.get(p.sectionType).title,detail:W.descriptions[p.sectionType]}),
+     allowRemove:true,quickRemove:true,animateReflow:true,direct:true,compact:true,toolbarHost:toolbar,reverseColumns:true,squareCells:true,positionCard:(node,p)=>W.position(node,p,e.geometry),geometry:()=>e.geometry,projection:(c,selected,follow)=>e.geometry.compact?pageView(e,c.placements,selected,follow):null,onRender:()=>{controls(e);spatialUpdate();},renderPreview:p=>{const value=metricRoute(p.sectionType)?e.reader.state().values.find(v=>v.typeId===p.sectionType):null;const url=e.draftUrls.get(p.instanceId)||e.photos.get(p.instanceId);return {key:JSON.stringify([p.w,p.h,value,url]),node:widget(p,value,false,url,true)};},summary:p=>({title:W.get(p.sectionType).title,detail:W.descriptions[p.sectionType]}),
      onApply:c=>void save(e,c),onEditChange:(editing,commit)=>editChange(e,editing,commit)});
    if(mounted.ok)e.editor=mounted.value;
  }

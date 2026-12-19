@@ -70,8 +70,9 @@
 <button type="button" id="ag-home-launch" aria-label="Abrir Home Workspace" aria-controls="ag-home-control" aria-expanded="false">Home</button>
 <dialog id="ag-home-control" aria-labelledby="ag-home-control-title">
  <header class="hws-control" data-hws-control>
-  <button type="button" data-hws-close aria-label="Cerrar Home">×</button><h2 id="ag-home-control-title">HOME</h2>
-  <div class="hws-actions"><button type="button" data-hws-add hidden aria-label="Añadir widgets">+</button><button type="button" data-hws-replace hidden>Cambiar imagen</button><button type="button" data-hws-retry hidden>Recargar</button><button type="button" data-hws-prev hidden aria-label="Página anterior">‹</button><span data-hws-page hidden aria-live="polite" aria-label="Página actual"></span><button type="button" data-hws-next hidden aria-label="Página siguiente">›</button></div>
+  <div class="hws-leading"><button type="button" data-hws-close aria-label="Cerrar Home">×</button><h2 id="ag-home-control-title">HOME</h2><button type="button" data-hws-add hidden aria-label="Añadir widgets">+</button></div>
+  <div class="hws-context"><button type="button" data-hws-replace hidden>Cambiar imagen</button><button type="button" data-hws-retry hidden>Recargar</button></div>
+  <div class="hws-pagination" aria-label="Páginas de Home"><button type="button" data-hws-prev hidden aria-label="Página anterior">‹</button><span data-hws-page hidden aria-live="polite" aria-label="Página actual"></span><button type="button" data-hws-next hidden aria-label="Página siguiente">›</button></div>
   <div data-hws-toolbar></div>
  </header>
  <div class="hws-panel">

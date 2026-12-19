@@ -1,0 +1,14 @@
+# Sprint 6.3 P4.6.1 — Aurora Control Bar & Quick Removal
+
+P4.6 (e37156c) aprobado 15/15. Refinamientos solicitados sobre edición de Home.
+
+- La X individual es un botón hermano del control de arrastre y redimensionamiento, arriba a la derecha dentro de cada widget editable. No requiere seleccionar primero una tarjeta; no aparece en lectura ni en galería. Las vistas operativas no cambian. Se retira Quitar de la barra de Home.
+- La eliminación modifica inmediatamente el borrador utilizando el motor de colocación existente. El nodo saliente, inerte y oculto a tecnologías de asistencia, realiza un pop breve (crecimiento discreto, contracción/desvanecimiento, 180 ms) bajo Web Animations. Al terminar se elimina. Sin movimiento cuando el usuario prefiere animación reducida o el navegador no admite Web Animations. Guardar, Cancelar y cierre limpian la salida en curso. El botón se deshabilita durante un gesto. No hay borrado del registro comercial ni de favoritos; las fotos siguen el ciclo de persistencia existente.
+- Barra Home: ancho reservado de hasta 520 px y alto 42 px en escritorio y landscape suficientemente ancho. En pantallas estrechas (hasta 560 px), mantiene dos filas fijas de 72 px para no comprimir los controles. X/HOME/+ a la izquierda, acción contextual en el espacio central, paginación con slots reservados, ajustes/Cancelar y Editar/Guardar en posiciones fijas. Sin crecimiento o contracción por selección, activación de edición o número de páginas. Se conserva espacio vacío si no hay acción contextual.
+- Proyección canónica y almacenamiento sin cambios. Las pruebas DOM cubren eliminación sin selección, confirmación/cancelación, animación, foco, bloqueo de gestos y limpieza durante salida; CSS queda pendiente de validación en navegador real y dispositivos.
+
+## Decisión funcional para accesos personalizados (entrega futura)
+
+Cuando existan presets de acceso personalizado, seleccionar uno en modo edición mostrará **Cambiar acceso** en el área contextual de la barra. Abrirá Aurora Search en modo selector, reutilizando los tipos de búsqueda, guardas y animaciones existentes, sin navegar al resultado. El registro o destino autorizado tendrá una acción **Añadir**. Al confirmarla, se sustituirá el destino y se actualizará el nombre a partir del resultado revisado, manteniendo la instancia y su posición/tamaño. Ejemplo: seleccionar por SPV y usar un identificador interno autorizado con presentación enmascarada; nunca guardar teléfonos, correos, nombres de clientes ni URLs arbitrarias. Guardar confirma el cambio por cuenta, Cancelar conserva el destino anterior; sesiones, permisos y destinos revocados se validarán de nuevo. Azoe 2 podrá crear presets mediante ese mismo contrato. Este parche no añade todavía el selector ni accesos individuales; no se muestra una acción inactiva.
+
+Próxima entrega funcional prevista: widgets estadísticos de Marcaciones. Sin migración de base de datos.
