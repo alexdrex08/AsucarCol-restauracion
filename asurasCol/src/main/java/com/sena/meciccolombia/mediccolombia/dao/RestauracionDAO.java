@@ -32,6 +32,14 @@ public interface RestauracionDAO extends JpaRepository<Restauracion, Long>, org.
     List<Object[]> widgetRecent(@org.springframework.data.repository.query.Param("until") java.time.LocalDateTime until, org.springframework.data.domain.Pageable page);
     long countByActivoTrueAndFechaEntregaGreaterThanEqualAndFechaEntregaLessThan(java.time.LocalDateTime from, java.time.LocalDateTime through);
 
+    // Reviewed aggregate projections; no record identifiers or customer columns.
+    @org.springframework.data.jpa.repository.Query("select e.nombre, count(r) from Restauracion r left join r.estadoActual e where r.activo = true group by e.nombre")
+    List<Object[]> widgetCountsByStateName();
+    @org.springframework.data.jpa.repository.Query("select t.descripcion, count(r) from Restauracion r left join r.tipoRestauracion t where r.activo = true group by t.descripcion")
+    List<Object[]> widgetCountsByTypeName();
+    @org.springframework.data.jpa.repository.Query("select year(r.fechaCreacion), month(r.fechaCreacion), day(r.fechaCreacion), count(r) from Restauracion r where r.activo = true and r.fechaCreacion >= :start and r.fechaCreacion < :until group by year(r.fechaCreacion), month(r.fechaCreacion), day(r.fechaCreacion)")
+    List<Object[]> widgetDailyCreated(@org.springframework.data.repository.query.Param("start") java.time.LocalDateTime start, @org.springframework.data.repository.query.Param("until") java.time.LocalDateTime until);
+
     Optional<Restauracion> findByNumeroSpv(String numeroSpv);
     List<Restauracion> findByNumeroSpvEndingWithOrderByIdAsc(String sufijo);
 

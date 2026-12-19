@@ -50,7 +50,7 @@ public final class AuroraLayoutContract {
             case PHOTO -> (w>=1&&w<=4&&h==1)||(w>=1&&w<=2&&h==2);
             case "marcaciones-hoy", "restauraciones-acceso", "restauraciones-nueva-acceso", "restauraciones-pendientes", "restauraciones-alertas", "restauraciones-entregadas-hoy", "marcaciones-acceso", "clientes-acceso" -> (w==1||w==2)&&h==1;
             case "marcaciones-presupuesto-semanal", "restauraciones-creadas-semana", "restauraciones-entregadas-semana" -> w==2&&(h==1||h==2);
-            case "marcaciones-cumplimiento-semanal", "restauraciones-finalizacion", "restauraciones-recientes" -> (w==2&&(h==1||h==2))||(w==3&&h==2);
+            case "marcaciones-cumplimiento-semanal", "restauraciones-finalizacion", "restauraciones-recientes", "restauraciones-por-estado", "restauraciones-por-tipo", "restauraciones-tendencia-7d" -> (w==2&&(h==1||h==2))||(w==3&&h==2);
             default -> false;
         };
     }

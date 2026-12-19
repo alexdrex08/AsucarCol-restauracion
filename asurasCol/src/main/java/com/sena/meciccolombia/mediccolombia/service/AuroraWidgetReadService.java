@@ -25,8 +25,11 @@ public class AuroraWidgetReadService {
     public static final String RECENT = "restauraciones-recientes";
     public static final String DELIVERED_WEEK = "restauraciones-entregadas-semana";
     public static final String DELIVERED = "restauraciones-entregadas-hoy";
+    public static final String STATES = "restauraciones-por-estado";
+    public static final String KINDS = "restauraciones-por-tipo";
+    public static final String TREND = "restauraciones-tendencia-7d";
     private static final Set<String> MARCACIONES = Set.of(TODAY, BUDGET, PROGRESS);
-    private static final Set<String> TYPES = Set.of(TODAY, BUDGET, PROGRESS, PENDING, ALERTS, CREATED, COMPLETION, RECENT, DELIVERED, DELIVERED_WEEK);
+    private static final Set<String> TYPES = Set.of(TODAY, BUDGET, PROGRESS, PENDING, ALERTS, CREATED, COMPLETION, RECENT, DELIVERED, DELIVERED_WEEK, STATES, KINDS, TREND);
 
     private final MarcacionService marcaciones;
     private final MarcacionDiariaDAO days;
@@ -41,11 +44,16 @@ public class AuroraWidgetReadService {
     // No account, store, advisor, entity, parameterized SQL or arbitrary date from the client.
     public record Value(String typeId, String state, BigDecimal value, String reason,
                         LocalDate from, LocalDate through, Integer registeredDays,
-                        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) List<Recent> rows) {
+                        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) List<Recent> rows,
+                        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) List<SeriesPoint> series) {
+        public Value(String typeId,String state,BigDecimal value,String reason,LocalDate from,LocalDate through,Integer registeredDays,List<Recent> rows){
+            this(typeId,state,value,reason,from,through,registeredDays,rows,null);
+        }
         public Value(String typeId,String state,BigDecimal value,String reason,LocalDate from,LocalDate through,Integer registeredDays){
-            this(typeId,state,value,reason,from,through,registeredDays,null);
+            this(typeId,state,value,reason,from,through,registeredDays,null,null);
         }
     }
+    public record SeriesPoint(String label,long count) {}
     public record Recent(long id, String suffix, String state, LocalDate date) {}
     public record Result(List<Value> values) {}
     public static boolean validTypes(List<String> types) {
@@ -75,9 +83,14 @@ public class AuroraWidgetReadService {
             }
         }
         if(types.contains(ALERTS))result.put(ALERTS,value(ALERTS,"ready",BigDecimal.valueOf(alerts.countByResueltaFalse()),null,today,today,null));
+        List<SeriesPoint> trend=types.contains(TREND)?dailySeries(today):null;
+        if(trend!=null)result.put(TREND,seriesValue(TREND,today.minusDays(6),today,trend));
+        if(types.contains(STATES))result.put(STATES,seriesValue(STATES,today,today,categorySeries(restorations.widgetCountsByStateName())));
+        if(types.contains(KINDS))result.put(KINDS,seriesValue(KINDS,today,today,categorySeries(restorations.widgetCountsByTypeName())));
         if(types.contains(CREATED)){
             LocalDate start=MarcacionCalculos.inicioSemana(today);
-            long count=restorations.countByActivoTrueAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(start.atStartOfDay(),today.plusDays(1).atStartOfDay());
+            long count=trend==null?restorations.countByActivoTrueAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(start.atStartOfDay(),today.plusDays(1).atStartOfDay()):
+                trend.stream().filter(point->!LocalDate.parse(point.label()).isBefore(start)).mapToLong(SeriesPoint::count).sum();
             result.put(CREATED,value(CREATED,"ready",BigDecimal.valueOf(count),null,start,today,null));
         }
         if(types.contains(DELIVERED)){
@@ -97,6 +110,38 @@ public class AuroraWidgetReadService {
             result.put(RECENT,new Value(RECENT,"ready",BigDecimal.valueOf(recent.size()),null,today,today,null,recent));
         }
         return new Result(types.stream().map(result::get).toList());
+    }
+
+    private static Value seriesValue(String type,LocalDate from,LocalDate through,List<SeriesPoint> points){
+        long total=points.stream().mapToLong(SeriesPoint::count).reduce(0,Math::addExact);
+        return new Value(type,"ready",BigDecimal.valueOf(total),null,from,through,null,null,List.copyOf(points));
+    }
+    private static List<SeriesPoint> categorySeries(List<Object[]> rows){
+        Map<String,Long> grouped=new TreeMap<>();
+        for(Object[] row:rows){
+            String name=row[0]==null?"":row[0].toString().replaceAll("[\\p{Cc}]"," ").trim();
+            if(name.isEmpty())name="Sin clasificación";
+            if(name.length()>60)name=name.substring(0,Character.isHighSurrogate(name.charAt(59))?59:60).trim();
+            long count=((Number)row[1]).longValue();
+            if(count>0)grouped.merge(name,count,Math::addExact);
+        }
+        long other=grouped.getOrDefault("Otros",0L);grouped.remove("Otros");
+        var ordered=grouped.entrySet().stream().sorted(Map.Entry.<String,Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey())).toList();
+        List<SeriesPoint> points=new ArrayList<>();
+        int limit=ordered.size()<=5&&other==0?5:4;
+        for(var item:ordered){if(points.size()<limit)points.add(new SeriesPoint(item.getKey(),item.getValue()));else other=Math.addExact(other,item.getValue());}
+        if(other>0)points.add(new SeriesPoint("Otros",other));
+        return List.copyOf(points);
+    }
+    private List<SeriesPoint> dailySeries(LocalDate today){
+        LocalDate start=today.minusDays(6);
+        Map<LocalDate,Long> counts=new HashMap<>();
+        for(Object[] row:restorations.widgetDailyCreated(start.atStartOfDay(),today.plusDays(1).atStartOfDay())){
+            LocalDate day=LocalDate.of(((Number)row[0]).intValue(),((Number)row[1]).intValue(),((Number)row[2]).intValue());
+            if(day.isBefore(start)||day.isAfter(today))throw new IllegalStateException("Intervalo inválido");
+            counts.merge(day,((Number)row[3]).longValue(),Math::addExact);
+        }
+        return start.datesUntil(today.plusDays(1)).map(day->new SeriesPoint(day.toString(),counts.getOrDefault(day,0L))).toList();
     }
 
     private Result readMarcaciones(List<String> types,LocalDate today) {

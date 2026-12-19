@@ -150,6 +150,42 @@ class AuroraWidgetReadTest {
         verify(restorations).countByActivoTrueAndFechaEntregaGreaterThanEqualAndFechaEntregaLessThan(sunday.atStartOfDay(),today.plusDays(1).atStartOfDay());
         verifyNoInteractions(marcaciones,days,budgets,alerts);
     }
+    @Test void chartCategoriesKeepTotalsAndBoundOtherWithoutExposingRecords() throws Exception {
+        when(restorations.widgetCountsByStateName()).thenReturn(List.of(
+            new Object[]{"En taller",7L},new Object[]{"Entregado",5L},new Object[]{"En tienda",4L},
+            new Object[]{"Devuelto",3L},new Object[]{"Pendiente",2L},new Object[]{null,1L}));
+        when(restorations.widgetCountsByTypeName()).thenReturn(List.of(new Object[]{"Costura",4L},new Object[]{" Costura ",2L}));
+        var v=service.read(List.of(STATES,KINDS),today).values();
+        assertEquals(BigDecimal.valueOf(22),v.get(0).value());
+        assertEquals(List.of(new SeriesPoint("En taller",7),new SeriesPoint("Entregado",5),
+            new SeriesPoint("En tienda",4),new SeriesPoint("Devuelto",3),new SeriesPoint("Otros",3)),v.get(0).series());
+        assertEquals(List.of(new SeriesPoint("Costura",6)),v.get(1).series());
+        assertNull(v.get(0).rows());assertEquals(today,v.get(0).from());
+        var mapper=new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules();
+        com.fasterxml.jackson.databind.JsonNode json=mapper.valueToTree(v.get(0));
+        assertTrue(json.has("series"));assertFalse(json.has("rows"));
+        verify(restorations).widgetCountsByStateName();verify(restorations).widgetCountsByTypeName();
+        verifyNoMoreInteractions(restorations);verifyNoInteractions(marcaciones,days,budgets,alerts);
+    }
+    @Test void sevenDayChartFillsZeroDaysAndReusesCountsForCommercialWeek(){
+        when(restorations.widgetDailyCreated(today.minusDays(6).atStartOfDay(),today.plusDays(1).atStartOfDay())).thenReturn(List.of(
+            new Object[]{2026,12,10,3L},new Object[]{2026,12,13,2L},new Object[]{2026,12,16,5L}));
+        var v=service.read(List.of(TREND,CREATED),today).values();
+        assertEquals(BigDecimal.TEN,v.get(0).value());assertEquals(today.minusDays(6),v.get(0).from());
+        assertEquals(List.of(3L,0L,0L,2L,0L,0L,5L),v.get(0).series().stream().map(SeriesPoint::count).toList());
+        assertEquals(BigDecimal.valueOf(7),v.get(1).value());assertNull(v.get(1).series());
+        verify(restorations).widgetDailyCreated(today.minusDays(6).atStartOfDay(),today.plusDays(1).atStartOfDay());
+        verifyNoMoreInteractions(restorations);verifyNoInteractions(marcaciones,days,budgets,alerts);
+    }
+    @Test void emptyChartsAndCalendarBoundaryUseActualZeros(){
+        var date=LocalDate.of(2027,1,2);
+        when(restorations.widgetDailyCreated(date.minusDays(6).atStartOfDay(),date.plusDays(1).atStartOfDay())).thenReturn(List.of());
+        when(restorations.widgetCountsByStateName()).thenReturn(List.of());
+        var v=service.read(List.of(TREND,STATES),date).values();
+        assertEquals(7,v.get(0).series().size());assertEquals("2026-12-27",v.get(0).series().get(0).label());
+        assertEquals("2027-01-02",v.get(0).series().get(6).label());
+        assertEquals(BigDecimal.ZERO,v.get(0).value());assertEquals(BigDecimal.ZERO,v.get(1).value());assertTrue(v.get(1).series().isEmpty());
+    }
     private Authentication actor(long id,String role) {
         var auth=mock(Authentication.class);var user=mock(MyUserDetails.class);
         when(auth.isAuthenticated()).thenReturn(true);when(auth.getPrincipal()).thenReturn(user);

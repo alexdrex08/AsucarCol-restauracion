@@ -8,7 +8,8 @@
  const exact=(o,keys)=>o!==null&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o))&&
    Reflect.ownKeys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k)&&Object.hasOwn(Object.getOwnPropertyDescriptor(o,k),'value'));
  const today='marcaciones-hoy',budget='marcaciones-presupuesto-semanal',progress='marcaciones-cumplimiento-semanal';
- const recent='restauraciones-recientes';
+ const recent='restauraciones-recientes',trend='restauraciones-tendencia-7d';
+ const chart=t=>[trend,'restauraciones-por-estado','restauraciones-por-tipo'].includes(t);
  const created='restauraciones-creadas-semana',completion='restauraciones-finalizacion';
  const restoration=t=>t.startsWith('restauraciones-');
  const period=s=>{
@@ -19,6 +20,7 @@
  function validateValue(v){
    const keys=['typeId','state','value','reason','from','through','registeredDays'];
    if(v?.typeId===recent)keys.push('rows');
+   if(chart(v?.typeId))keys.push('series');
    if(!exact(v,keys)||!C.get(v.typeId))return false;
    const from=period(v.from),through=period(v.through);
    if(!from||!through)return false;
@@ -31,6 +33,15 @@
           !!period(r.date)&&r.date<=v.through&&(i===0||r.date<=v.rows[i-1].date)))return false;
      }
      const elapsed=(+through-+from)/86400000;
+     if(chart(v.typeId)){
+       const timeline=v.typeId===trend,points=v.series;
+       if(v.state!=='ready'||v.reason!==null||!Array.isArray(points)||points.length>(timeline?7:5)||(timeline&&(elapsed!==6||points.length!==7))||(!timeline&&elapsed!==0))return false;
+       if(!Array.from(points).every((point,i)=>exact(point,['label','count'])&&typeof point.label==='string'&&Number.isSafeInteger(point.count)&&point.count>=0&&
+         (timeline?period(point.label)?.getTime()===+from+i*86400000:point.label.length>0&&point.label.length<=60&&point.label.trim().length>0&&!/[\u0000-\u001f\u007f-\u009f]/.test(point.label)&&point.count>0&&
+          (point.label==='Otros'?i===points.length-1:i===0||points[i-1].count>=point.count))))return false;
+       const total=points.reduce((sum,p)=>sum+p.count,0);
+       return new Set(points.map(p=>p.label)).size===points.length&&Number.isSafeInteger(total)&&v.value===total;
+     }
      if((v.typeId===created||v.typeId==='restauraciones-entregadas-semana')?(from.getUTCDay()!==0||elapsed<0||elapsed>6):elapsed!==0)return false;
      if(v.state==='ready')return v.reason===null&&typeof v.value==='number'&&Number.isFinite(v.value)&&v.value>=0&&
        (v.typeId===completion?v.value<=100:Number.isSafeInteger(v.value));
@@ -61,6 +72,8 @@
    if(unconfigured&&unconfigured!==types.filter(t=>!restoration(t)).length)return null;
    const restorationValues=body.values.filter(v=>restoration(v.typeId));
    if(restorationValues.some(v=>v.through!==(restorationValues[0]?.through))||d&&restorationValues.some(v=>v.through!==d.through))return null;
+   const daily=byId.get(trend),weekly=byId.get(created);
+   if(daily&&weekly&&daily.series.filter(point=>point.label>=weekly.from).reduce((sum,point)=>sum+point.count,0)!==weekly.value)return null;
    if(b&&p&&(b.from!==p.from||b.through!==p.through))return null;
    if(d&&week&&(d.from<week.from||d.from>week.through))return null;
    if(b&&p&&!unconfigured){
@@ -72,7 +85,7 @@
      if(p.registeredDays>elapsed||(d.state==='ready'&&p.registeredDays===0)||
        (d.state==='empty'&&p.registeredDays===elapsed))return null;
    }
-   return freeze(types.map(t=>{const v=byId.get(t);return freeze(t===recent?{...v,rows:freeze(v.rows.map(r=>freeze({...r})))}:{...v});}));
+   return freeze(types.map(t=>{const v=byId.get(t);return freeze(t===recent?{...v,rows:freeze(v.rows.map(r=>freeze({...r})))}:chart(t)?{...v,series:freeze(v.series.map(p=>freeze({...p})))}:{...v});}));
  }
  // Text-only presentation contract for the eventual summary and full card.
  // A missing metric is an em dash, never an invented zero.
@@ -173,5 +186,5 @@
    function close(){clear();closed=true;}
    return freeze({state,refresh,markStale,clear,close});
  }
- window.AuroraWidgetReader=freeze({version:1,validateResponse,present,createReader});
+ window.AuroraWidgetReader=freeze({chart,version:1,validateResponse,present,createReader});
 })();

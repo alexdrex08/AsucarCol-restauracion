@@ -6,7 +6,7 @@ let n=0;const check=(v,msg)=>{assert.ok(v,msg);n++;};
 for(const f of ['aurora-layout-model.js','aurora-widget-catalog.js','aurora-widget-reader.js'])new Function('window',fs.readFileSync(path.join(root,f),'utf8'))(window);
 const C=window.AuroraWidgetCatalog,R=window.AuroraWidgetReader,M=window.AuroraLayoutModel;
 const [today,budget,progress]=C.descriptors.map(d=>d.typeId),ids=[today,budget,progress];
-check(C.version===1&&R.version===1&&C.descriptors.length===10,'catalogue and reader version');
+check(C.version===1&&R.version===1&&C.descriptors.length===13,'catalogue and reader version');
 for(const d of C.descriptors){
  check(Object.isFrozen(d)&&Object.isFrozen(d.dimensionConstraints)&&Object.isFrozen(d.dimensionConstraints.allowedShapes)&&d.dimensionConstraints.allowedShapes.every(Object.isFrozen),'immutable geometry');
  check(d.parameterSchema.length===0&&d.actionCapabilities.length===0,'read-only, no private parameters');
@@ -25,6 +25,25 @@ const pending='restauraciones-pendientes',alerts='restauraciones-alertas',create
 const rest=[val(pending,'ready',0,null,{from:'2026-12-16',through:'2026-12-16'}),val(alerts,'ready',3,null,{from:'2026-12-16',through:'2026-12-16'}),val(created,'ready',8,null,{through:'2026-12-16'}),val(completion,'ready',62.5,null,{from:'2026-12-16',through:'2026-12-16'})];
 const parse=(values,types=ids)=>R.validateResponse(types,{values});
 const recent='restauraciones-recientes',delivered='restauraciones-entregadas-hoy';
+const states='restauraciones-por-estado',kinds='restauraciones-por-tipo',trend='restauraciones-tendencia-7d';
+const categories=val(states,'ready',8,null,{from:'2026-12-16',through:'2026-12-16',series:[{label:'En taller',count:5},{label:'Entregado',count:3}]});
+const daily=val(trend,'ready',7,null,{from:'2026-12-10',through:'2026-12-16',series:Array.from({length:7},(_,i)=>({label:'2026-12-'+String(10+i),count:1}))});
+const data=parse([categories,daily],[states,trend]);
+check(data?.length===2&&Object.isFrozen(data[0].series)&&Object.isFrozen(data[0].series[0]),'immutable chart series');
+check(!!parse([{...categories,typeId:kinds}],[kinds]),'type chart');
+check(!!parse([{...categories,value:0,series:[]}],[states]),'empty category chart is zero');
+check(!!parse([{...daily,value:0,series:daily.series.map(p=>({...p,count:0}))}],[trend]),'zero day counts are valid');
+for(const invalid of [
+ {...categories,value:7}, {...categories,series:[{label:'x',count:-1}]}, {...categories,series:[{label:'x',count:8,cliente:'private'}]},
+ {...categories,series:[{label:'x',count:4},{label:'x',count:4}]}, {...categories,series:Array.from({length:6},(_,i)=>({label:String(i),count:1})),value:6},
+ {...categories,series:[{label:'Otros',count:5},{label:'x',count:3}]}, {...categories,series:[{label:'x',count:3},{label:'y',count:5}]},
+ {...categories,series:[{label:'x',count:8.5}],value:8.5}, {...categories,series:[{label:'x'.repeat(61),count:8}]},
+ {...daily,series:daily.series.slice(0,6),value:6}, {...daily,series:daily.series.map((p,i)=>i===4?{...p,label:'2026-12-12'}:p)},
+ {...daily,from:'2026-12-11'}, {...daily,series:daily.series.map((p,i)=>i===0?{...p,label:'2026-02-30'}:p)}
+])check(!parse([invalid],[invalid.typeId]),'malformed chart series rejected');
+check(!parse([daily,val(created,'ready',9,null,{through:'2026-12-16'})],[trend,created]),'mismatched weekly total rejected');
+check(!!parse([daily,val(created,'ready',4,null,{through:'2026-12-16'})],[trend,created]),'consistent weekly total');
+
 const recentValue=val(recent,'ready',2,null,{from:'2026-12-16',through:'2026-12-16',rows:[{id:11,suffix:'1234',state:'En taller',date:'2026-12-16'},{id:12,suffix:'5678',state:'Finalizado',date:'2026-12-15'}]});
 const recentDto=parse([recentValue],[recent]);check(recentDto?.[0].rows.length===2&&Object.isFrozen(recentDto[0].rows[0]),'recent bounded immutable rows');
 check(!parse([{...recentValue,rows:[{...recentValue.rows[0],cliente:'privado'},recentValue.rows[1]]}],[recent]),'reject private fields');
@@ -88,5 +107,5 @@ const response=(values,status=200,contentType='application/json')=>({ok:status==
  check(!(await reader.refresh(ids)),'closed reader cannot fetch');
  for(const base of ['https://evil.test','//evil.test','/../secret','/base?x=1']){let threw=false;try{R.createReader({base});}catch{threw=true;}check(threw,'reject arbitrary endpoint');}
  check(!/localStorage|sessionStorage|document\.cookie|innerHTML/.test(fs.readFileSync(path.join(root,'aurora-widget-reader.js'),'utf8')),'no persistent or HTML access');
- console.log(n+' comprobaciones Aurora Widget Catalog & Reader P4.5 correctas.');
+ console.log(n+' comprobaciones Aurora Widget Catalog & Reader P4.6 correctas.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

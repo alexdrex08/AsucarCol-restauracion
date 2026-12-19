@@ -330,3 +330,33 @@ html.hws-home-lock{overscroll-behavior:none}
 #ag-home-control[data-compact="true"] .hws-panel .hws-widget-title{font-size:clamp(.72rem,2vw,.92rem)}
 #ag-home-control[data-compact="true"] .hws-panel .hws-value{font-size:clamp(.86rem,3vw,1.36rem)}
 #ag-home-control[data-compact="true"] .hws-panel .ale-visual>.hws-widget:not(.hws-photo){padding:5px 5px 24px}
+
+/* P4.6 — accessible, dependency-free charts on Aurora surfaces. */
+#ag-home-control .hws-chart-widget{display:flex;flex-direction:column;justify-content:flex-start;gap:3px}
+#ag-home-control .hws-chart-widget .hws-value{font-size:clamp(.92rem,2vw,1.45rem);line-height:1.05}
+#ag-home-control .hws-chart{display:flex;flex:1 1 auto;min-height:0;min-width:0;width:100%;gap:4px;overflow:hidden;--hws-chart-ink:color-mix(in srgb,currentColor 68%,#3bbaa9)}
+#ag-home-control .hws-chart-categories{flex-direction:column;justify-content:space-evenly}
+#ag-home-control .hws-chart-item{display:flex;min-width:0;min-height:0;gap:2px}
+#ag-home-control .hws-chart-categories .hws-chart-item{flex-direction:column;justify-content:center}
+#ag-home-control .hws-chart-row-label{display:flex;gap:4px;justify-content:space-between;align-items:center;min-width:0}
+#ag-home-control .hws-chart-label,#ag-home-control .hws-chart-count{font-size:clamp(.6rem,1vw,.78rem);line-height:1.15;font-variant-numeric:tabular-nums}
+#ag-home-control .hws-chart-row-label .hws-chart-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ag-home-control .hws-chart-count{font-weight:650;white-space:nowrap}
+#ag-home-control .hws-chart-track{position:relative;display:block;min-width:0;min-height:0;background:color-mix(in srgb,currentColor 11%,transparent);border-radius:5px;overflow:hidden}
+#ag-home-control .hws-chart-fill{position:absolute;display:block;bottom:0;left:0;background:var(--hws-chart-ink);border-radius:inherit}
+#ag-home-control .hws-chart-categories .hws-chart-track{height:5px}
+#ag-home-control .hws-chart-categories .hws-chart-fill{height:100%;width:var(--hws-chart-amount)}
+#ag-home-control .hws-chart-columns{align-items:stretch;justify-content:space-between}
+#ag-home-control .hws-chart-columns .hws-chart-item{flex:1;flex-direction:column;align-items:center;text-align:center}
+#ag-home-control .hws-chart-columns .hws-chart-track{width:100%;flex:1 1 auto;min-height:5px}
+#ag-home-control .hws-chart-columns .hws-chart-fill{width:100%;height:var(--hws-chart-amount)}
+#ag-home-control .hws-chart-columns .hws-chart-label,#ag-home-control .hws-chart-columns .hws-chart-count{font-size:clamp(.52rem,.8vw,.68rem);white-space:nowrap}
+#ag-home-control .hws-chart-compact{min-height:14px;max-height:42px;gap:3px}
+#ag-home-control .hws-chart-widget .hws-detail{line-height:1.1}
+#ag-home-control .hws-chart-preview .hws-chart-skeleton{background:color-mix(in srgb,currentColor 13%,transparent);border-radius:5px;flex:1;min-height:5px;min-width:0}
+#ag-home-control .hws-chart-preview.hws-chart-columns .hws-chart-skeleton{height:55%;align-self:end}
+#ag-home-control .hws-chart-preview.hws-chart-columns .hws-chart-skeleton:nth-child(2n){height:76%}
+#ag-home-control .hws-chart-widget .hws-shortcut-link:focus-visible{outline:2px solid currentColor;outline-offset:-4px;border-radius:inherit}
+@media(forced-colors:active){#ag-home-control .hws-chart-fill{background:Highlight;forced-color-adjust:none}#ag-home-control .hws-chart-track{border:1px solid CanvasText}}
+#ag-home-control .hws-panel .hws-widget.hws-chart-widget,#ag-home-control .hws-panel .ale-visual>.hws-widget.hws-chart-widget{justify-content:flex-start;gap:3px}
+#ag-home-control .hws-panel .hws-widget.hws-chart-widget .hws-value{font-size:clamp(.92rem,2vw,1.45rem)}
