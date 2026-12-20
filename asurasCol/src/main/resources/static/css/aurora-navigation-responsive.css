@@ -73,14 +73,16 @@
  }
 }
 #ag-global-search .ag-search-controls{display:grid;gap:8px;background:transparent;border:0;box-shadow:none;}
-#ag-global-search .ag-search-options{display:grid;gap:4px;padding:8px 12px;border-radius:20px;}
-#ag-global-search .ag-search-options>button{margin-top:4px;}
+#ag-global-search .ag-search-options{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 12px;border-radius:18px;}
+#ag-global-search .ag-search-options>button{flex:1 0 100%;margin:0;}
 #ag-global-search .ag-search-options>button[hidden]{display:none!important;}
-/* P5.2: three levels of glass. The result token is contrast-bounded by Cristal Sense. */
+/* 6.4 P1: distinct result tint, compact control rail and quiet status. Contrast bounds translucency. */
+#ag-global-search .ag-search-result{background-color:var(--ag-sense-search-solid,var(--ag-sense-solid,var(--mc-surface)));}
+#ag-global-search [role=status]:not(:empty){background-color:var(--ag-sense-solid,var(--mc-surface));border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  #ag-global-search .ag-search-input-row{background-color:color-mix(in srgb,var(--ag-sense-solid,var(--mc-surface)) 42%,var(--ag-sense-chrome,var(--glass-strong)));}
  #ag-global-search .ag-search-options{background-color:var(--ag-sense-chrome,var(--glass-strong));}
- #ag-global-search :is(.ag-search-result,[role=status]:where(:not(:empty))){
+ #ag-global-search .ag-search-result{
   background-color:var(--ag-sense-search-result,var(--ag-sense-surface,var(--glass-strong)));
   backdrop-filter:blur(var(--ag-sense-blur,17px)) saturate(var(--ag-sense-saturation,120%));
   -webkit-backdrop-filter:blur(var(--ag-sense-blur,17px)) saturate(var(--ag-sense-saturation,120%));
@@ -89,7 +91,7 @@
 }
 #ag-global-search label:not(.ag-search-sr-label){display:block;font-size:.8rem;font-weight:600;margin:0;padding-inline:4px;}
 #ag-global-search :is(button,input,select,a){font:inherit;color:inherit;box-sizing:border-box;min-height:44px;}
-#ag-global-search select{width:100%;border:1px solid var(--glass-edge);border-radius:15px;padding:8px 12px;background:var(--ag-sense-solid,var(--mc-surface));}
+#ag-global-search select{flex:1 1 180px;min-width:0;width:auto;max-width:100%;border:1px solid var(--glass-edge);border-radius:12px;padding:8px 12px;background:var(--ag-sense-solid,var(--mc-surface));}
 #ag-global-search select option{color:var(--mc-text);background:var(--mc-surface);}
 #ag-global-search .ag-search-input-row{display:flex;align-items:center;gap:8px;min-height:54px;border:1px solid var(--glass-edge);border-radius:999px;padding:4px 6px 4px 16px;}
 #ag-global-search .ag-search-input-row>i{flex:none;color:var(--ag-sense-text,var(--mc-text));}
@@ -100,25 +102,27 @@
 #ag-global-search button{padding:8px 12px;cursor:pointer;}
 #ag-global-search button[hidden]{display:none!important;}
 #ag-global-search button:disabled{cursor:default;opacity:.7;}
-#ag-global-search [role=status]{width:fit-content;max-width:100%;font-size:.8rem;font-weight:600;margin:16px 0 9px;padding:5px 12px;border-radius:12px;line-height:1.5;overflow-wrap:anywhere;}
+#ag-global-search [role=status]{width:fit-content;max-width:100%;font-size:.8rem;font-weight:600;margin:16px 0 9px;padding:4px 10px;border-radius:8px;line-height:1.5;overflow-wrap:anywhere;}
 #ag-global-search [role=status]:empty{display:none;}
 #ag-global-search [data-ag-search-results]{display:grid;gap:10px;margin:0;}
-#ag-global-search [data-ag-search-results] .ag-search-result{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0;min-height:56px;padding:12px 16px;border-radius:21px;text-align:left;text-decoration:none;overflow-wrap:anywhere;transition:scale 180ms cubic-bezier(.2,.75,.25,1);}
+#ag-global-search [data-ag-search-results] .ag-search-result{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0;min-height:56px;padding:12px 16px;border-radius:17px;box-shadow:inset 0 1px 0 var(--ag-optic-top,var(--glass-edge)),0 2px 7px var(--ag-optic-shade,rgba(0,0,0,.12));text-align:left;text-decoration:none;overflow-wrap:anywhere;transition:scale 180ms cubic-bezier(.2,.75,.25,1);}
 #ag-global-search [data-ag-search-results] small{font-size:.8rem;flex-shrink:0;max-width:44%;text-align:right;overflow-wrap:anywhere;color:var(--ag-sense-muted,var(--mc-text-muted));}
 #ag-global-search :focus-visible{outline:2px solid var(--glass-focus);outline-offset:2px;}
 /* The global Aurora focus rule uses !important. Only the search field replaces
    its enclosing rectangle with a caret and a small underlined search glyph. */
 @supports selector(:has(*)){
- #ag-global-search input:focus-visible{outline:none!important;box-shadow:none!important;caret-color:var(--glass-focus);}
- #ag-global-search .ag-search-input-row:has(input:focus-visible)>i{color:var(--glass-focus);box-shadow:0 2px 0 currentColor;}
+ #ag-global-search input:focus-visible{outline:none!important;box-shadow:none!important;caret-color:var(--ag-sense-text,var(--mc-text));}
+ #ag-global-search .ag-search-input-row:has(input:focus-visible)>i{color:var(--ag-sense-text,var(--mc-text));box-shadow:0 2px 0 currentColor;}
 }
 /* P6: no animation on hover; preserve entry/exit and brief feedback on press. */
 #ag-global-search[open]:not(.ag-search-entering,.ag-search-closing) .ag-search-result:active{scale:.99;}
-@media(max-width:480px){#ag-global-search{width:calc(100% - 12px);max-width:calc(100% - 12px);padding:6px;}#ag-global-search .ag-search-options{padding:8px 10px;}#ag-global-search input{font-size:16px;}#ag-global-search .ag-search-result{padding:10px 13px;}}
+@media(max-width:480px){#ag-global-search{width:calc(100% - 12px);max-width:calc(100% - 12px);padding:6px;}#ag-global-search .ag-search-options{padding:6px 10px;gap:4px 8px;}#ag-global-search select{flex-basis:120px;}#ag-global-search input{font-size:16px;}#ag-global-search [data-ag-search-results] .ag-search-result{padding:10px 13px;flex-wrap:wrap;gap:4px 10px;}#ag-global-search [data-ag-search-results] small{max-width:100%;flex-shrink:1;text-align:start;}}
+@media(max-height:480px){#ag-global-search{margin-top:max(8px,env(safe-area-inset-top));max-height:calc(100vh - 16px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);}}
 @media(prefers-reduced-motion:reduce){#ag-global-search[open],#ag-global-search[open]::backdrop,#ag-global-search[open] :is(.ag-search-input-row,.ag-search-options,.ag-search-result,[role=status]){animation:none!important;transition:none!important;transform:none!important;scale:none!important;translate:none!important;}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
  #ag-global-search::backdrop{backdrop-filter:none;-webkit-backdrop-filter:none;background:#0008;}
  #ag-global-search :is(.ag-search-input-row,.ag-search-options,.ag-search-result,[role=status]:where(:not(:empty))){backdrop-filter:none;-webkit-backdrop-filter:none;background-color:var(--ag-sense-solid,var(--mc-surface));}
+ #ag-global-search .ag-search-result{background-color:var(--ag-sense-search-solid,var(--ag-sense-solid,var(--mc-surface)));}
 }
 @media(prefers-contrast:more),(forced-colors:active){
  #ag-global-search input:focus-visible{outline:2px solid var(--glass-focus)!important;outline-offset:2px;}
@@ -127,7 +131,8 @@
 @media(forced-colors:active){
  #ag-global-search{scrollbar-width:auto;}
  #ag-global-search::-webkit-scrollbar{display:block;}
- #ag-global-search :is(.ag-search-input-row,.ag-search-options,.ag-search-result,[role=status]:where(:not(:empty)),select,.ag-search-input-row,button){background:Canvas!important;color:CanvasText!important;border:1px solid CanvasText!important;box-shadow:none;}
+ #ag-global-search :is(.ag-search-input-row,.ag-search-options,.ag-search-result,[role=status]:where(:not(:empty)),select,.ag-search-input-row,button){background:Canvas!important;color:CanvasText!important;border:1px solid CanvasText!important;box-shadow:none!important;}
  #ag-global-search :is(input,small,i,input::placeholder){color:CanvasText!important;}
  #ag-global-search :focus-visible{outline-color:Highlight!important;}
 }
+

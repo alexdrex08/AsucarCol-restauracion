@@ -52,8 +52,8 @@
    const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Cerrar búsqueda');heading.append(h);
    const label=document.createElement('label');label.htmlFor='ag-search-input';label.textContent='Buscar destinos y funciones';
    const input=document.createElement('input');input.id='ag-search-input';input.type='search';input.maxLength=100;input.autocomplete='off';input.placeholder='Ej. marcaciones, perfil, reportes';
-   const status=document.createElement('p');status.setAttribute('role','status');
-   const list=document.createElement('div');list.dataset.agSearchResults='';list.setAttribute('aria-label','Destinos');
+   const status=document.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-atomic','true');
+   const list=document.createElement('div');list.dataset.agSearchResults='';list.setAttribute('role','group');list.setAttribute('aria-label','Resultados de búsqueda');
    const modeLabel=document.createElement('label');modeLabel.htmlFor='ag-search-kind';modeLabel.textContent='Tipo de búsqueda';
    const mode=document.createElement('select');mode.id='ag-search-kind';
    for(const [value,text] of [['destinos','Apartados y funciones'],['spv','SPV'],['documento','Documento exacto'],['nombre','Nombre del cliente']]){
@@ -203,10 +203,11 @@
    });
    d.addEventListener('keydown',e=>{
      if(closing){e.preventDefault();return;}
+     if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
      if(e.key==='Enter'&&e.target===input&&mode.value!=='destinos'){e.preventDefault();if(!submit.disabled)records();return;}
      const items=[...list.querySelectorAll('button,a[href]')];if(!items.length)return;
      const i=items.indexOf(document.activeElement);
-     if(e.target===mode)return; // Preserve native select keyboard behavior.
+     if(e.target!==input&&!items.includes(e.target))return; // Preserve native control behavior.
      if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();items[i<0?(e.key==='ArrowDown'?0:items.length-1):(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();}
      else if(e.key==='Enter'&&e.target===input){e.preventDefault();items[0].click();}
    });
