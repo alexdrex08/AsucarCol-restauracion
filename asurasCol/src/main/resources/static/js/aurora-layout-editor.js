@@ -99,15 +99,15 @@
    const arrows=directions.map(([label,name,x,y])=>{const b=button(label,'ale-direction',()=>step(operation.value,selected,x,y));b.setAttribute('aria-label',name);return b;});
    tools.append(selection,operation,...arrows);
    const remove=allowRemove&&!quickRemove?button(compact?'Quitar':'Quitar widget','ale-remove',()=>{if(selected)perform({kind:'remove',instanceId:selected});}):null;
-   let settings=null;
+   let settings=null,settingsToggle=null;
    if(compact){
      toolbar.className+=' ale-compact';
-     settings=make('details','ale-settings');const summaryButton=make('summary','ale-settings-toggle','⋯');summaryButton.setAttribute('aria-label','Ajustes de posición y tamaño');
+     settings=make('details','ale-settings');const summaryButton=make('summary','ale-settings-toggle','⋯');settingsToggle=summaryButton;summaryButton.setAttribute('aria-label','Ajustes de posición y tamaño');
      settings.append(summaryButton,tools);if(remove)toolbar.append(remove);toolbar.append(settings,cancel,pencil,apply);
      if(toolbarHost)toolbarHost.append(toolbar);else root.append(toolbar);
      root.append(hint,board,status);
    }else{if(remove)tools.append(remove);toolbar.append(pencil,apply,cancel);root.append(toolbar,hint,tools,board,status);}
-   let selected=null,pointer=null,originalFlags=null,destroyed=false;
+   let selected=null,pointer=null,originalFlags=null,destroyed=false,suspended=false;
    const cards=new Map(),labels=new Map(),exits=new Map();
    const descriptor=M.defineSurface(surface).value;
    function announce(text){status.textContent=text;}
@@ -216,13 +216,13 @@
      (compact?apply:selection.disabled?cancel:selection).focus();onEditChange?.(true);
    }
    function perform(op){
-     if(destroyed||pointer)return fail('editor-not-ready');
+     if(destroyed||pointer||suspended)return fail('editor-not-ready');
      const r=S.perform(op);if(r.ok&&op.kind==='add')selected=op.placement.instanceId;
      report(r);render();return r;
    }
-   function step(kind,id,dx,dy){if(!id||pointer||destroyed)return;selected=id;report(S.step(kind,id,dx,dy));render();}
+   function step(kind,id,dx,dy){if(!id||pointer||destroyed||suspended)return;selected=id;report(S.step(kind,id,dx,dy));render();}
    function pointerStart(e,kind,id){
-     if(destroyed||pointer||e.isPrimary===false||e.button!==0||S.state().phase!=='editing')return;
+     if(destroyed||pointer||suspended||e.isPrimary===false||e.button!==0||S.state().phase!=='editing')return;
      const box=board.getBoundingClientRect(),computed=direct?window.getComputedStyle?.(board):null;
      const dimensions=geometry?.();const actualGap=dimensions?.gap??parseFloat(computed?.columnGap),spacing=Number.isFinite(actualGap)&&actualGap>=0?actualGap:gap;
      const measuredColumn=dimensions?.unit??(direct?parseFloat(computed?.gridTemplateColumns):NaN);
@@ -305,25 +305,37 @@
    board.addEventListener('pointercancel',e=>pointerEnd(e,false));
    board.addEventListener('lostpointercapture',e=>pointerEnd(e,false));
    function finish(commit){
-     if(destroyed||S.state().phase!=='editing')return;
+     if(destroyed||S.state().phase!=='editing'||(commit&&suspended))return;
      if(pointer){if(commit)return;const id=pointer.id;S.cancelGesture();releasePointer(id);}
      const r=commit?S.apply():S.cancel();if(!r.ok)return;
-     restoreContent();render();pencil.focus();
+     restoreContent();const wasSuspended=suspended;suspended=false;root.hidden=false;toolbar.hidden=false;render();if(!wasSuspended)pencil.focus();
      announce(commit?'Distribución aplicada en memoria.':'Edición cancelada. Se restauró la distribución original.');
      onEditChange?.(false,commit);
      if(commit&&onApply)onApply(r.value);
    }
    const escape=e=>{
      if(e.key!=='Escape'||e.isComposing||S.state().phase!=='editing'||e.defaultPrevented)return;
-     prevent(e);if(pointer){const id=pointer.id;S.cancelGesture();releasePointer(id);render();announce('Movimiento cancelado.');}
+     prevent(e);if(content&&settings?.open&&!pointer){settings.open=false;settingsToggle.focus();return;}
+     if(pointer){const id=pointer.id;S.cancelGesture();releasePointer(id);render();announce('Movimiento cancelado.');}
      else finish(false);
    };root.addEventListener('keydown',escape);if(toolbarHost)toolbar.addEventListener('keydown',escape);
    host.append(root);render();
+   // Operational surfaces can temporarily show their confirmed content while
+   // keeping the in-memory edit session intact. No commit is possible while paused.
+   function suspend(value){
+     if(destroyed||!content||S.state().phase!=='editing'||suspended===value)return false;
+     if(value&&pointer){const id=pointer.id;S.cancelGesture();releasePointer(id);render();}
+     suspended=value;root.hidden=value;toolbar.hidden=value;
+     if(settings)settings.open=false;
+     if(value){content.hidden=originalFlags.hidden;content.inert=originalFlags.inert;}
+     else{content.hidden=true;content.inert=true;render();}
+     return true;
+   }
    function destroy(){
      if(destroyed)return;destroyed=true;
      if(pointer)releasePointer(pointer.id);S.dispose();restoreContent();clearExits();cards.clear();labels.clear();toolbar.remove();root.remove();
    }
-   return ok(Object.freeze({state:S.state,destroy,perform,selected:()=>selected,open:enter,cancel:()=>finish(false),refresh:render,cancelPointer:()=>{if(pointer){const id=pointer.id;S.cancelGesture();releasePointer(id);render();}}}));
+   return ok(Object.freeze({state:S.state,destroy,perform,suspend,selected:()=>selected,open:enter,cancel:()=>finish(false),refresh:render,cancelPointer:()=>{if(pointer){const id=pointer.id;S.cancelGesture();releasePointer(id);render();}}}));
  }
  window.AuroraLayoutEditor=Object.freeze({version:1,createSession,mount});
 })();

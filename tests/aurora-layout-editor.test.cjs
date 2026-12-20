@@ -107,6 +107,17 @@ edit.fire('click');selector.value='b';selector.fire('change');find(root,'ale-too
 find(root,'ale-tools').children[5].fire('click');check(at(controller.state().candidate,'b').y===1,'direction control works without drag');
 applyButton.fire('click');check(submissions.length===1&&equal(submissions[0],controller.state().base)&&!content.hidden&&input.parentNode===content,'apply callback once, same full content');
 edit.fire('click');cancelButton.fire('click');check(submissions.length===1,'explicit cancel no callback');
+edit.fire('click');const pausedMover=find(board.children[0],'ale-move');
+pausedMover.fire('keydown',{key:'ArrowRight'});
+const pausedCandidate=controller.state().candidate;
+pausedMover.fire('pointerdown',{pointerId:45,clientX:20,clientY:20});board.fire('pointermove',{pointerId:45,clientX:20,clientY:100});
+check(board.hasPointerCapture(45),'gesture active before pause');
+check(controller.suspend(true)&&!board.hasPointerCapture(45)&&controller.state().gesture===null,'pause releases active gesture');
+check(equal(controller.state().candidate,pausedCandidate)&&root.hidden&&!content.hidden&&!content.inert,'pause restores confirmed DOM and retains previous draft');
+check(!controller.perform({kind:'move',instanceId:'a',x:0,y:0}).ok,'paused editor rejects operations');
+applyButton.fire('click');check(submissions.length===1&&controller.state().phase==='editing','paused apply rejected');
+check(controller.suspend(false)&&!root.hidden&&content.hidden&&content.inert&&equal(controller.state().candidate,pausedCandidate),'resume retains canonical candidate');
+controller.cancel();check(!content.hidden&&!content.inert&&submissions.length===1,'cancel after resume restores content');
 edit.fire('click');controller.destroy();check(host.children.length===0&&!content.hidden&&!content.inert&&controller.state().phase==='closed','destroy cleans up and restores original');
 controller.destroy();check(host.children.length===0,'idempotent cleanup');
 content.hidden=true;content.inert=true;const c2=ok(A.mount({host,content,surface,grid,candidate:base}),'mount hidden content');find(host,'ale-edit').fire('click');c2.destroy();check(content.hidden&&content.inert,'preexisting content flags restored');

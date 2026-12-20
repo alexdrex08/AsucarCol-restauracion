@@ -94,3 +94,6 @@ Informes de usuario: a5b7bc3 15/18 (móvil discrepante), 4fdfbb8 14/14, 7b334bb 
 
 ## 6.3 P5 aprobado / 6.4 P1 Aurora Search Material
 3769d83 aprobado 16/16, incluido MySQL dedicado. NAV-P4-04 y AGB-REF-001 (parcial), ACC-001: tinte específico de resultados con límite de contraste, separación visual de controles y estados, adaptación horizontal/estrecha, teclado nativo, IME y anuncios. Conserva ausencia de hover, búsqueda y permisos, selector Home y animaciones. 3855 Refinement, 43 Motion, 54/54 JS; visual y Maven/LAB pendientes. Ver 58. NOV-001 y AGB-REF-001 general abiertos.
+
+## 6.4 P1 aprobado / P2 Operational Continuity
+9ebed7d aprobado 13/13 por usuario, NAV-P4-04 cerrado. P2 LAY-002/003/004, ACC-001 y AGB-REF-001 parcial: pausa reversible de edición al estrechar contenedor, protección de borrador y reconciliación tras Home, restauración de bfcache, Escape de ajustes y controles/material operativos. 134 Editor, 67 Operational Layout, 54/54 JS; visual y Maven/LAB pendientes. NOV-001 siguiente, no iniciado.

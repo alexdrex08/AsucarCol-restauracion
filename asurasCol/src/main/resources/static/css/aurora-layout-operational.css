@@ -34,3 +34,24 @@
 @keyframes alo-editor-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.alo-editor-host .ale-board:not([hidden]){animation:none}.alo-editor-host .ale-card{transition:none}}
 .alo-editor-host .ale-card[data-lifted="true"]{z-index:3;box-shadow:0 14px 28px #172f4240}
+
+/* 6.4 P2: calm operational editing, scoped away from Home and business content. */
+.alo-controls .alo-actions[hidden],.alo-controls .alo-actions [hidden],.alo-editor-host .aurora-layout-editor[hidden]{display:none!important}
+.alo-controls .alo-actions{max-width:100%;min-width:0;gap:3px;padding:3px 5px;color:var(--ag-sense-text,var(--mc-text))}
+.alo-controls .alo-actions>button,.alo-controls .ale-compact button,.alo-controls .ale-settings-toggle{min-height:44px}
+.alo-controls .ale-settings-toggle{min-width:44px}
+.alo-controls .alo-actions :is(button,summary,select):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.alo-controls .ale-settings .ale-tools{max-width:calc(100vw - 24px);color:var(--ag-sense-text,var(--mc-text))}
+.alo-editor-host .ale-card{background:var(--ag-sense-surface,var(--mc-surface));color:var(--ag-sense-text,var(--mc-text));border-color:var(--glass-edge);-webkit-backdrop-filter:blur(8px)}
+.alo-editor-host .ale-card[data-selected="true"]{border-color:currentColor}
+.alo-editor-host .ale-move{padding:8px 48px 8px 12px}
+.alo-editor-host .ale-title{font-size:.88rem;white-space:normal;overflow-wrap:anywhere}
+.alo-editor-host .ale-geometry{color:var(--ag-sense-muted,var(--mc-text-muted));font-variant-numeric:tabular-nums}
+.alo-editor-host .ale-resize{width:44px;height:44px}
+.alo-note{max-width:100%;overflow-wrap:anywhere;color:var(--mc-text-muted)}
+[data-aurora-layout].alo-arranged [data-layout-section]{overflow-wrap:anywhere}
+@media(max-width:480px){.alo-controls .alo-actions{border-radius:20px}.alo-controls .alo-note{text-align:start}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+ .alo-controls .alo-actions,.alo-editor-host .ale-card{background:var(--ag-sense-solid,var(--mc-surface));backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@media(forced-colors:active){.alo-controls .alo-actions,.alo-editor-host .ale-card{border:1px solid CanvasText;background:Canvas;color:CanvasText;box-shadow:none}.alo-editor-host .ale-card[data-selected="true"]{border:2px solid Highlight}.alo-note,.alo-editor-host .ale-geometry{color:CanvasText}}

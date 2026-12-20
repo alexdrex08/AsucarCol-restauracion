@@ -39,12 +39,12 @@
  function controls(entry){
    destroyEditor(entry);
    const ready=entry.snapshot&&entry.client.state().status==='ready'&&!entry.busy;
-   entry.reset.hidden=false;entry.reset.disabled=!ready;entry.retry.hidden=!!ready||entry.busy;
+   entry.pauseCancel.hidden=true;entry.reset.hidden=false;entry.reset.disabled=!ready;entry.retry.hidden=!!ready||entry.busy;
    entry.editorHost.hidden=true;
    if(!ready||!entry.wide)return;
    const base=entry.snapshot.layouts[entry.id]||P.defaultCandidate(entry.id,entry.snapshot.revision);
    const mounted=E.mount({host:entry.editorHost,content:entry.group,...entry.descriptor,candidate:base,cellHeight:82,
-     compact:true,animateReflow:true,direct:true,toolbarHost:entry.actions,summary:p=>({title:labels[p.sectionType]}),onEditChange:(editing,commit)=>{entry.reset.hidden=editing;if(!editing&&!commit&&entry.needsReload)queueMicrotask(()=>{if(valid(entry))void load(entry);});},onApply:c=>{void save(entry,c);}});
+     compact:true,animateReflow:true,direct:true,toolbarHost:entry.actions,summary:p=>({title:labels[p.sectionType]}),onEditChange:(editing,commit)=>{entry.reset.hidden=editing;if(!editing&&!commit){if(!entry.wide){controls(entry);status(entry,'Edición cancelada. La organización guardada se conserva.');entry.reset.focus({preventScroll:true});}if(entry.needsReload)queueMicrotask(()=>{if(valid(entry))void load(entry);});}},onApply:c=>{void save(entry,c);}});
    if(!mounted.ok){status(entry,'No se pudo iniciar la edición. Se conserva la vista.');return;}
    entry.editor=mounted.value;entry.editorHost.hidden=false;
  }
@@ -56,11 +56,22 @@
    if(!valid(entry))return;
    const wide=entry.group.parentElement.clientWidth>=780;
    if(wide===entry.wide)return;
-   const wasEditing=entry.editor?.state().phase==='editing';
-   entry.wide=wide;entry.group.classList.toggle('alo-wide',wide);controls(entry);
-   if(!wide)status(entry,wasEditing?'Edición cancelada por cambio de tamaño. La organización guardada se conserva.':'Vista adaptada. Edita la organización en una pantalla más amplia.');
+   const editing=entry.editor?.state().phase==='editing';
+   entry.wide=wide;entry.group.classList.toggle('alo-wide',wide);
+   if(editing){
+     // Preserve the confirmed layout on narrow screens, while the edit stays in memory.
+     const focused=document.activeElement;
+     const hadFocus=!!focused&&(entry.actions.contains(focused)||entry.editorHost.contains(focused));
+     if(wide)entry.editorHost.hidden=false;
+     entry.editor.suspend(!wide);entry.editorHost.hidden=!wide;entry.pauseCancel.hidden=wide;
+     entry.reset.hidden=true;
+     status(entry,wide?(entry.needsReload?'Home se guardó. Termina o cancela esta edición antes de recargar la organización.':'Edición retomada. Los cambios no se guardan todavía.'):'Edición en pausa. Amplía la pantalla para retomarla o cancela los cambios.');
+     if(hadFocus)(wide?entry.actions.querySelector('.ale-apply'):entry.pauseCancel)?.focus({preventScroll:true});
+     return;
+   }
+   controls(entry);
+   if(!wide)status(entry,'Vista adaptada. Edita la organización en una pantalla más amplia.');
    else if(entry.snapshot&&!entry.busy)status(entry,'');
-   if(wasEditing&&entry.needsReload&&!entry.busy)void load(entry);
  }
  async function load(entry){
    if(!valid(entry)||entry.busy)return;
@@ -129,12 +140,12 @@
    let client;try{client=P.createClient({base,identity});}catch{return;}
    // Editor host must be a direct sibling of the operational content.
    const host=make('div','alo-controls'),editorHost=make('div','alo-editor-host');
-   const note=make('p','alo-note');note.setAttribute('role','status');
+   const note=make('p','alo-note');note.setAttribute('role','status');note.setAttribute('aria-atomic','true');
    const actions=make('div','alo-actions');
    const entry={view,group,id,nodes,ids,descriptor,client,host,editorHost,note,actions,wide:undefined,busy:false,needsReload:false,reconciling:false,snapshot:null};
    entry.retry=button('Recargar organización',()=>load(entry));
    entry.reset=button('Restablecer',()=>reset(entry));entry.reset.setAttribute('aria-label','Restablecer todas las organizaciones');
-   entry.reset.classList.add('alo-reset');actions.append(entry.retry,entry.reset);host.append(actions,note);group.before(host,editorHost);
+   entry.reset.classList.add('alo-reset');entry.pauseCancel=button('Cancelar edición',()=>{if(valid(entry)&&!entry.wide)entry.editor?.cancel();});entry.pauseCancel.classList.add('alo-pause-cancel');entry.pauseCancel.hidden=true;actions.append(entry.retry,entry.reset,entry.pauseCancel);host.append(actions,note);group.before(host,editorHost);
    // Keep editorHost independent so the layout engine's sibling contract stays intact.
    active=entry;
    resize(entry);
@@ -153,10 +164,11 @@
    const entry=active;if(!entry||!valid(entry))return;
    entry.needsReload=true;
    if(entry.busy)return;
-   if(entry.editor?.state().phase==='editing'){status(entry,'Home se guardó. Termina o cancela esta edición antes de recargar la organización.');return;}
+   if(entry.editor?.state().phase==='editing'){status(entry,entry.wide?'Home se guardó. Termina o cancela esta edición antes de recargar la organización.':'Home se guardó. La edición sigue en pausa; amplía la pantalla o cancela los cambios.');return;}
    void load(entry);
  });
  window.addEventListener('beforeunload',e=>{if(dirty()&&!window.AuroraConfirm?.leaving()){e.preventDefault();e.returnValue='';}});
  window.addEventListener('pagehide',dispose);
+ window.addEventListener('pageshow',e=>{if(e.persisted)scan();});
  scan();
 })();

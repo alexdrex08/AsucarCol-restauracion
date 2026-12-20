@@ -1,0 +1,13 @@
+# Sprint 6.4 P2 — Aurora Operational Continuity & Accessibility
+
+P1 (9ebed7d) aprobado por el usuario 13/13, incluido Maven/LAB, ambos temas, iPhone/iPad, búsqueda comercial/local y selector de accesos. Se cierra NAV-P4-04 según aceptación; AGB-REF-001 general permanece en refinamiento.
+
+## Alcance
+- Inicio y Marcaciones mantienen edición completa con ancho del contenedor >=780 px. Una edición activa al estrechar la vista se pausa en memoria: se muestra el contenido confirmado, se ocultan los controles y el tablero de edición, se cancela únicamente el gesto en curso y se mantiene el último borrador confirmado por el editor. No se guarda ni se cambia la geometría persistida. Se puede cancelar explícitamente o ampliar el contenedor para continuar. Una pantalla estrecha que no tiene un borrador activo sigue en modo lectura; no se habilita edición móvil operativa desde cero.
+- La guarda de cambios pendientes sigue vigente durante la pausa si hay modificaciones. Los commits de Home no descartan el borrador; al reanudar y guardar se usa la reconciliación de revisión aprobada en 6.3 P5. Revocación/unmount elimina el editor temporal y restaura los nodos originales. Si el navegador restaura la página desde bfcache tras pagehide, se vuelve a montar con una lectura autorizada; no se restaura un borrador descartado al salir.
+- El menú de ajustes de posición y tamaño de vistas operativas responde a Escape cerrando el desplegable antes de cancelar la edición. Controles táctiles de 44 px, títulos de resumen que pueden envolver, material basado en Cristal Sense, estado anunciado y fallback de contraste/transparencia. Mantener el alcance de la CSS exclusivamente operativo. No añadir datos a los resúmenes ni clonar formularios. No cambiar Home, Search, API, BD, catálogo, permisos, preferencias de privacidad o dependencias.
+
+## Evidencia
+134 comprobaciones Layout Editor (sesión y puntero simulados), 67 Operational Layout (DOM/HTTP simulados), 54/54 suites JavaScript. Pruebas añadidas: pausa con captura activa, rechazo de escritura, reanudación conservando DOM/candidato, cancelación de pausa, Escape, Home commit durante pausa y rebase, bfcache idempotente. No son mediciones de navegador, teclado real o hardware. Maven, LAB y revisión visual pendientes: entorno de edición sin Maven ni ejecutable Chromium. Es obligatorio validar ancho/orientación, focus, temas, lectura móvil, guardado/cancelación, cambios pendientes y no regresión. Sin despliegue.
+
+Siguiente P3 NOV-001: novedades en inicio de sesión y acceso voluntario desde Perfil según alcance original; después calidad/cierre de 6.4 y Azoe 2.
