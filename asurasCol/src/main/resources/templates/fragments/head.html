@@ -93,6 +93,8 @@
     <link rel="stylesheet" th:href="@{/css/aurora-tables.css}">
     <link rel="stylesheet" th:href="@{/css/aurora-hotfix.css}">
     <meta th:if="${auroraGlassBeta}" name="asuras-glass-beta" content="1">
+    <link th:if="${auroraGlassBeta}" rel="stylesheet" th:href="@{/css/aurora-news.css}">
+    <script th:if="${auroraGlassBeta}" th:src="@{/js/aurora-news.js}" defer></script>
     <link th:if="${auroraGlassBeta}" rel="stylesheet" th:href="@{/css/aurora-home-control-beta.css}">
     <script th:src="@{/js/aurora-tables.js}" defer></script>
     <link rel="stylesheet" th:href="@{/css/aurora-navigation-experience.css}">

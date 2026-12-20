@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(titulo='Novedades de Asuras')}"></head>
+<body class="toggled">
+<header th:replace="~{fragments/header :: header}"></header>
+<div class="d-flex" id="wrapper">
+    <div th:replace="~{fragments/sidebar :: menu}"></div>
+    <div id="page-content-wrapper">
+        <main class="container-fluid ag-news-page">
+            <a th:href="@{/perfil}" data-ag-full-navigation class="ag-news-back">← Mi perfil</a>
+            <header class="ag-news-heading">
+                <p class="ag-news-version">AsurasCol 4 · Beta LAB</p>
+                <h1>Novedades</h1>
+                <p>Consulta los cambios de la aplicación. Esta beta sigue en validación local.</p>
+            </header>
+            <div th:replace="~{fragments/flash :: notice('success', ${mensaje})}"></div>
+            <div th:replace="~{fragments/flash :: notice('error', ${error})}"></div>
+            <section class="ag-news-surface ag-news-pref" th:if="${newsAdmin}" aria-labelledby="ag-news-pref-title">
+                <h2 id="ag-news-pref-title">Aviso al iniciar sesión</h2>
+                <p>Configuración global para las cuentas de esta instalación. Desactivarla no impide consultar esta página desde Perfil.</p>
+                <form th:if="${newsPreferenceAvailable}" method="post" th:action="@{/novedades/preferencia}">
+                    <fieldset>
+                        <legend class="visually-hidden">Mostrar novedades al iniciar sesión</legend>
+                        <label><input type="radio" name="activo" value="true" th:checked="${newsAutomatic}" required> Mostrar</label>
+                        <label><input type="radio" name="activo" value="false" th:checked="${!newsAutomatic}" required> No mostrar</label>
+                    </fieldset>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </form>
+                <p th:unless="${newsPreferenceAvailable}" role="status">No se pudo consultar la configuración. Recarga la página para intentarlo de nuevo.</p>
+            </section>
+            <section class="ag-news-surface ag-news-release" aria-labelledby="ag-news-latest">
+                <p class="ag-news-version">Sprint 6.4 · P3 · En validación</p>
+                <h2 id="ag-news-latest">Aurora Refinement</h2>
+                <h3>Novedades</h3>
+                <p>Aviso breve al iniciar sesión y consulta completa desde Perfil, con control administrativo del aviso automático.</p>
+                <h3>Mejoras aprobadas · P1 y P2</h3>
+                <ul>
+                    <li>Búsqueda con jerarquía visual, cristal diferenciado, teclado y adaptación móvil.</li>
+                    <li>Edición operativa en pausa al estrechar la pantalla; reanudación y cancelación sin guardar automáticamente.</li>
+                    <li>Controles de edición accesibles y recuperación al regresar desde el historial del navegador.</li>
+                </ul>
+            </section>
+            <section class="ag-news-surface ag-news-release" aria-labelledby="ag-news-workspace">
+                <p class="ag-news-version">Sprint 6.3 · Aprobado</p>
+                <h2 id="ag-news-workspace">Home Workspace</h2>
+                <ul>
+                    <li>Tablero personal con widgets de Marcaciones, Restauraciones, estadísticas, imágenes y accesos rápidos.</li>
+                    <li>Galería por categorías, tamaños, Favoritos y accesos personalizados.</li>
+                    <li>Edición, persistencia por cuenta y adaptación táctil con páginas accesibles.</li>
+                </ul>
+            </section>
+            <section class="ag-news-surface ag-news-release" aria-labelledby="ag-news-nav">
+                <p class="ag-news-version">Sprints 6.1–6.2 · Aprobados</p>
+                <h2 id="ag-news-nav">Navegación y motor de organización</h2>
+                <ul>
+                    <li>Navbar, Sidebar y búsqueda de apartados, restauraciones y clientes con permisos y datos protegidos.</li>
+                    <li>Modelos de widgets, colocación, redistribución y edición con cancelación de cambios.</li>
+                </ul>
+            </section>
+            <section class="ag-news-surface ag-news-release" aria-labelledby="ag-news-base">
+                <p class="ag-news-version">Base de la aplicación · 3.3.1</p>
+                <h2 id="ag-news-base">Aurora Foundation</h2>
+                <p>Restauraciones, Marcaciones, Workspace, Dock, Azoe 1.0.1, protección de borradores y ajustes de interfaz. La numeración de la beta no modifica la versión del artefacto: <span th:text="${appVersion}">3.3.1</span>.</p>
+            </section>
+        </main>
+    </div>
+</div>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<script th:replace="~{fragments/scripts :: scripts}"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+/* Aurora Novedades — only beta, independent of business widgets and navigation. */
+.ag-news-page{max-width:900px;margin:0 auto;padding:clamp(16px,4vw,40px);padding-block-start:clamp(28px,5vw,64px)}
+.ag-news-heading{margin:20px 0 24px}
+.ag-news-heading h1{font-size:clamp(1.8rem,4vw,2.5rem);margin:0 0 .5rem}
+.ag-news-version{font-size:.8rem;font-weight:600;color:var(--ag-sense-muted,var(--mc-text-muted));margin:0 0 .35rem}
+.ag-news-surface{color:var(--ag-sense-text,var(--mc-text));background:var(--ag-sense-solid,var(--mc-surface));border:1px solid var(--glass-edge);border-radius:24px;box-shadow:inset 0 1px 0 var(--ag-optic-top,var(--glass-edge)),0 8px 28px var(--ag-optic-shade,#172f4220)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .ag-news-surface{background:var(--ag-sense-chrome,var(--glass-strong));backdrop-filter:blur(var(--ag-sense-chrome-blur,16px));-webkit-backdrop-filter:blur(var(--ag-sense-chrome-blur,16px))}
+}
+.ag-news-page .ag-news-surface{padding:clamp(16px,3vw,26px);margin-bottom:16px;overflow-wrap:anywhere}
+.ag-news-page h2{font-size:1.25rem;margin:0 0 .7rem}
+.ag-news-page h3{font-size:1rem;margin:1rem 0 .35rem}
+.ag-news-page ul{padding-inline-start:1.25rem;margin-bottom:0}
+.ag-news-page li+li{margin-top:.45rem}
+.ag-news-page .ag-news-back{display:inline-flex;align-items:center;min-height:44px}
+.ag-news-pref form,.ag-news-pref fieldset{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.ag-news-pref fieldset{border:0;padding:0;margin:0}
+.ag-news-pref label{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:4px 8px;cursor:pointer}
+.ag-news-pref input{width:1.2rem;height:1.2rem;accent-color:var(--glass-accent)}
+.ag-news-modal .modal-dialog{width:min(520px,calc(100% - 24px));max-width:520px;margin-inline:auto}
+#ag-news-modal .modal-content{max-height:calc(100dvh - 28px);overflow:hidden;background:var(--ag-sense-solid,var(--mc-surface))!important;color:var(--ag-sense-text,var(--mc-text))!important;border-radius:24px!important}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#ag-news-modal .modal-content{background:var(--ag-sense-chrome,var(--glass-strong))!important}body:has(#ag-news-modal.show)>.modal-backdrop{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);background:rgba(18,30,44,.35);opacity:1}}
+.ag-news-modal .modal-header,.ag-news-modal .modal-footer{border:0;padding:16px 20px}
+.ag-news-modal .modal-body{padding:0 20px;overscroll-behavior:contain}
+.ag-news-modal h2{font-size:1.35rem}
+.ag-news-close{border:0;background:transparent;color:inherit;border-radius:50%;font:inherit;font-size:1.5rem;min-width:44px;min-height:44px}
+.ag-news-summary{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.ag-news-summary li{display:grid;gap:4px;padding:10px 12px;border-radius:14px;border:1px solid var(--glass-edge)}
+.ag-news-summary span{font-size:.9rem;line-height:1.45}
+.ag-news-actions{gap:8px;flex-wrap:wrap}
+.ag-news-page .btn,.ag-news-modal .btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.ag-news-page :focus-visible,.ag-news-modal :focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:480px){.ag-news-modal .modal-header,.ag-news-modal .modal-footer{padding:12px}.ag-news-modal .modal-body{padding:0 12px}.ag-news-actions>*{flex:1}}
+@media(prefers-reduced-motion:reduce){.ag-news-modal .modal-dialog{transition:none!important;animation:none!important}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){.ag-news-surface{background:var(--ag-sense-solid,var(--mc-surface));backdrop-filter:none;-webkit-backdrop-filter:none}#ag-news-modal .modal-content{background:var(--ag-sense-solid,var(--mc-surface))!important}body:has(#ag-news-modal.show)>.modal-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none;background:#0008}}
+@media(forced-colors:active){.ag-news-surface,.ag-news-summary li{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}.ag-news-version{color:CanvasText}#ag-news-modal .modal-content{background:Canvas!important;color:CanvasText!important;border:1px solid CanvasText!important;box-shadow:none!important}}

@@ -1,0 +1,27 @@
+<th:block xmlns:th="http://www.thymeleaf.org">
+    <div th:fragment="summary" th:if="${mostrarNovedadesAhora}" class="modal fade ag-news-modal" id="ag-news-modal"
+         data-ag-news-auto="true" tabindex="-1" aria-labelledby="ag-news-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content ag-news-surface">
+                <div class="modal-header">
+                    <div>
+                        <p class="ag-news-version">AsurasCol 4 · Beta LAB</p>
+                        <h2 class="modal-title" id="ag-news-title">Novedades de Aurora</h2>
+                    </div>
+                    <button type="button" class="ag-news-close" data-bs-dismiss="modal" aria-label="Cerrar novedades">×</button>
+                </div>
+                <div class="modal-body">
+                    <ul class="ag-news-summary">
+                        <li><strong>Home Workspace</strong><span>Organiza widgets, estadísticas y accesos personalizados.</span></li>
+                        <li><strong>Aurora Search</strong><span>Encuentra apartados, restauraciones y clientes desde un mismo lugar.</span></li>
+                        <li><strong>Edición continua</strong><span>Retoma tus cambios al volver a una pantalla amplia.</span></li>
+                    </ul>
+                </div>
+                <div class="modal-footer ag-news-actions">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Continuar</button>
+                    <a class="btn btn-primary" th:href="@{/novedades}" data-ag-full-navigation>Ver más</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>

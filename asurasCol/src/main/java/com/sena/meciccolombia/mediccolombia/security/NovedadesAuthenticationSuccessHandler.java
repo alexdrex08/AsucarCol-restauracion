@@ -34,8 +34,14 @@ public class NovedadesAuthenticationSuccessHandler implements AuthenticationSucc
         request.getSession().removeAttribute("com.sena.meciccolombia.mediccolombia.web.controller.view.AzoeController.tratoDiferido");
         request.getSession().removeAttribute("com.sena.meciccolombia.mediccolombia.web.controller.view.AzoeController.conversation");
         request.getSession().removeAttribute("com.sena.meciccolombia.mediccolombia.web.controller.view.AzoeController.conversation.owner");
-        String valor = configuracionService.obtenerValor("NOVEDADES_AL_INICIAR");
-        boolean activo = valor == null || "true".equalsIgnoreCase(valor.trim());
+        request.getSession().removeAttribute("novedadesMostrar");
+        boolean activo = false;
+        try {
+            String valor = configuracionService.obtenerValor("NOVEDADES_AL_INICIAR");
+            activo = valor == null || "true".equalsIgnoreCase(valor.trim());
+        } catch (RuntimeException e) {
+            // An unavailable preference must never prevent an authenticated login.
+        }
 
         if (activo) {
             request.getSession().setAttribute("novedadesMostrar", true);

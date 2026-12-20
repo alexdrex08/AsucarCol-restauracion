@@ -97,3 +97,6 @@ Informes de usuario: a5b7bc3 15/18 (móvil discrepante), 4fdfbb8 14/14, 7b334bb 
 
 ## 6.4 P1 aprobado / P2 Operational Continuity
 9ebed7d aprobado 13/13 por usuario, NAV-P4-04 cerrado. P2 LAY-002/003/004, ACC-001 y AGB-REF-001 parcial: pausa reversible de edición al estrechar contenedor, protección de borrador y reconciliación tras Home, restauración de bfcache, Escape de ajustes y controles/material operativos. 134 Editor, 67 Operational Layout, 54/54 JS; visual y Maven/LAB pendientes. NOV-001 siguiente, no iniciado.
+
+## 6.4 P2 aprobado / P3 Aurora Novedades
+8ae6abb aprobado 14/14. NOV-001 y ACC-001: aviso resumido de login, página de historial accesible voluntariamente desde Perfil, preferencia global existente solo administrador con CSRF, fallback ante error y respeto de recuperación; beta protegida y legado preservado. 33 News, 55/55 JS; 6 pruebas AuroraNewsTest y ampliación de Shield pendientes de Maven, revisión LAB pendiente. No cerrar NOV-001 hasta validación.

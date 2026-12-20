@@ -88,7 +88,8 @@
                                     <i class="fa-solid fa-trash-can me-1"></i> Eliminar foto
                                 </button>
 
-                                <button type="button" class="btn btn-sm btn-outline-primary w-100 mt-2"
+                                <a th:if="${auroraGlassBeta}" th:href="@{/novedades}" data-ag-full-navigation class="btn btn-sm btn-outline-primary w-100 mt-2">Ver novedades</a>
+                                <button th:unless="${auroraGlassBeta}" type="button" class="btn btn-sm btn-outline-primary w-100 mt-2"
                                     onclick="abrirNovedadesManualmente()">
                                     <i class="fa-solid fa-gift me-1"></i> Ver novedades
                                 </button>

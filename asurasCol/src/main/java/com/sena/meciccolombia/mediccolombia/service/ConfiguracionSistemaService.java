@@ -14,5 +14,9 @@ public interface ConfiguracionSistemaService {
 
     void actualizar(String clave, String valor);
 
+    default void guardarNovedades(boolean activo) {
+        actualizar("NOVEDADES_AL_INICIAR", Boolean.toString(activo));
+    }
+
     void actualizarLote(Map<String, String> valores);
 }

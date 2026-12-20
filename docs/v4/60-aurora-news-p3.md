@@ -1,0 +1,14 @@
+# Sprint 6.4 P3 — Aurora Novedades (NOV-001)
+
+P2 (8ae6abb) aprobado 14/14 por informe de usuario, incluidas las 54 suites JS, Maven y LAB, pausa/reanudación, edición y continuidad.
+
+## Entrega
+- En beta, tras autenticación exitosa, el aviso de novedades presenta tres bloques breves de cambios aprobados en una superficie Aurora Glass. Se puede cerrar o abrir «Ver más». Se usa Bootstrap ya presente, Cristal Sense, contraste y transparencia reducida, foco de retorno y scroll interno; sin librerías, gestos ni efectos globales nuevos.
+- /novedades es una vista dedicada fuera del catálogo de navegación. Desde Perfil se accede directamente aunque el aviso automático esté desactivado. La cronología estática diferencia la base 3.3.1, sprints aprobados y P3 pendiente de validar. No cambia versión runtime, no anuncia Azoe 2 como entregada. Las descripciones se mantienen en el repositorio, no son contenido editable por el administrador.
+- El administrador puede activar o desactivar globalmente el aviso para siguientes inicios de sesión; se reutiliza NOVEDADES_AL_INICIAR de configuracion_sistema, valor predeterminado existente true si falta, y se crea solamente esa fila si no existía al guardar. No hay migración ni nueva tabla. El POST requiere rol ADMIN, CSRF de Spring y valor literal true/false; no recibe clave arbitraria. La vista exige autenticación y beta activa. Errores de lectura/escritura se distinguen de una confirmación. La configuración estable y el antiguo modal quedan conservados fuera de beta.
+- Se limpia la señal anterior al autenticar, incluso con preferencia desactivada o indisponible. La señal beta se consume de forma sincronizada únicamente en GET de documento principal, no en peticiones de recursos, fetch o prefetch identificables. El cliente la consume una vez. Diálogos, recuperación de Workspace o borradores activos tienen prioridad: en esas condiciones el aviso automático se omite y la lectura manual sigue disponible. No se recogen vistas, datos personales, cookies ni analítica nuevos.
+
+## Validación
+33 comprobaciones Aurora News (DOM simulado y contratos), 55/55 suites JS. Se añadieron seis pruebas AuroraNewsTest de controlador, fila/configuración, consumo y login, más una prueba de permisos/CSRF en AuroraShieldSecurityTest con cadena real. Maven/JDK, LAB y renderizado real no disponibles en entorno de edición; ejecutar en LAB. Verificar aviso activado/desactivado tras volver a iniciar sesión, cierre/recarga y navegación atrás, Perfil, rol empleado, POST no autorizado y sin CSRF mediante pruebas, fallos de preferencia, ambos temas y móvil, continuidad de Workspace y comportamiento con beta desactivada. No validar producción ni declarar NOV-001 cerrado hasta aprobación.
+
+Siguiente P4 Quality & Regression: cierre refinamiento de Aurora y gate de inicio de Azoe 2 en 6.5.

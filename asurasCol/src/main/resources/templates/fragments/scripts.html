@@ -8,9 +8,14 @@
     <script th:src="@{/js/main.js}"></script>
     <script th:src="@{/js/mostrarMensaje.js}"></script>
 
+    <th:block th:unless="${auroraGlassBeta}">
     <th:block th:replace="~{fragments/novedades-modal :: novedadesEstilos}"></th:block>
     <th:block th:replace="~{fragments/novedades-modal :: modalNovedades}"></th:block>
     <th:block th:replace="~{fragments/novedades-modal :: novedadesScripts}"></th:block>
+    </th:block>
+    <th:block th:if="${auroraGlassBeta}">
+        <th:block th:replace="~{fragments/aurora-news :: summary}"></th:block>
+    </th:block>
 
 
     <script th:inline="javascript">

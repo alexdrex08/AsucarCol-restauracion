@@ -61,6 +61,7 @@ public class SecurityConfig {
                                 "/img/**",
                                 "/fonts/**")
                         .permitAll()
+                        .requestMatchers("/novedades/preferencia").hasRole("ADMIN")
                         .requestMatchers("/auth/register","/debug/**","/api/alertas/generar-alerta").hasRole("ADMIN")
                         .requestMatchers(org.springframework.http.HttpMethod.POST,"/usuarios","/usuarios/*/actualizar","/usuarios/*/eliminar","/usuarios/*/estado","/usuarios/*/restablecer-contrasena","/perfil/usuarios/*/estado","/configuracion/sistema","/productos/nuevo","/productos/editar/*","/productos/eliminar/*","/productos/alertas/*/resolver","/clientes/*/eliminar","/proveedores/*/eliminar").hasRole("ADMIN")
                         .requestMatchers(org.springframework.http.HttpMethod.POST,"/api/productos","/api/productos/**","/api/estado_usuarios","/api/estado_usuarios/**","/api/tipo_estados","/api/tipo_estados/**").hasRole("ADMIN")

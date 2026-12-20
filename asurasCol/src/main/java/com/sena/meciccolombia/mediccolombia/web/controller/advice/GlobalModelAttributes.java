@@ -129,13 +129,22 @@ public class GlobalModelAttributes {
     }
 
     @ModelAttribute("mostrarNovedadesAhora")
-    public boolean mostrarNovedadesAhora(HttpSession session) {
-        Object flag = session.getAttribute("novedadesMostrar");
-        if (Boolean.TRUE.equals(flag)) {
-            session.removeAttribute("novedadesMostrar");
-            return true;
+    public boolean mostrarNovedadesAhora(HttpSession session, jakarta.servlet.http.HttpServletRequest request) {
+        if (auroraGlassBetaEnabled) {
+            // Only the actual login landing document can consume this one-shot flag.
+            if (!auroraGlassBeta() || !"GET".equals(request.getMethod())
+                || ! (request.getContextPath() + "/principal").equals(request.getRequestURI())) return false;
+            String destination = request.getHeader("Sec-Fetch-Dest");
+            if (destination != null && !"document".equals(destination)) return false;
+            if (request.getHeader("Sec-Purpose") != null || request.getHeader("Purpose") != null) return false;
         }
-        return false;
+        synchronized (session) {
+            if (Boolean.TRUE.equals(session.getAttribute("novedadesMostrar"))) {
+                session.removeAttribute("novedadesMostrar");
+                return true;
+            }
+            return false;
+        }
     }
 
     // ── helpers privados ──────────────────────────────────────────────

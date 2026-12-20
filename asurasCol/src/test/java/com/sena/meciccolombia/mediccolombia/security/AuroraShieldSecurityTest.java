@@ -38,6 +38,8 @@ class AuroraShieldSecurityTest {
     // Test-only endpoints: exercise real filters without database mutations.
     @RestController
     static class Endpoints {
+        @GetMapping("/novedades") String news(){return "ok";}
+        @PostMapping("/novedades/preferencia") String newsPreference(){return "ok";}
         @GetMapping("/api/aurora/layouts") String layoutRead(){return "ok";}
         @PutMapping("/api/aurora/layouts/home-workspace") String layoutSave(){return "ok";}
         @PostMapping("/api/aurora/layouts/reset") String layoutReset(){return "ok";}
@@ -98,6 +100,13 @@ class AuroraShieldSecurityTest {
         mvc.perform(delete("/api/usuario/1/foto").with(user("u").roles("USER")).with(csrf().asHeader())).andExpect(status().isOk());
         mvc.perform(post("/azoe").with(user("u").roles("USER"))).andExpect(status().isForbidden());
         mvc.perform(post("/azoe").with(user("u").roles("USER")).with(csrf())).andExpect(status().isOk());
+    }
+    @Test void newsOnlyAdminMayChangeGlobalPreference() throws Exception {
+        mvc.perform(get("/novedades")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/novedades").with(user("u").roles("USER"))).andExpect(status().isOk());
+        mvc.perform(post("/novedades/preferencia").with(user("a").roles("ADMIN"))).andExpect(status().isForbidden());
+        mvc.perform(post("/novedades/preferencia").with(user("u").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post("/novedades/preferencia").with(user("a").roles("ADMIN")).with(csrf())).andExpect(status().isOk());
     }
     @Test void layoutEndpointsUseActualSecurityChain() throws Exception {
         mvc.perform(get("/api/aurora/layouts")).andExpect(status().is3xxRedirection());
@@ -190,3 +199,4 @@ class AuroraShieldSecurityTest {
             .andExpect(redirectedUrl("/auth/login?error"));
     }
 }
+

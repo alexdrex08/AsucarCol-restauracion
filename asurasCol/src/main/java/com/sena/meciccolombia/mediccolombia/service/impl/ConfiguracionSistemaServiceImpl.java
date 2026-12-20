@@ -52,6 +52,17 @@ public class ConfiguracionSistemaServiceImpl implements ConfiguracionSistemaServ
 
     @Override
     @Transactional
+    public void guardarNovedades(boolean activo) {
+        ConfiguracionSistema config = configuracionDAO.findByClave("NOVEDADES_AL_INICIAR")
+                .orElseGet(() -> ConfiguracionSistema.builder()
+                        .clave("NOVEDADES_AL_INICIAR").descripcion("Mostrar novedades al iniciar sesión")
+                        .categoria("SISTEMA").build());
+        config.setValor(Boolean.toString(activo));
+        configuracionDAO.saveAndFlush(config);
+    }
+
+    @Override
+    @Transactional
     public void actualizarLote(Map<String, String> valores) {
         valores.forEach((clave, valor) -> {
             if (valor != null && !valor.isBlank()) {
