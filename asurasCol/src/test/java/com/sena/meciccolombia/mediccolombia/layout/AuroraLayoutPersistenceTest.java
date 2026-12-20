@@ -74,7 +74,7 @@ class AuroraLayoutPersistenceTest {
         assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"["+placement(WIDGET,"restauraciones-recientes",0,0,4,1)+"]"))));
     }
     @Test void chartsAllowReviewedFormatsAndFavorites(){
-        for(String type:List.of("restauraciones-por-estado","restauraciones-por-tipo","restauraciones-tendencia-7d")){
+        for(String type:List.of("restauraciones-por-estado","restauraciones-por-tipo","restauraciones-tendencia-7d","marcaciones-ventas-semana","marcaciones-comparativa-semanal")){
             for(int[] shape:new int[][]{{2,1},{2,2},{3,2}}){
                 var p=update(HOME,bytes(request(0,"["+placement(WIDGET,type,0,0,shape[0],shape[1])+"]"))).layout().placements().get(0);
                 assertEquals(shape[0],p.w());assertEquals(shape[1],p.h());

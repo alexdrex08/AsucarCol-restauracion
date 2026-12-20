@@ -54,6 +54,32 @@ class AuroraWidgetReadTest {
         verify(days,never()).findByTiendaAndFecha(anyString(),any());
         verify(budgets,times(1)).findByTiendaAndInicioSemana("1234",sunday);
     }
+    @Test void commercialStatisticsUseRecordedSalesAndEquivalentElapsedPeriods(){
+        when(marcaciones.tienda()).thenReturn("1234");
+        when(days.findByTiendaAndFechaBetweenOrderByFechaAsc("1234",sunday,today)).thenReturn(List.of(day(sunday,0,1),day(today,2,1)));
+        when(days.findByTiendaAndFechaBetweenOrderByFechaAsc("1234",sunday.minusWeeks(1),today.minusWeeks(1))).thenReturn(List.of(day(sunday.minusWeeks(1),1,0)));
+        when(budgets.findByTiendaAndInicioSemana("1234",sunday)).thenReturn(Optional.of(budget(100000)));
+        var v=service.read(List.of(SALES,REMAINING,COMPARISON),today).values();
+        assertEquals(BigDecimal.valueOf(84000),v.get(0).value());
+        assertEquals(List.of(new SeriesPoint(sunday.toString(),27000),new SeriesPoint(today.toString(),57000)),v.get(0).series());
+        assertEquals(BigDecimal.valueOf(16000),v.get(1).value());
+        assertEquals(List.of(new SeriesPoint("Actual",84000,2),new SeriesPoint("Anterior",15000,1)),v.get(2).series());
+        for(var item:v){assertEquals(sunday,item.from());assertEquals(today,item.through());assertEquals(2,item.registeredDays());}
+        verify(days,times(1)).findByTiendaAndFechaBetweenOrderByFechaAsc("1234",sunday,today);
+        verify(days,times(1)).findByTiendaAndFechaBetweenOrderByFechaAsc("1234",sunday.minusWeeks(1),today.minusWeeks(1));
+        verify(budgets,times(1)).findByTiendaAndInicioSemana("1234",sunday);
+    }
+    @Test void commercialStatisticsDistinguishZeroAndMissing(){
+        when(marcaciones.tienda()).thenReturn("1234");
+        when(days.findByTiendaAndFechaBetweenOrderByFechaAsc("1234",sunday,today)).thenReturn(List.of(),List.of(day(today,0,0)));
+        when(budgets.findByTiendaAndInicioSemana("1234",sunday)).thenReturn(Optional.of(budget(0)));
+        var empty=service.read(List.of(SALES,REMAINING,COMPARISON),today).values();
+        assertEquals("no-records",empty.get(0).reason());assertNull(empty.get(0).series());
+        assertEquals("zero-budget",empty.get(1).reason());assertEquals("no-records",empty.get(2).reason());
+        var zero=service.read(List.of(SALES,REMAINING,COMPARISON),today).values();
+        assertEquals(BigDecimal.ZERO,zero.get(0).value());assertEquals(1,zero.get(0).registeredDays());
+        assertEquals("comparison-incomplete",zero.get(2).reason());assertNull(zero.get(2).value());
+    }
     @Test void explicitZeroIsNotAMissingDayAndQueriesOnlyRequestedSource() {
         when(marcaciones.tienda()).thenReturn("1234");
         when(days.findByTiendaAndFecha("1234",today)).thenReturn(Optional.of(day(today,0,0)),Optional.empty());

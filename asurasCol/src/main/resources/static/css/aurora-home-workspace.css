@@ -412,3 +412,6 @@ html.hws-home-lock{overscroll-behavior:none}
 #ag-home-control[open],#ag-home-control[open][data-editing="true"]{--hws-bar:56px}
 @media(max-width:560px){#ag-home-control[open],#ag-home-control[open][data-editing="true"]{--hws-bar:84px}}
 #ag-home-control .ale-card[data-exiting="true"] *{pointer-events:none!important}
+
+/* Missing commercial days are not zero sales. */
+#ag-home-control .hws-chart-track[data-missing="true"]{background:transparent;border:1px dashed currentColor;opacity:.45}

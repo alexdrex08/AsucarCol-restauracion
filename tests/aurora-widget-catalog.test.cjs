@@ -6,7 +6,7 @@ let n=0;const check=(v,msg)=>{assert.ok(v,msg);n++;};
 for(const f of ['aurora-layout-model.js','aurora-widget-catalog.js','aurora-widget-reader.js'])new Function('window',fs.readFileSync(path.join(root,f),'utf8'))(window);
 const C=window.AuroraWidgetCatalog,R=window.AuroraWidgetReader,M=window.AuroraLayoutModel;
 const [today,budget,progress]=C.descriptors.map(d=>d.typeId),ids=[today,budget,progress];
-check(C.version===1&&R.version===1&&C.descriptors.length===13,'catalogue and reader version');
+check(C.version===1&&R.version===1&&C.descriptors.length===16,'catalogue and reader version');
 for(const d of C.descriptors){
  check(Object.isFrozen(d)&&Object.isFrozen(d.dimensionConstraints)&&Object.isFrozen(d.dimensionConstraints.allowedShapes)&&d.dimensionConstraints.allowedShapes.every(Object.isFrozen),'immutable geometry');
  check(d.parameterSchema.length===0&&d.actionCapabilities.length===0,'read-only, no private parameters');
@@ -44,6 +44,22 @@ for(const invalid of [
 check(!parse([daily,val(created,'ready',9,null,{through:'2026-12-16'})],[trend,created]),'mismatched weekly total rejected');
 check(!!parse([daily,val(created,'ready',4,null,{through:'2026-12-16'})],[trend,created]),'consistent weekly total');
 
+const sales='marcaciones-ventas-semana',remaining='marcaciones-meta-pendiente',comparison='marcaciones-comparativa-semanal';
+const common={through:'2026-12-16',registeredDays:2};
+const sold=val(sales,'ready',180,null,{...common,series:[{label:'2026-12-13',count:0},{label:'2026-12-16',count:180}]});
+const gap=val(remaining,'ready',820,null,common);
+const compare=val(comparison,'ready',180,null,{...common,series:[{label:'Actual',count:180,registeredDays:2},{label:'Anterior',count:200,registeredDays:3}]});
+check(!!parse([sold,gap,compare,val(budget,'ready',1000),all[0],all[2]],[sales,remaining,comparison,budget,today,progress]),'consistent commercial statistics');
+for(const bad of [{...sold,value:181},{...sold,registeredDays:3},{...sold,series:[sold.series[0],sold.series[0]]},{...sold,series:[sold.series[0],{label:'2026-12-17',count:180}]},{...compare,series:[compare.series[0],{...compare.series[1],registeredDays:5}]},{...compare,series:[{...compare.series[0],count:181},compare.series[1]]},{...gap,value:-1}])check(!parse([bad],[bad.typeId]),'invalid commercial DTO');
+check(!parse([sold,{...compare,value:181,series:[{...compare.series[0],count:181},compare.series[1]]}],[sales,comparison]),'mixed sales rejected');
+check(!parse([sold,{...gap,value:819},val(budget,'ready',1000)],[sales,remaining,budget]),'wrong remaining rejected');
+for(const type of [sales,remaining,comparison]){
+ check(!!parse([val(type,'empty',null,'no-records',{...common,registeredDays:0})],[type]),'missing days are empty');
+ check(!!parse([val(type,'unavailable',null,'store-not-configured',{...common,registeredDays:null})],[type]),'missing store');
+}
+check(!!parse([val(remaining,'unavailable',null,'zero-budget',common)],[remaining]),'zero budget missing metric');
+check(!!parse([val(comparison,'unavailable',null,'comparison-incomplete',common)],[comparison]),'missing previous period');
+check(R.present(sales,val(sales,'empty',null,'no-records',{...common,registeredDays:0})).valueText==='—','no sales invented');
 const recentValue=val(recent,'ready',2,null,{from:'2026-12-16',through:'2026-12-16',rows:[{id:11,suffix:'1234',state:'En taller',date:'2026-12-16'},{id:12,suffix:'5678',state:'Finalizado',date:'2026-12-15'}]});
 const recentDto=parse([recentValue],[recent]);check(recentDto?.[0].rows.length===2&&Object.isFrozen(recentDto[0].rows[0]),'recent bounded immutable rows');
 check(!parse([{...recentValue,rows:[{...recentValue.rows[0],cliente:'privado'},recentValue.rows[1]]}],[recent]),'reject private fields');
@@ -107,5 +123,5 @@ const response=(values,status=200,contentType='application/json')=>({ok:status==
  check(!(await reader.refresh(ids)),'closed reader cannot fetch');
  for(const base of ['https://evil.test','//evil.test','/../secret','/base?x=1']){let threw=false;try{R.createReader({base});}catch{threw=true;}check(threw,'reject arbitrary endpoint');}
  check(!/localStorage|sessionStorage|document\.cookie|innerHTML/.test(fs.readFileSync(path.join(root,'aurora-widget-reader.js'),'utf8')),'no persistent or HTML access');
- console.log(n+' comprobaciones Aurora Widget Catalog & Reader P4.6 correctas.');
+ console.log(n+' comprobaciones Aurora Widget Catalog & Reader P4.7 correctas.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

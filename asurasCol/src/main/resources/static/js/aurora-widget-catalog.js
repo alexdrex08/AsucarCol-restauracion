@@ -22,7 +22,10 @@
    make('restauraciones-entregadas-semana','Entregas de la semana','units',[[2,1],[2,2]],'restauraciones.week.delivered'),
    make('restauraciones-por-estado','Restauraciones por estado','units',[[2,1],[2,2],[3,2]],'restauraciones.state.chart'),
    make('restauraciones-por-tipo','Restauraciones por tipo','units',[[2,1],[2,2],[3,2]],'restauraciones.type.chart'),
-   make('restauraciones-tendencia-7d','Actividad · 7 días','units',[[2,1],[2,2],[3,2]],'restauraciones.daily.chart')
+   make('restauraciones-tendencia-7d','Actividad · 7 días','units',[[2,1],[2,2],[3,2]],'restauraciones.daily.chart'),
+   make('marcaciones-ventas-semana','Ventas de la semana','COP',[[2,1],[2,2],[3,2]],'marcaciones.week.sales'),
+   make('marcaciones-meta-pendiente','Faltante de meta','COP',[[2,1],[2,2]],'marcaciones.week.remaining'),
+   make('marcaciones-comparativa-semanal','Comparativa semanal','COP',[[2,1],[2,2],[3,2]],'marcaciones.week.comparison')
  ]);
  const byId=new Map(descriptors.map(d=>[d.typeId,d]));
  const token=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(v);

@@ -9,7 +9,10 @@
    Reflect.ownKeys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k)&&Object.hasOwn(Object.getOwnPropertyDescriptor(o,k),'value'));
  const today='marcaciones-hoy',budget='marcaciones-presupuesto-semanal',progress='marcaciones-cumplimiento-semanal';
  const recent='restauraciones-recientes',trend='restauraciones-tendencia-7d';
- const chart=t=>[trend,'restauraciones-por-estado','restauraciones-por-tipo'].includes(t);
+ const sales='marcaciones-ventas-semana',remaining='marcaciones-meta-pendiente',comparison='marcaciones-comparativa-semanal';
+ const commercial=t=>[sales,remaining,comparison].includes(t);
+ const commercialChart=t=>t===sales||t===comparison;
+ const chart=t=>[sales,comparison,trend,'restauraciones-por-estado','restauraciones-por-tipo'].includes(t);
  const created='restauraciones-creadas-semana',completion='restauraciones-finalizacion';
  const restoration=t=>t.startsWith('restauraciones-');
  const period=s=>{
@@ -20,10 +23,26 @@
  function validateValue(v){
    const keys=['typeId','state','value','reason','from','through','registeredDays'];
    if(v?.typeId===recent)keys.push('rows');
-   if(chart(v?.typeId))keys.push('series');
+   if(chart(v?.typeId)&&(!commercialChart(v.typeId)||v.state==='ready'))keys.push('series');
    if(!exact(v,keys)||!C.get(v.typeId))return false;
    const from=period(v.from),through=period(v.through);
    if(!from||!through)return false;
+   if(commercial(v.typeId)){
+     const elapsed=(+through-+from)/86400000+1;
+     if(from.getUTCDay()!==0||elapsed<1||elapsed>7)return false;
+     if(v.reason==='store-not-configured')return v.state==='unavailable'&&v.value===null&&v.registeredDays===null;
+     if(!Number.isInteger(v.registeredDays)||v.registeredDays<0||v.registeredDays>elapsed)return false;
+     if(v.state==='ready'){
+       if(v.reason!==null||!Number.isSafeInteger(v.value)||v.value<0||v.registeredDays<1)return false;
+       if(v.typeId===remaining)return true;
+       if(!Array.isArray(v.series))return false;
+       if(v.typeId===sales)return v.series.length===v.registeredDays&&Array.from(v.series).every((p,i)=>exact(p,['label','count'])&&period(p.label)&&p.label>=v.from&&p.label<=v.through&&Number.isSafeInteger(p.count)&&p.count>=0&&(i===0||p.label>v.series[i-1].label))&&v.series.reduce((sum,p)=>sum+p.count,0)===v.value;
+       return v.series.length===2&&Array.from(v.series).every((p,i)=>exact(p,['label','count','registeredDays'])&&p.label===(i===0?'Actual':'Anterior')&&Number.isSafeInteger(p.count)&&p.count>=0&&Number.isInteger(p.registeredDays)&&p.registeredDays>=1&&p.registeredDays<=elapsed)&&v.series[0].count===v.value&&v.series[0].registeredDays===v.registeredDays;
+     }
+     if(v.value!==null)return false;
+     if(v.state==='empty')return v.reason==='no-records'&&v.registeredDays===0;
+     return v.state==='unavailable'&&(v.typeId===remaining&&['missing-budget','zero-budget'].includes(v.reason)||v.typeId===comparison&&v.reason==='comparison-incomplete'&&v.registeredDays>0);
+   }
    if(restoration(v.typeId)){
      if(v.registeredDays!==null)return false;
      if(v.typeId===recent){
@@ -72,6 +91,10 @@
    if(unconfigured&&unconfigured!==types.filter(t=>!restoration(t)).length)return null;
    const restorationValues=body.values.filter(v=>restoration(v.typeId));
    if(restorationValues.some(v=>v.through!==(restorationValues[0]?.through))||d&&restorationValues.some(v=>v.through!==d.through))return null;
+   const stats=body.values.filter(v=>commercial(v.typeId)),stat=stats[0],sold=byId.get(sales),gap=byId.get(remaining),compare=byId.get(comparison);
+   if(stat&&(stats.some(v=>v.from!==stat.from||v.through!==stat.through||v.registeredDays!==stat.registeredDays)||d&&d.through!==stat.through||restorationValues.some(v=>v.through!==stat.through)||week&&(week.from!==stat.from||stat.through>week.through)||p&&p.registeredDays!==stat.registeredDays))return null;
+   if(sold?.state==='ready'&&compare?.state==='ready'&&sold.value!==compare.value)return null;
+   if(b?.state==='ready'&&sold?.state==='ready'&&gap?.state==='ready'&&gap.value!==Math.max(0,b.value-sold.value))return null;
    const daily=byId.get(trend),weekly=byId.get(created);
    if(daily&&weekly&&daily.series.filter(point=>point.label>=weekly.from).reduce((sum,point)=>sum+point.count,0)!==weekly.value)return null;
    if(b&&p&&(b.from!==p.from||b.through!==p.through))return null;
@@ -85,7 +108,7 @@
      if(p.registeredDays>elapsed||(d.state==='ready'&&p.registeredDays===0)||
        (d.state==='empty'&&p.registeredDays===elapsed))return null;
    }
-   return freeze(types.map(t=>{const v=byId.get(t);return freeze(t===recent?{...v,rows:freeze(v.rows.map(r=>freeze({...r})))}:chart(t)?{...v,series:freeze(v.series.map(p=>freeze({...p})))}:{...v});}));
+   return freeze(types.map(t=>{const v=byId.get(t);return freeze(t===recent?{...v,rows:freeze(v.rows.map(r=>freeze({...r})))}:chart(t)&&Array.isArray(v.series)?{...v,series:freeze(v.series.map(p=>freeze({...p})))}:{...v});}));
  }
  // Text-only presentation contract for the eventual summary and full card.
  // A missing metric is an em dash, never an invented zero.
@@ -103,12 +126,12 @@
        {maximumFractionDigits:descriptor.unit==='percent'?2:0});
      metric=format.format(data.value)+(descriptor.unit==='percent'?' %':'');
      const range=data.from===data.through?data.from:data.from+' – '+data.through;
-     detail=range+(typeId===progress?' · '+data.registeredDays+' día(s) registrado(s)':'')+
+     detail=range+((typeId===progress||commercial(typeId))?' · '+data.registeredDays+' día(s) registrado(s)':'')+
        (state==='stale'?' · '+statuses.stale:'');
    }else if(state==='ready'||state==='stale'){shownState='unavailable';detail=statuses.unavailable;}
    else if(matching){
      const reasons={'no-restorations':'Sin restauraciones activas registradas','no-record':'Sin registro de hoy','missing-budget':'Sin presupuesto definido','zero-budget':'Presupuesto de cero: porcentaje no calculable',
-       'no-records':'Sin registros de la semana','store-not-configured':'Tienda sin configurar','session-unverified':'Sesión no verificada','rate-limited':'Espera antes de consultar nuevamente','read-timeout':'La consulta tardó demasiado. Intenta nuevamente'};
+       'no-records':'Sin registros de la semana','comparison-incomplete':'Sin registros en el periodo anterior','store-not-configured':'Tienda sin configurar','session-unverified':'Sesión no verificada','rate-limited':'Espera antes de consultar nuevamente','read-timeout':'La consulta tardó demasiado. Intenta nuevamente'};
      detail=Object.hasOwn(reasons,data.reason)?reasons[data.reason]:detail;
    }
    return freeze({title:descriptor.title,valueText:metric,detail,state:shownState});
@@ -186,5 +209,5 @@
    function close(){clear();closed=true;}
    return freeze({state,refresh,markStale,clear,close});
  }
- window.AuroraWidgetReader=freeze({chart,version:1,validateResponse,present,createReader});
+ window.AuroraWidgetReader=freeze({chart,commercial,version:1,validateResponse,present,createReader});
 })();

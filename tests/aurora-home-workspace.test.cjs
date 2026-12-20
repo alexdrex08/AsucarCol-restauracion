@@ -42,8 +42,10 @@ const response=(body,status=200)=>({ok:status===200,status,redirected:false,head
 const fetch=async(url,opts)=>{if(url.includes('/photos/')){photoReads++;assert.equal(opts.headers['X-Aurora-Scope'],scope);const blob=photos.get(url.split('/').at(-1));return {ok:!!blob,status:blob?200:404,headers:{get:()=> 'image/jpeg'},blob:async()=>blob};}reads++;if(hold)return hold.promise;return response(current);};
 const today='marcaciones-hoy',budget='marcaciones-presupuesto-semanal',progress='marcaciones-cumplimiento-semanal';
 const trend='restauraciones-tendencia-7d',states='restauraciones-por-estado',kinds='restauraciones-por-tipo';
-const chartSeries=type=>type===trend?Array.from({length:7},(_,i)=>({label:'2026-12-'+String(i+12),count:i===0?1:7})):type===states?[{label:'En taller',count:32},{label:'Entregado',count:10}]:type===kinds?[{label:'Cambio de herraje',count:30},{label:'Costura',count:12}]:null;
-const value=type=>({typeId:type,state:'ready',...(chartSeries(type)?{series:chartSeries(type)}:{}),...(type==='restauraciones-recientes'?{rows:[{id:123,suffix:'1234',state:'En taller',date:'2026-12-18'}]}:{}),value:type===trend?43:type==='restauraciones-recientes'?1:type===today?4:type===budget?150000:type===progress?120:42,reason:null,from:type===trend?'2026-12-12':type===today||type.startsWith('restauraciones-')&&!['restauraciones-creadas-semana','restauraciones-entregadas-semana'].includes(type)?'2026-12-18':'2026-12-13',through:type===today||type.startsWith('restauraciones-')?'2026-12-18':'2026-12-19',registeredDays:type===progress?5:null});
+const sales="marcaciones-ventas-semana",remaining="marcaciones-meta-pendiente",comparison="marcaciones-comparativa-semanal";
+const commercial=type=>[sales,remaining,comparison].includes(type);
+const chartSeries=type=>type===sales?[13,14,15,16,18].map((d,i)=>({label:"2026-12-"+d,count:[20000,30000,40000,50000,40000][i]})):type===comparison?[{label:"Actual",count:180000,registeredDays:5},{label:"Anterior",count:140000,registeredDays:4}]:type===trend?Array.from({length:7},(_,i)=>({label:'2026-12-'+String(i+12),count:i===0?1:7})):type===states?[{label:'En taller',count:32},{label:'Entregado',count:10}]:type===kinds?[{label:'Cambio de herraje',count:30},{label:'Costura',count:12}]:null;
+const value=type=>({typeId:type,state:'ready',...(chartSeries(type)?{series:chartSeries(type)}:{}),...(type==='restauraciones-recientes'?{rows:[{id:123,suffix:'1234',state:'En taller',date:'2026-12-18'}]}:{}),value:type===sales||type===comparison?180000:type===remaining?0:type===trend?43:type==='restauraciones-recientes'?1:type===today?4:type===budget?150000:type===progress?120:42,reason:null,from:type===trend?'2026-12-12':type===today||type.startsWith('restauraciones-')&&!['restauraciones-creadas-semana','restauraciones-entregadas-semana'].includes(type)?'2026-12-18':'2026-12-13',through:commercial(type)||type===today||type.startsWith('restauraciones-')?'2026-12-18':'2026-12-19',registeredDays:type===progress||commercial(type)?5:null});
 window.AuroraShield={request:async(url,opts)=>{
  if(url.endsWith('/widgets/read')){metricReads++;return response({values:opts.body.getAll('types').map(value)});}
  writes++;if(error){const s=error;error=0;return response(null,s);}
@@ -58,7 +60,7 @@ let auto=null;const run=f=>new Function('window','document','fetch','location','
 for(const f of ['aurora-layout-model.js','aurora-layout-placement.js','aurora-layout-editor.js','aurora-widget-catalog.js','aurora-layout-preferences.js','aurora-widget-reader.js','aurora-home-widgets.js','aurora-home-photos.js','aurora-home-motion.js'])run(f);
 const W=window.AuroraHomeWidgets,M=window.AuroraLayoutModel,C=window.AuroraWidgetCatalog;
 check(W.fitted(W.empty(0))&&W.empty(0).placements.length===0,'empty canonical');
-check(W.categories.flatMap(c=>c.types).length===18,'reviewed categories');
+check(W.categories.flatMap(c=>c.types).length===21,'reviewed categories');
 const id=i=>'w-00000000-0000-4000-8000-'+String(i).padStart(12,'0');
 for(const desc of C.descriptors)for(const size of desc.dimensionConstraints.allowedShapes){
  const p=W.findSlot(W.empty(0),desc.typeId,size.w,size.h,id(1));check(!!p,'all allowed gallery forms');
@@ -266,6 +268,17 @@ run('aurora-home-workspace.js');
  for(let step=0;step<5;step++){mobileCount+=grid.querySelectorAll('.hws-chart').length;if(find('[data-hws-next]').disabled)break;find('[data-hws-next]').click();await tick();}
  check(mobileCount===3&&writes===chartWrites,'all projected charts accessible without layout writes');
  await close();window.innerWidth=oldW;window.innerHeight=oldH;current=savedBeforeCharts;
+ current={...current,layouts:{...current.layouts,'home-workspace':W.empty(current.revision)}};
+ await open();find('.ale-edit').click();find('[data-hws-add]').click();choose(2,6,1);
+ find('[data-hws-add]').click();choose(2,7,1);find('[data-hws-add]').click();choose(2,8,1);
+ find('.ale-apply').click();await tick();await sleep(900);
+ check(grid.querySelectorAll('.hws-chart').length===2,'commercial graphs rendered');
+ check(grid.querySelectorAll('.hws-chart').some(n=>n.attrs['aria-label'].includes('Sin registro')),'missing day accessible');
+ check(grid.querySelectorAll('.hws-detail').some(n=>n.textContent==='Meta alcanzada'),'remaining zero is attained');
+ check(grid.querySelectorAll('.hws-detail').some(n=>n.textContent.includes('anterior 4/6')),'comparison coverage visible');
+ check(current.layouts['home-workspace'].placements.length===3,'commercial widgets persisted');
+ check(window.AuroraLayoutPreferences.validFavorites([sales,remaining,comparison]),'commercial favorites permitted');
+ await close();current=savedBeforeCharts;
  let resolve;hold={promise:new Promise(r=>resolve=r)};await open();check(d.dataset.stage==='loading','slow initial layout remains staged');
  revoked=true;doc.fire('aurora:layout-session-revoked');resolve(response(current));await tick();
  check(!d.open&&!grid.children.length&&!find('.ale-edit'),'revocation clears and ignores late layout');
@@ -274,5 +287,5 @@ run('aurora-home-workspace.js');
  check(css.includes('height:42px;min-height:42px;display:grid')&&css.includes('height:72px;min-height:72px;grid-template-columns'),'stable desktop and phone bar dimensions declared');
  const head=fs.readFileSync(path.join(dir,'../../templates/fragments/head.html'),'utf8');
  for(const f of ['aurora-widget-reader','aurora-home-widgets','aurora-home-photos','aurora-home-motion','aurora-home-workspace'])check(head.includes('th:if="${auroraGlassBeta}" th:src="@{/js/'+f+'.js}"'),'beta dependency gate');
- console.log(n+' comprobaciones Aurora Home Workspace P4.6.1 correctas (DOM/HTTP simulados).');
+ console.log(n+' comprobaciones Aurora Home Workspace P4.7 correctas (DOM/HTTP simulados).');
 })().catch(e=>{console.error(e);process.exitCode=1;});

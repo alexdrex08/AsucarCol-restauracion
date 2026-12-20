@@ -28,8 +28,11 @@ public class AuroraWidgetReadService {
     public static final String STATES = "restauraciones-por-estado";
     public static final String KINDS = "restauraciones-por-tipo";
     public static final String TREND = "restauraciones-tendencia-7d";
-    private static final Set<String> MARCACIONES = Set.of(TODAY, BUDGET, PROGRESS);
-    private static final Set<String> TYPES = Set.of(TODAY, BUDGET, PROGRESS, PENDING, ALERTS, CREATED, COMPLETION, RECENT, DELIVERED, DELIVERED_WEEK, STATES, KINDS, TREND);
+    public static final String SALES = "marcaciones-ventas-semana";
+    public static final String REMAINING = "marcaciones-meta-pendiente";
+    public static final String COMPARISON = "marcaciones-comparativa-semanal";
+    private static final Set<String> MARCACIONES = Set.of(TODAY, BUDGET, PROGRESS, SALES, REMAINING, COMPARISON);
+    private static final Set<String> TYPES = Set.of(TODAY, BUDGET, PROGRESS, PENDING, ALERTS, CREATED, COMPLETION, RECENT, DELIVERED, DELIVERED_WEEK, STATES, KINDS, TREND, SALES, REMAINING, COMPARISON);
 
     private final MarcacionService marcaciones;
     private final MarcacionDiariaDAO days;
@@ -53,7 +56,10 @@ public class AuroraWidgetReadService {
             this(typeId,state,value,reason,from,through,registeredDays,null,null);
         }
     }
-    public record SeriesPoint(String label,long count) {}
+    public record SeriesPoint(String label,long count,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Integer registeredDays) {
+        public SeriesPoint(String label,long count){this(label,count,null);}
+    }
     public record Recent(long id, String suffix, String state, LocalDate date) {}
     public record Result(List<Value> values) {}
     public static boolean validTypes(List<String> types) {
@@ -144,25 +150,35 @@ public class AuroraWidgetReadService {
         return start.datesUntil(today.plusDays(1)).map(day->new SeriesPoint(day.toString(),counts.getOrDefault(day,0L))).toList();
     }
 
+    private static boolean commercialStatistic(String type){
+        return SALES.equals(type)||REMAINING.equals(type)||COMPARISON.equals(type);
+    }
+    private static long salesSum(List<MarcacionDiaria> rows){
+        return rows.stream().mapToLong(MarcacionDiaria::getVenta).reduce(0,Math::addExact);
+    }
     private Result readMarcaciones(List<String> types,LocalDate today) {
         LocalDate sunday=MarcacionCalculos.inicioSemana(today), saturday=sunday.plusDays(6);
         String store;
         try { store=marcaciones.tienda(); }
         catch(IllegalArgumentException ex) {
             return new Result(types.stream().map(t->value(t,"unavailable",null,"store-not-configured",
-                TODAY.equals(t)?today:sunday,TODAY.equals(t)?today:saturday,null)).toList());
+                TODAY.equals(t)?today:sunday,TODAY.equals(t)||commercialStatistic(t)?today:saturday,null)).toList());
         }
 
         // Query only the necessary sources. Reuse the current week's rows for today's
         // total if both widgets are requested; exclude future days from actual sales.
-        List<MarcacionDiaria> rows=types.contains(PROGRESS)
+        boolean needsRows=types.contains(PROGRESS)||types.stream().anyMatch(AuroraWidgetReadService::commercialStatistic);
+        List<MarcacionDiaria> rows=needsRows
             ? days.findByTiendaAndFechaBetweenOrderByFechaAsc(store,sunday,today) : List.of();
         Optional<MarcacionDiaria> daily=types.contains(TODAY)
-            ? (types.contains(PROGRESS) ? rows.stream().filter(r->today.equals(r.getFecha())).findFirst()
+            ? (needsRows ? rows.stream().filter(r->today.equals(r.getFecha())).findFirst()
                 : days.findByTiendaAndFecha(store,today)) : Optional.empty();
-        Long budget=(types.contains(BUDGET)||types.contains(PROGRESS))
+        Long budget=(types.contains(BUDGET)||types.contains(PROGRESS)||types.contains(REMAINING))
             ? budgets.findByTiendaAndInicioSemana(store,sunday).map(PresupuestoMarcacion::getValor).orElse(null)
             : null;
+        List<MarcacionDiaria> previous=types.contains(COMPARISON)&&!rows.isEmpty()
+            ? days.findByTiendaAndFechaBetweenOrderByFechaAsc(store,sunday.minusWeeks(1),today.minusWeeks(1)) : List.of();
+        long sales=needsRows?salesSum(rows):0;
         List<Value> result=new ArrayList<>();
         for(String type:types) {
             switch(type) {
@@ -177,9 +193,28 @@ public class AuroraWidgetReadService {
                     else if(budget==0) result.add(value(type,"unavailable",null,"zero-budget",sunday,saturday,registered));
                     else if(rows.isEmpty()) result.add(value(type,"empty",null,"no-records",sunday,saturday,0));
                     else {
-                        long sales=rows.stream().mapToLong(MarcacionDiaria::getVenta).sum();
                         result.add(value(type,"ready",MarcacionCalculos.cumplimiento(sales,budget),null,sunday,saturday,registered));
                     }
+                }
+                case SALES -> {
+                    if(rows.isEmpty())result.add(value(type,"empty",null,"no-records",sunday,today,0));
+                    else {
+                        List<SeriesPoint> points=rows.stream().map(row->new SeriesPoint(row.getFecha().toString(),row.getVenta())).toList();
+                        result.add(new Value(type,"ready",BigDecimal.valueOf(sales),null,sunday,today,rows.size(),null,points));
+                    }
+                }
+                case REMAINING -> {
+                    int registered=rows.size();
+                    if(budget==null)result.add(value(type,"unavailable",null,"missing-budget",sunday,today,registered));
+                    else if(budget==0)result.add(value(type,"unavailable",null,"zero-budget",sunday,today,registered));
+                    else if(rows.isEmpty())result.add(value(type,"empty",null,"no-records",sunday,today,0));
+                    else result.add(value(type,"ready",BigDecimal.valueOf(Math.max(0,budget-sales)),null,sunday,today,registered));
+                }
+                case COMPARISON -> {
+                    if(rows.isEmpty())result.add(value(type,"empty",null,"no-records",sunday,today,0));
+                    else if(previous.isEmpty())result.add(value(type,"unavailable",null,"comparison-incomplete",sunday,today,rows.size()));
+                    else result.add(new Value(type,"ready",BigDecimal.valueOf(sales),null,sunday,today,rows.size(),null,List.of(
+                        new SeriesPoint("Actual",sales,rows.size()),new SeriesPoint("Anterior",salesSum(previous),previous.size()))));
                 }
                 default -> throw new IllegalArgumentException("Consulta inválida");
             }

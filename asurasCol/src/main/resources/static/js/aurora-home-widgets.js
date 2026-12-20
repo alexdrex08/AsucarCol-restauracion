@@ -7,8 +7,8 @@
  const surface=P.descriptor('home-workspace').surface, PHOTO=P.photo.typeId;
  const shortcut=id=>P.shortcuts.find(d=>d.typeId===id)||null;
  const get=id=>id===PHOTO?P.photo:shortcut(id)||C.get(id);
- const categories=Object.freeze([{id:'restauraciones',title:'Restauraciones',types:Object.freeze([...P.shortcuts.filter(d=>d.typeId.startsWith("restauraciones-")).map(d=>d.typeId),'restauraciones-pendientes','restauraciones-alertas','restauraciones-recientes','restauraciones-entregadas-hoy','restauraciones-entregadas-semana'])},{id:'marcaciones',title:'Marcaciones',types:Object.freeze([...C.descriptors.filter(d=>d.typeId.startsWith('marcaciones-')&&d.typeId!=='marcaciones-cumplimiento-semanal').map(d=>d.typeId),'marcaciones-acceso'])},{id:'estadisticas',title:'Estadísticas',types:Object.freeze(['marcaciones-cumplimiento-semanal','restauraciones-creadas-semana','restauraciones-finalizacion','restauraciones-por-estado','restauraciones-por-tipo','restauraciones-tendencia-7d'])},{id:'personalizacion',title:'Personalización',types:Object.freeze([PHOTO])},{id:'clientes',title:'Clientes',types:Object.freeze(['clientes-acceso'])}]);
- const descriptions=Object.freeze({'restauraciones-por-estado':'Distribución de restauraciones activas por estado.','restauraciones-por-tipo':'Distribución de restauraciones activas por tipo.','restauraciones-tendencia-7d':'Restauraciones activas registradas durante los últimos siete días.','marcaciones-acceso':'Abrir el registro de marcaciones.','clientes-acceso':'Abrir el listado de clientes.','restauraciones-entregadas-semana':'Entregas activas desde el domingo hasta hoy.','restauraciones-recientes':'Últimas cinco restauraciones activas, con SPV enmascarado y acceso al detalle.','restauraciones-entregadas-hoy':'Restauraciones activas entregadas hoy.','restauraciones-pendientes':'Restauraciones activas cuyo estado no es final.','restauraciones-alertas':'Alertas de restauraciones sin resolver.','restauraciones-creadas-semana':'Restauraciones activas registradas desde el domingo hasta hoy.','restauraciones-finalizacion':'Porcentaje de restauraciones activas en un estado final.','restauraciones-acceso':'Acceso directo al listado de restauraciones.','restauraciones-nueva-acceso':'Abrir el formulario de una nueva restauración.','marcaciones-hoy':'Cantidad de marcaciones registradas hoy.',
+ const categories=Object.freeze([{id:'restauraciones',title:'Restauraciones',types:Object.freeze([...P.shortcuts.filter(d=>d.typeId.startsWith("restauraciones-")).map(d=>d.typeId),'restauraciones-pendientes','restauraciones-alertas','restauraciones-recientes','restauraciones-entregadas-hoy','restauraciones-entregadas-semana'])},{id:'marcaciones',title:'Marcaciones',types:Object.freeze([...C.descriptors.filter(d=>d.typeId.startsWith('marcaciones-')&&d.typeId!=='marcaciones-cumplimiento-semanal'&&!R.commercial(d.typeId)).map(d=>d.typeId),'marcaciones-acceso'])},{id:'estadisticas',title:'Estadísticas',types:Object.freeze(['marcaciones-cumplimiento-semanal','restauraciones-creadas-semana','restauraciones-finalizacion','restauraciones-por-estado','restauraciones-por-tipo','restauraciones-tendencia-7d','marcaciones-ventas-semana','marcaciones-meta-pendiente','marcaciones-comparativa-semanal'])},{id:'personalizacion',title:'Personalización',types:Object.freeze([PHOTO])},{id:'clientes',title:'Clientes',types:Object.freeze(['clientes-acceso'])}]);
+ const descriptions=Object.freeze({'marcaciones-ventas-semana':'Ventas registradas desde el domingo hasta hoy.','marcaciones-meta-pendiente':'Importe restante para alcanzar el presupuesto semanal.','marcaciones-comparativa-semanal':'Ventas del mismo periodo transcurrido de esta semana y la anterior.','restauraciones-por-estado':'Distribución de restauraciones activas por estado.','restauraciones-por-tipo':'Distribución de restauraciones activas por tipo.','restauraciones-tendencia-7d':'Restauraciones activas registradas durante los últimos siete días.','marcaciones-acceso':'Abrir el registro de marcaciones.','clientes-acceso':'Abrir el listado de clientes.','restauraciones-entregadas-semana':'Entregas activas desde el domingo hasta hoy.','restauraciones-recientes':'Últimas cinco restauraciones activas, con SPV enmascarado y acceso al detalle.','restauraciones-entregadas-hoy':'Restauraciones activas entregadas hoy.','restauraciones-pendientes':'Restauraciones activas cuyo estado no es final.','restauraciones-alertas':'Alertas de restauraciones sin resolver.','restauraciones-creadas-semana':'Restauraciones activas registradas desde el domingo hasta hoy.','restauraciones-finalizacion':'Porcentaje de restauraciones activas en un estado final.','restauraciones-acceso':'Acceso directo al listado de restauraciones.','restauraciones-nueva-acceso':'Abrir el formulario de una nueva restauración.','marcaciones-hoy':'Cantidad de marcaciones registradas hoy.',
    'marcaciones-presupuesto-semanal':'Importe del presupuesto de la semana comercial.',
    'marcaciones-cumplimiento-semanal':'Porcentaje de cumplimiento de la semana comercial.',[PHOTO]:'Una foto privada para personalizar tu espacio.'});
  const empty=revision=>({schemaVersion:1,surfaceId:surface.id,baseRevision:revision,viewportClass:'desktop',placements:[]});
@@ -86,6 +86,24 @@
    const ready=output.state==='ready'||output.state==='stale';
    const large=p.h>=2,wide=p.w>=2,largest=p.w>=3&&large;
    const details=[];
+   if(R.commercial(p.sectionType)){
+     const timeline=p.sectionType==='marcaciones-ventas-semana',comparison=p.sectionType==='marcaciones-comparativa-semanal';
+     const days=ready?(Date.parse(data.through)-Date.parse(data.from))/86400000+1:0;
+     const details=preview?['Vista previa sin datos']:!ready?[output.detail]:[data.registeredDays+' de '+days+' días registrados'];
+     if(ready&&!preview){
+       if(comparison){
+         details[0]='Actual '+data.registeredDays+'/'+days+' · anterior '+data.series[1].registeredDays+'/'+days+' días';
+         if(large&&data.registeredDays===days&&data.series[1].registeredDays===days&&data.series[1].count>0)details.push('Variación: '+new Intl.NumberFormat('es-CO',{maximumFractionDigits:1,signDisplay:'always'}).format((data.value/data.series[1].count-1)*100)+' %');
+       }else if(!timeline&&data.value===0)details.push('Meta alcanzada');
+       if(output.state==='stale')details.push('Datos pendientes de actualizar');
+     }
+     const points=preview||!ready?[]:timeline?Array.from({length:days},(_,i)=>{
+       const label=new Date(Date.parse(data.from)+i*86400000).toISOString().slice(0,10);
+       return {label,count:data.series.find(p=>p.label===label)?.count??null};
+     }):comparison?data.series:[];
+     return {title:d.title,value:preview?'—':output.valueText,state:preview?'preview':output.state,details,progress:null,
+       ...(timeline||comparison?{chart:{kind:timeline?'timeline':'category',points,compact:!large||!wide,expanded:largest,preview,money:true}}:{})};
+   }
    if(p.sectionType.startsWith('restauraciones-')){
      const percentage=p.sectionType==='restauraciones-finalizacion';
      if(R.chart(p.sectionType)){
