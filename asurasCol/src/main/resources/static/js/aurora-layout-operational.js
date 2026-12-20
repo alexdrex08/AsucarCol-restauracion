@@ -44,7 +44,7 @@
    if(!ready||!entry.wide)return;
    const base=entry.snapshot.layouts[entry.id]||P.defaultCandidate(entry.id,entry.snapshot.revision);
    const mounted=E.mount({host:entry.editorHost,content:entry.group,...entry.descriptor,candidate:base,cellHeight:82,
-     compact:true,animateReflow:true,direct:true,toolbarHost:entry.actions,summary:p=>({title:labels[p.sectionType]}),onEditChange:editing=>{entry.reset.hidden=editing;},onApply:c=>{void save(entry,c);}});
+     compact:true,animateReflow:true,direct:true,toolbarHost:entry.actions,summary:p=>({title:labels[p.sectionType]}),onEditChange:(editing,commit)=>{entry.reset.hidden=editing;if(!editing&&!commit&&entry.needsReload)queueMicrotask(()=>{if(valid(entry))void load(entry);});},onApply:c=>{void save(entry,c);}});
    if(!mounted.ok){status(entry,'No se pudo iniciar la edición. Se conserva la vista.');return;}
    entry.editor=mounted.value;entry.editorHost.hidden=false;
  }
@@ -60,12 +60,14 @@
    entry.wide=wide;entry.group.classList.toggle('alo-wide',wide);controls(entry);
    if(!wide)status(entry,wasEditing?'Edición cancelada por cambio de tamaño. La organización guardada se conserva.':'Vista adaptada. Edita la organización en una pantalla más amplia.');
    else if(entry.snapshot&&!entry.busy)status(entry,'');
+   if(wasEditing&&entry.needsReload&&!entry.busy)void load(entry);
  }
  async function load(entry){
    if(!valid(entry)||entry.busy)return;
-   entry.busy=true;controls(entry);status(entry,'Cargando organización…');
+   entry.needsReload=false;entry.busy=true;controls(entry);status(entry,'Cargando organización…');
    const result=await entry.client.load();if(!valid(entry)){if(active===entry)dispose();return;}
    entry.busy=false;
+   if(entry.needsReload){void load(entry);return;}
    if(result.ok){applySnapshot(entry,result.snapshot);status(entry,entry.wide?'':'Vista adaptada. Edita la organización en una pantalla más amplia.');}
    else{entry.snapshot=null;paint(entry,null);status(entry,'Organización no disponible. Se conserva la vista original.');}
    controls(entry);
@@ -75,6 +77,7 @@
    entry.busy=true;controls(entry);status(entry,'Guardando organización…');
    const result=await operation();if(!valid(entry)){if(active===entry)dispose();return;}
    entry.busy=false;
+   if(entry.needsReload){void load(entry);return;}
    if(result.ok){applySnapshot(entry,result.snapshot);status(entry,'Organización guardada.');}
    else{
      // Do not apply unconfirmed geometry. A fresh read is required even for an uncertain write.
@@ -84,9 +87,27 @@
    controls(entry);(entry.actions.querySelector('.ale-edit')||entry.retry).focus({preventScroll:true});
  }
  async function save(entry,candidate){
-   if(!valid(entry)||!entry.snapshot)return;
+   if(!valid(entry)||!entry.snapshot||entry.busy)return;
    const previous=entry.snapshot.layouts[entry.id]||P.defaultCandidate(entry.id,entry.snapshot.revision);
-   if(JSON.stringify(previous.placements)===JSON.stringify(candidate.placements)){controls(entry);entry.actions.querySelector('.ale-edit')?.focus();return;}
+   const unchanged=JSON.stringify(previous.placements)===JSON.stringify(candidate.placements);
+   if(entry.needsReload){
+     if(unchanged){void load(entry);return;}
+     // Home and this editor share the revision. Rebase only after proving that
+     // the actual operational surface has not been changed in the meantime.
+     entry.needsReload=false;entry.busy=true;entry.reconciling=true;controls(entry);status(entry,'Verificando la organización antes de guardar…');
+     const fresh=await entry.client.load();
+     if(!valid(entry)){if(active===entry)dispose();return;}
+     entry.busy=false;entry.reconciling=false;
+     if(!fresh.ok||entry.needsReload){
+       entry.client.clear();entry.snapshot=null;entry.needsReload=false;status(entry,'No se pudo verificar la organización. Recarga antes de editar.');controls(entry);entry.retry.focus();return;
+     }
+     applySnapshot(entry,fresh.snapshot);
+     const latest=fresh.snapshot.layouts[entry.id]||P.defaultCandidate(entry.id,fresh.snapshot.revision);
+     if(JSON.stringify(latest.placements)!==JSON.stringify(previous.placements)){
+       status(entry,'Esta organización cambió en otra sesión. Se conserva la nueva versión; vuelve a editar si lo necesitas.');controls(entry);return;
+     }
+     candidate={...candidate,baseRevision:fresh.snapshot.revision};
+   }else if(unchanged){controls(entry);entry.actions.querySelector('.ale-edit')?.focus();return;}
    await write(entry,()=>entry.client.save(candidate));
  }
  async function reset(entry){
@@ -110,7 +131,7 @@
    const host=make('div','alo-controls'),editorHost=make('div','alo-editor-host');
    const note=make('p','alo-note');note.setAttribute('role','status');
    const actions=make('div','alo-actions');
-   const entry={view,group,id,nodes,ids,descriptor,client,host,editorHost,note,actions,wide:undefined,busy:false,snapshot:null};
+   const entry={view,group,id,nodes,ids,descriptor,client,host,editorHost,note,actions,wide:undefined,busy:false,needsReload:false,reconciling:false,snapshot:null};
    entry.retry=button('Recargar organización',()=>load(entry));
    entry.reset=button('Restablecer',()=>reset(entry));entry.reset.setAttribute('aria-label','Restablecer todas las organizaciones');
    entry.reset.classList.add('alo-reset');actions.append(entry.retry,entry.reset);host.append(actions,note);group.before(host,editorHost);
@@ -120,7 +141,7 @@
    if(typeof ResizeObserver==='function'){entry.observer=new ResizeObserver(()=>resize(entry));entry.observer.observe(group.parentElement);}
    void load(entry);
  }
- const dirty=()=>!!active?.editor?.state().dirty||!!active?.busy&&active.client.state().status==='saving';
+ const dirty=()=>!!active?.reconciling||!!active?.editor?.state().dirty||!!active?.busy&&active.client.state().status==='saving';
  const revoke=()=>{revoked=true;dispose();};
  window.AuroraOperationalLayout=Object.freeze({dirty});
  window.AuroraConfirm?.registerDirty(dirty);
@@ -128,6 +149,13 @@
  document.addEventListener('aurora:view-mount',e=>scan(e.detail.view));
  document.addEventListener('aurora:workspace-change',()=>scan());
  document.addEventListener('aurora:layout-session-revoked',revoke);
+ document.addEventListener('aurora:layout-committed',()=>{
+   const entry=active;if(!entry||!valid(entry))return;
+   entry.needsReload=true;
+   if(entry.busy)return;
+   if(entry.editor?.state().phase==='editing'){status(entry,'Home se guardó. Termina o cancela esta edición antes de recargar la organización.');return;}
+   void load(entry);
+ });
  window.addEventListener('beforeunload',e=>{if(dirty()&&!window.AuroraConfirm?.leaving()){e.preventDefault();e.returnValue='';}});
  window.addEventListener('pagehide',dispose);
  scan();

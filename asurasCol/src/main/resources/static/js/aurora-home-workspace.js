@@ -282,7 +282,8 @@
    if(!live(e)){if(entry===e)forceClose();return;}
    e.busy=false;e.pendingCandidate=null;clearDraft(e);
    if(!result.ok){if(result.code==='session-unverified'){forceClose();return;}e.ready=false;e.client.clear();say(result.code==='revision-conflict'?'Otra sesión cambió la organización. Recarga antes de editar.':result.code==='invalid-request'||result.code==='invalid-candidate'?'La imagen o distribución no cumple los límites. Recarga y prueba otra imagen JPEG/PNG (3 MB, hasta 4096 px y 12 megapíxeles).':'No se pudo confirmar el guardado. Recarga para verificar la distribución.');controls(e);render(e);retry.focus();return;}
-   say('Organización guardada.');applySnapshot(e,result.snapshot,[...photos.keys()]);queueRead(e);toolbar.querySelector('.ale-edit')?.focus();
+   say('Organización guardada.');applySnapshot(e,result.snapshot,[...photos.keys()]);queueRead(e);
+   document.dispatchEvent?.(new Event('aurora:layout-committed'));toolbar.querySelector('.ale-edit')?.focus();
  }
  function clearPicker(){if(pickerUrl){URL.revokeObjectURL(pickerUrl);pickerUrl=null;}}
  function photoPicker(e,placement,existing=false){

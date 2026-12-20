@@ -56,6 +56,33 @@ class AuroraLayoutMysqlTest {
             assertTrue(reopened.readPhoto(1,WIDGET).isPresent());assertEquals(3,reopened.read(1).revision());
             tx.execute(s->service.resetAll(1,resetBody(3,true)));
             assertTrue(reopened.readPhoto(1,WIDGET).isEmpty());assertEquals(0L,jdbc.queryForObject("SELECT COUNT(*) FROM aurora_layout_photo",Long.class));
+            // P5: one committed aggregate with an image, a shortcut, favorites and both real surfaces.
+            String shortcutId="w-bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+            String mixed=request(4,"["+placement(WIDGET,PHOTO,0,0,2,2)+","+placement(shortcutId,CUSTOM,2,0,1,1)+"]");
+            byte[] mixedBody=bytes(mixed.substring(0,mixed.length()-1)+",\"favorites\":[\"marcaciones-hoy\",\"restauraciones-pendientes\"],\"shortcuts\":[{\"instanceId\":\""+shortcutId+"\",\"target\":\"record:restauracion-detalle:42:2790\"}]}");
+            var mixedSaved=tx.execute(s->service.saveWithPhotos(1,mixedBody,java.util.Map.of(WIDGET,image)));
+            assertEquals(5,mixedSaved.revision());assertEquals(3,mixedSaved.layouts().size());
+            byte[] originalPhoto=reopened.readPhoto(1,WIDGET).orElseThrow();
+            assertEquals("record:restauracion-detalle:42:2790",reopened.read(1).layouts().get(SHORTCUTS).placements().get(0).sectionType());
+            String inicio=request(5,"["+placement("restauraciones","restauraciones",0,0,1,1)+","+placement("marcaciones","marcaciones",1,0,1,1)+","+placement("clientes","clientes",2,0,1,1)+","+placement("usuarios","usuarios",0,1,1,1)+","+placement("parametros","parametros",1,1,1,1)+"]").replace("\"home-workspace\"","\"inicio-modulos\"");
+            tx.execute(s->service.save(1,"inicio-modulos",bytes(inicio)));
+            String marking=request(6,"["+placement("semana","semana",0,0,1,1)+","+placement("mes","mes",1,0,1,1)+","+placement("ritmo","ritmo",2,0,1,1)+"]").replace("\"home-workspace\"","\"marcaciones-resumen\"");
+            tx.execute(s->service.save(1,"marcaciones-resumen",bytes(marking)));
+            var aggregate=reopened.read(1);
+            assertEquals(7,aggregate.revision());assertEquals(5,aggregate.layouts().size());
+            assertEquals(mixedSaved.layouts().get(HOME).placements(),aggregate.layouts().get(HOME).placements());
+            assertEquals(mixedSaved.layouts().get(FAVORITES).placements(),aggregate.layouts().get(FAVORITES).placements());
+            assertEquals(mixedSaved.layouts().get(SHORTCUTS).placements(),aggregate.layouts().get(SHORTCUTS).placements());
+            assertArrayEquals(originalPhoto,reopened.readPhoto(1,WIDGET).orElseThrow());
+            assertTrue(reopened.readPhoto(2,WIDGET).isEmpty());
+            assertThrows(Conflict.class,()->tx.execute(s->service.saveWithPhotos(1,mixedBody,java.util.Map.of(WIDGET,image))));
+            byte[] replacement=AuroraLayoutPhotoTest.png(21,20);
+            byte[] changed=bytes(new String(mixedBody,java.nio.charset.StandardCharsets.UTF_8).replace("\"baseRevision\":4","\"baseRevision\":7").replace("record:restauracion-detalle:42:2790","nav:marcaciones"));
+            tx.execute(s->{service.saveWithPhotos(1,changed,java.util.Map.of(WIDGET,replacement));s.setRollbackOnly();return null;});
+            assertEquals(aggregate,reopened.read(1));assertArrayEquals(originalPhoto,reopened.readPhoto(1,WIDGET).orElseThrow());
+            assertEquals(8,tx.execute(s->service.resetAll(1,resetBody(7,true))).revision());
+            assertTrue(reopened.read(1).layouts().isEmpty());assertTrue(reopened.readPhoto(1,WIDGET).isEmpty());
+            assertEquals(1,reopened.read(2).revision());assertEquals(0L,jdbc.queryForObject("SELECT COUNT(*) FROM aurora_layout_photo",Long.class));
         }finally{
             pool.shutdownNow();
             if(pool.awaitTermination(20,TimeUnit.SECONDS)){

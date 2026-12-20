@@ -79,11 +79,33 @@ const find=cls=>view.querySelector('.'+cls);
  find('ale-edit').click();find('ale-move').key('ArrowDown');const detached=doc.createElement('div');detached.append(b.g);doc.fire('aurora:workspace-change');check(!b.g.hidden&&!b.g.inert&&!find('alo-controls'),'window detachment cancels and restores group');
  view.append(b.g);doc.fire('aurora:workspace-change');await tick();check(!!find('ale-edit')&&b.g.className.includes('alo-arranged'),'returned window reloads arrangement');
  find('alo-reset').click();await tick();check(!Object.keys(current.layouts).length&&current.revision===3&&!b.g.className.includes('alo-arranged'),'confirmed reset restores all defaults');
+ // Home saves are another write to the shared revision; no stale idle editor.
+ function external(home,operational=null){
+   const revision=current.revision+1;
+   const layouts={...current.layouts,'home-workspace':{schemaVersion:1,surfaceId:'home-workspace',baseRevision:revision,viewportClass:'desktop',placements:home}};
+   if(operational)layouts[ids[1]]=operational;
+   current={schemaVersion:1,revision,layouts:Object.fromEntries(Object.entries(layouts).map(([key,c])=>[key,{...c,baseRevision:revision}]))};
+   doc.fire('aurora:layout-committed');
+ }
+ const photo={instanceId:'w-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',sectionType:'marcaciones-hoy',x:0,y:0,w:1,h:1};
+ const readsBefore=reads;
+ external([photo]);await tick();check(reads===readsBefore+1&&!!find('ale-edit'),'idle operational reloads after Home commit');
+ find('ale-edit').click();find('ale-move').key('ArrowDown');find('ale-apply').click();await tick();
+ check(current.layouts['home-workspace'].placements[0].instanceId===photo.instanceId,'operational save preserves Home after refresh');
+ find('ale-edit').click();find('ale-move').key('ArrowRight');const beforeExternalWrites=writes;
+ external([]);check(window.AuroraOperationalLayout.dirty()&&!!find('ale-apply'),'Home commit does not discard operational draft');
+ find('ale-apply').click();await tick();await tick();
+ check(writes===beforeExternalWrites+1&&current.layouts['home-workspace'].placements.length===0,'rebase safe when own surface unchanged');
+ find('ale-edit').click();find('ale-move').key('ArrowDown');const beforeConflict=writes;
+ external([photo],P.defaultCandidate(ids[1],current.revision));find('ale-apply').click();await tick();await tick();
+ check(writes===beforeConflict&&find('alo-note').textContent.includes('otra sesión'),'changed operational surface not overwritten');
+ find('ale-edit').click();find('ale-move').key('ArrowDown');external([]);const beforeCancel=writes;find('ale-cancel').click();await tick();await tick();
+ check(writes===beforeCancel&&!!find('ale-edit')&&!window.AuroraOperationalLayout.dirty(),'cancel reloads latest revision without writing');
  doc.fire('aurora:view-unmount');
  let resolve;held={promise:new Promise(r=>resolve=r)};view=fixture(ids[0]).v;doc.fire('aurora:view-mount',{detail:{view}});
  doc.fire('aurora:layout-session-revoked');resolve(response(current));await tick();check(!find('alo-controls')&&!find('ale-edit'),'revocation ignores late reads');
  check(!window.AuroraOperationalLayout.dirty(),'no draft survives revocation');
  const head=fs.readFileSync(path.join(dir,'../../templates/fragments/head.html'),'utf8');
  for(const f of ['aurora-layout-model','aurora-layout-placement','aurora-layout-editor','aurora-widget-catalog','aurora-layout-preferences','aurora-layout-operational'])check(head.includes('th:if="${auroraGlassBeta}" th:src="@{/js/'+f+'.js}"'),'beta script gate');
- console.log(n+' comprobaciones Aurora Operational Layout P2 correctas (DOM/HTTP simulados).');
+ console.log(n+' comprobaciones Aurora Operational Layout P5 correctas (DOM/HTTP simulados).');
 })().catch(e=>{console.error(e);process.exitCode=1;});

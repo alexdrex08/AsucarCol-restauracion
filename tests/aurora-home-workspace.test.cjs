@@ -21,7 +21,8 @@ class El{
  showModal(){this.open=true;}
  close(){this.open=false;this.fire('close');}
 }
-const doc={...events(),createElement(tag){return new El(tag,this);},activeElement:null};
+let layoutEvents=0;
+const doc={...events(),dispatchEvent(event){if(event.type==='aurora:layout-committed')layoutEvents++;this.fire(event.type,event);},createElement(tag){return new El(tag,this);},activeElement:null};
 const lock=new Set();doc.documentElement={classList:{add:k=>lock.add(k),remove:k=>lock.delete(k)}};
 const root=doc.createElement('div');root.dataset.base='/asuras';
 const launch=doc.createElement('button'),d=doc.createElement('dialog'),gallery=doc.createElement('dialog');
@@ -104,7 +105,7 @@ run('aurora-home-workspace.js');
  find('.ale-cancel').click();check(!grid.hidden&&writes===0&&grid.children[0].className==='hws-empty','cancel recovers empty');
  find('.ale-edit').click();find('[data-hws-add]').click();choose(1,0,1);
  find('.ale-apply').click();await tick();await sleep(20);
- check(writes===1&&current.layouts['home-workspace'].placements.length===1&&!grid.hidden,'confirmed save');
+ check(writes===1&&current.layouts['home-workspace'].placements.length===1&&!grid.hidden,'confirmed save');check(layoutEvents===1,'only confirmed Home write notifies sibling views');
  check(metricReads===1&&grid.querySelector('.hws-value').textContent==='4','live reader not fabricated');check(d.dataset.blur==='local'&&d.dataset.quarters==='1','two cells occupy one quarter');check(grid.querySelector('.hws-widget').style.gridColumn==='7 / span 2','right-anchored visual geometry');check(typeof auto==='function','automatic refresh scheduled');doc.hidden=true;auto();await tick();check(metricReads===1,'hidden tab skips read');const stableCard=grid.querySelector('.hws-widget');doc.hidden=false;auto();await sleep(900);check(grid.querySelector('.hws-widget')===stableCard,'same metrics keep existing card across refresh');check(metricReads===2&&grid.querySelector('.hws-value').textContent==='4','automatic read refreshes visible Home');
  const prior=JSON.stringify(current);await close();check(!d.open&&!grid.children.length&&!launch.attrs['aria-expanded'].includes('true')&&!auto&&!lock.has('hws-home-lock'),'close clears rendered private data and interval');
  await open();check(grid.querySelector('.hws-widget')&&reads===2,'persisted layout reopens');
@@ -314,5 +315,5 @@ run('aurora-home-workspace.js');
  check(css.includes('height:42px;min-height:42px;display:grid')&&css.includes('height:72px;min-height:72px;grid-template-columns'),'stable desktop and phone bar dimensions declared');
  const head=fs.readFileSync(path.join(dir,'../../templates/fragments/head.html'),'utf8');
  for(const f of ['aurora-widget-reader','aurora-home-widgets','aurora-home-photos','aurora-home-motion','aurora-home-workspace'])check(head.includes('th:if="${auroraGlassBeta}" th:src="@{/js/'+f+'.js}"'),'beta dependency gate');
- console.log(n+' comprobaciones Aurora Home Workspace P4.8 correctas (DOM/HTTP simulados).');
+ console.log(n+' comprobaciones Aurora Home Workspace P5 correctas (DOM/HTTP simulados).');
 })().catch(e=>{console.error(e);process.exitCode=1;});

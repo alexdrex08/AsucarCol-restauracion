@@ -38,13 +38,14 @@
  const exact=(o,keys)=>o!==null&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o))&&
    Reflect.ownKeys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k)&&Object.hasOwn(Object.getOwnPropertyDescriptor(o,k),'value'));
  const id=/^w-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+ const validId=v=>typeof v==='string'&&v.length===38&&id.test(v);
  const rev=n=>Number.isSafeInteger(n)&&n>=0;
  function candidate(raw,revision,surfaceId){
    const d=descriptor(surfaceId);if(!d)return null;
    if(!exact(raw,['schemaVersion','surfaceId','baseRevision','viewportClass','placements'])||raw.surfaceId!==surfaceId||
       raw.viewportClass!=='desktop'||raw.baseRevision!==revision||!Array.isArray(raw.placements)||raw.placements.length>MAX)return null;
    const checked=M.validateCandidate(d.surface,d.grid,raw);
-   if(!checked.ok||checked.value.placements.some(p=>surfaceId===HOME?!id.test(p.instanceId):p.instanceId!==p.sectionType))return null;
+   if(!checked.ok||checked.value.placements.some(p=>surfaceId===HOME?!validId(p.instanceId):p.instanceId!==p.sectionType))return null;
    return checked.value;
  }
  const navIds=new Set(['inicio','restauraciones','nueva-restauracion','clientes','marcaciones','reportes','reporte-general','exportaciones','perfil','config-perfil','config-general','aurora','usuarios','nuevo-usuario','nosotros']);
@@ -57,7 +58,7 @@
  const shortcutsOf=snapshot=>freeze((snapshot?.layouts[SHORTCUTS]?.placements||[]).map(p=>freeze({instanceId:p.instanceId,target:p.sectionType})));
  function validShortcuts(items,home){
    const required=(home?.placements||[]).filter(p=>p.sectionType===CUSTOM).map(p=>p.instanceId);
-   return Array.isArray(items)&&items.length===required.length&&items.length<=32&&new Set(items.map(p=>p?.instanceId)).size===items.length&&Array.from(items).every(p=>exact(p,['instanceId','target'])&&required.includes(p.instanceId)&&validTarget(p.target));
+   return Array.isArray(items)&&items.length===required.length&&items.length<=32&&Array.from(items).every(p=>exact(p,['instanceId','target'])&&required.includes(p.instanceId)&&validTarget(p.target))&&new Set(items.map(p=>p.instanceId)).size===items.length;
  }
  function validateSnapshot(raw){
    if(!exact(raw,['schemaVersion','revision','layouts'])||raw.schemaVersion!==1||!rev(raw.revision)||
@@ -65,7 +66,7 @@
    const layouts={};
    for(const key of Object.keys(raw.layouts)){if(key===SHORTCUTS){
      const v=raw.layouts[key];
-     if(!exact(v,['schemaVersion','surfaceId','baseRevision','viewportClass','placements'])||v.schemaVersion!==1||v.surfaceId!==SHORTCUTS||v.baseRevision!==raw.revision||v.viewportClass!=='desktop'||!Array.isArray(v.placements)||!Array.from(v.placements).every((p,i)=>exact(p,['instanceId','sectionType','x','y','w','h'])&&id.test(p.instanceId)&&validTarget(p.sectionType)&&p.x===i&&p.y===0&&p.w===1&&p.h===1))return null;
+     if(!exact(v,['schemaVersion','surfaceId','baseRevision','viewportClass','placements'])||v.schemaVersion!==1||v.surfaceId!==SHORTCUTS||v.baseRevision!==raw.revision||v.viewportClass!=='desktop'||!Array.isArray(v.placements)||v.placements.length>32||!Array.from(v.placements).every((p,i)=>exact(p,['instanceId','sectionType','x','y','w','h'])&&validId(p.instanceId)&&validTarget(p.sectionType)&&p.x===i&&p.y===0&&p.w===1&&p.h===1))return null;
      layouts[key]=freeze({...v,placements:freeze(v.placements.map(p=>freeze({...p})))});
    }else if(key===FAVORITES){
      const v=raw.layouts[key],types=Array.isArray(v?.placements)?v.placements.map(p=>p?.sectionType):null;
@@ -76,6 +77,21 @@
    }else{const v=candidate(raw.layouts[key],raw.revision,key);if(!v)return null;layouts[key]=v;}}
    if(!validShortcuts(shortcutsOf({layouts}),layouts[HOME]))return null;
    return freeze({schemaVersion:1,revision:raw.revision,layouts:freeze(layouts)});
+ }
+ // A write acknowledges the entire aggregate, not just the edited surface.
+ // Unrelated layouts/favorites/shortcuts must survive with only a rebased revision.
+ function acknowledges(before,after,body,path){
+   if(path==='/reset')return Object.keys(after.layouts).length===0;
+   const expected=new Map(Object.entries(before.layouts).map(([key,c])=>[key,c.placements]));
+   const surfaceId=body.candidate.surfaceId;
+   expected.set(surfaceId,body.candidate.placements);
+   if(surfaceId===HOME){
+     if(body.favorites!==undefined)expected.set(FAVORITES,favoriteCandidate(body.favorites,after.revision).placements);
+     if(body.shortcuts?.length)expected.set(SHORTCUTS,body.shortcuts.map((p,x)=>({instanceId:p.instanceId,sectionType:p.target,x,y:0,w:1,h:1})));
+     else expected.delete(SHORTCUTS);
+   }
+   return expected.size===Object.keys(after.layouts).length&&[...expected].every(([key,placements])=>
+     Object.hasOwn(after.layouts,key)&&after.layouts[key].placements.length===placements.length&&placements.every((p,i)=>['instanceId','sectionType','x','y','w','h'].every(k=>p[k]===after.layouts[key].placements[i][k])));
  }
  const meta=()=>({scope:document.querySelector('meta[name="asuras-continuity-scope"]')?.content||'',
    account:document.querySelector('meta[name="asuras-shell-account"]')?.content||''});
@@ -104,7 +120,7 @@
      if(closed)return result(false,'closed');
      const stamp=sync();if(!stamp){status='unavailable';return result(false,'session-unverified');}
      if(pending)return result(false,'busy');
-     const write=method!=='GET',controller=new AbortController(),gen=++generation;pending=controller;
+     const previous=snapshot,write=method!=='GET',controller=new AbortController(),gen=++generation;pending=controller;
      status=write?'saving':'loading';let listener;
      const aborted=new Promise((_,reject)=>{listener=()=>reject(Error('aborted'));controller.signal.addEventListener('abort',listener,{once:true});});
      aborted.catch(()=>{});
@@ -130,11 +146,7 @@
        if(!res.ok||!(res.headers.get('content-type')||'').includes('application/json'))return fail('unverified-response',write?'uncertain':'error');
        const parsed=validateSnapshot(await Promise.race([res.json(),aborted]));
        if(!current())return result(false,'cancelled');
-       if(!parsed||(write&&body?.shortcuts!==undefined&&JSON.stringify(shortcutsOf(parsed))!==JSON.stringify(body.shortcuts))||(write&&parsed.revision!==expected+1)||(write&&body?.favorites!==undefined&&JSON.stringify(favoritesOf(parsed))!==JSON.stringify(body.favorites)))return fail('invalid-response',write?'uncertain':'error');
-       // A confirmed save must contain the requested geometry; a confirmed reset must be empty.
-       if(write&&((path==='/reset'&&Object.keys(parsed.layouts).length!==0)||
-          (path!=='/reset'&&(!parsed.layouts[body.candidate.surfaceId]||JSON.stringify(parsed.layouts[body.candidate.surfaceId].placements)!==JSON.stringify(body.candidate.placements)))))
-         return fail('invalid-response','uncertain');
+       if(!parsed||(write&&(parsed.revision!==expected+1||!acknowledges(previous,parsed,body,path))))return fail('invalid-response',write?'uncertain':'error');
        snapshot=parsed;status='ready';return result(true,'confirmed',snapshot);
      }catch{return fail(timedOut?'timeout':'transport-failed',write?'uncertain':'error');}
      finally{clearTimeout(timer);controller.signal.removeEventListener('abort',listener);if(gen===generation)pending=null;}
@@ -152,8 +164,8 @@
      for(const [id,file] of photos)if(!next.has(id)||!(file instanceof Blob)||!file.size||file.size>3*1024*1024||(total+=file.size)>12*1024*1024||!['image/jpeg','image/png'].includes(file.type))return Promise.resolve(result(false,'invalid-candidate'));
      if([...next].some(id=>!previous.has(id)&&!photos.has(id)))return Promise.resolve(result(false,'invalid-candidate'));
      if(favorites!==undefined&&(c.surfaceId!==HOME||!validFavorites(favorites)))return Promise.resolve(result(false,'invalid-candidate'));
-     if(c.surfaceId===HOME){if(!validShortcuts(shortcuts??[],c))return Promise.resolve(result(false,'invalid-candidate'));}else if(shortcuts!==undefined)return Promise.resolve(result(false,'invalid-candidate'));
-   const expected=snapshot.revision,body={schemaVersion:1,baseRevision:expected,candidate:c,...(favorites===undefined?{}:{favorites:[...favorites]}),...(shortcuts===undefined?{}:{shortcuts:shortcuts.map(p=>({...p}))})};
+     if(c.surfaceId===HOME){if(!validShortcuts(shortcuts===undefined?[]:shortcuts,c))return Promise.resolve(result(false,'invalid-candidate'));}else if(shortcuts!==undefined)return Promise.resolve(result(false,'invalid-candidate'));
+     const expected=snapshot.revision,body={schemaVersion:1,baseRevision:expected,candidate:c,...(favorites===undefined?{}:{favorites:[...favorites]}),...(shortcuts===undefined?{}:{shortcuts:shortcuts.map(p=>({...p}))})};
      return photos.size?execute('POST','/'+HOME+'/photos',body,expected,new Map(photos)):execute('PUT','/'+c.surfaceId,body,expected);
    }
    function resetAll(confirmed){
