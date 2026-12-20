@@ -71,7 +71,9 @@
    d.append(controls,status,list);document.body.append(d);
    const base=launch.dataset.base||'/';
    const available=()=>entries(registry,base,location.origin,document.querySelectorAll('.asuras-glass-nav a[data-ag-destination],#sidebar-wrapper a[data-ag-destination]'),document.getElementById('ag-home-launch'));
-   const blocked=()=>!!document.querySelector('.modal.show,.modal[aria-modal="true"],dialog[open]')||!!window.AuroraBusiness?.busy?.();
+   let revoked=false;
+   const sessionRevoked=()=>revoked||!!window.AuroraContinuity?.isRevoked?.();
+   const blocked=()=>sessionRevoked()||!!document.querySelector('.modal.show,.modal[aria-modal="true"],dialog[open],[data-ag-news-active="true"]')||!!window.AuroraBusiness?.busy?.();
    let selector=null,prior=null,request=null,generation=0,closing=false,closeTimer=0,entryTimer=0;
    const reduced=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
    function clearMotion(){
@@ -101,13 +103,14 @@
    function resetMode(){mode.value='destinos';submit.hidden=true;label.textContent='Buscar destinos y funciones';input.placeholder='Ej. marcaciones, perfil, reportes';}
    async function records(){
      if(!d.open||closing)return;
+     if(sessionRevoked()){hide(false);return;}
      const kind=mode.value,q=recordInput(kind,input.value),stamp=scope(),owner=account();
      abort();list.replaceChildren();
      if(!q){status.textContent='Revisa el tipo y el formato de búsqueda.';return;}
      if(!stamp||!owner||!window.AuroraShield?.request){status.textContent='No se pudo verificar la sesión.';return;}
      const current=++generation,controller=new AbortController();request=controller;submit.disabled=true;
      status.textContent='Buscando registros…';
-     const live=()=>d.open&&!closing&&generation===current&&!controller.signal.aborted&&scope()===stamp&&account()===owner;
+     const live=()=>d.open&&!closing&&generation===current&&!sessionRevoked()&&!controller.signal.aborted&&scope()===stamp&&account()===owner;
      try{
        const url=base.replace(/\/$/,'')+'/api/aurora/search';
        const res=await window.AuroraShield.request(url,{method:'POST',body:new URLSearchParams({kind,query:q,scope:stamp}),signal:controller.signal,headers:{Accept:'application/json'}});
@@ -147,6 +150,8 @@
    }
    function render(){
      if(closing)return;
+     if(sessionRevoked()){hide(false);return;}
+     const renderedScope=scope(),renderedAccount=account();
      abort();const q=input.value;list.replaceChildren();
      if(mode.value!=='destinos'){status.textContent=q?'Pulsa Buscar registros para realizar la consulta.':'Ingresa el dato que deseas buscar.';return;}
      const results=search(available().filter(r=>!selector||shortcutToken("destinos",r)),q);
@@ -155,6 +160,7 @@
        const button=document.createElement('button');button.type='button';button.textContent=result.label+(selector?" · Añadir":"");button.classList.add('ag-search-result');
        button.addEventListener('click',()=>{
          if(!d.open||closing)return;
+         if(sessionRevoked()||renderedScope!==scope()||renderedAccount!==account()){hide(false);return;}
          const fresh=available().find(x=>x.id===result.id);if(!fresh||!fresh.control.isConnected){render();return;}
          if(selector){select(shortcutToken("destinos",fresh));return;}
          hide(false);launch.focus({preventScroll:true});
@@ -165,17 +171,17 @@
    }
    function select(token){
      const selection=selector;
-     if(!selection||!token||closing||!selection.home.open||selection.scope!==scope()||selection.account!==account())return;
+     if(!selection||!token||closing||sessionRevoked()||!selection.home.open||selection.scope!==scope()||selection.account!==account())return;
      hide();selection.choose(token);
    }
    selectorOpen=(home,choose)=>{
-     if(d.open||home?.id!=='ag-home-control'||!home.open||typeof choose!=='function'||!scope()||!account()||window.AuroraBusiness?.busy?.()||[...document.querySelectorAll('dialog[open],.modal.show,.modal[aria-modal="true"]')].some(el=>el!==home))return false;
+     if(sessionRevoked()||d.open||home?.id!=='ag-home-control'||!home.open||typeof choose!=='function'||!scope()||!account()||window.AuroraBusiness?.busy?.()||[...document.querySelectorAll('dialog[open],.modal.show,.modal[aria-modal="true"],[data-ag-news-active="true"]')].some(el=>el!==home))return false;
      selector={home,choose,scope:scope(),account:account()};d.dataset.selector='true';h.textContent='Elegir acceso';
      if(open(true))return true;selector=null;delete d.dataset.selector;h.textContent='Buscar en Asuras';return false;
    };
    selectorClose=()=>{if(selector)hide(false);};
    function open(forSelector=false){
-     if(d.open||(!forSelector&&blocked()))return false;
+     if(sessionRevoked()||d.open||(!forSelector&&blocked()))return false;
      prior=document.activeElement;input.value='';resetMode();render();
      try{enterMotion();d.showModal();launch.setAttribute('aria-expanded','true');input.focus({preventScroll:true});return true;}
      catch(e){clearMotion();prior=null;return false;}
@@ -217,7 +223,7 @@
      }
    });
    document.addEventListener('show.bs.modal',()=>hide(false));
-   document.addEventListener('aurora:layout-session-revoked',()=>hide(false));
+   document.addEventListener('aurora:layout-session-revoked',()=>{revoked=true;hide(false);});
    window.addEventListener('pagehide',()=>hide(false));
    window.addEventListener('pageshow',e=>{if(e.persisted)hide(false);});
  }

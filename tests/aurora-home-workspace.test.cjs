@@ -33,8 +33,8 @@ const grid=elem('section','data-hws-grid');elem('p','data-hws-status');elem('but
 gallery.setAttribute('data-hws-gallery','');d.append(gallery);elem('button','data-hws-gallery-close',gallery);const opts=elem('div','data-hws-options',gallery);
 let scope='scope-a',account='a',revoked=false,allowed=true,clientsAllowed=false;
 doc.getElementById=id=>({'azoe-root':root,'ag-home-launch':launch,'ag-home-control':d})[id]||null;
-let navBottom=76;const nav={getBoundingClientRect:()=>({bottom:navBottom})};
- doc.querySelector=q=>q==='.asuras-glass-nav'?nav:q==='dialog[open],.modal.show'?d.open?d:null:q.includes('continuity-scope')?{content:scope}:q.includes('shell-account')?{content:account}:null;
+let navBottom=76,newsOpening=false;const nav={getBoundingClientRect:()=>({bottom:navBottom})};
+ doc.querySelector=q=>q==='.asuras-glass-nav'?nav:q.startsWith('dialog[open],.modal.show')?(d.open?d:newsOpening&&q.includes('data-ag-news-active')?{}:null):q.includes('continuity-scope')?{content:scope}:q.includes('shell-account')?{content:account}:null;
 doc.querySelectorAll=()=>allowed?[{origin:'http://local',pathname:'/asuras/marcaciones',search:'',hash:'',href:'http://local/asuras/marcaciones'},...['/restauraciones','/restauraciones/nueva',...(clientsAllowed?['/clientes']:[])].map(path=>({origin:'http://local',pathname:'/asuras'+path,search:'',hash:'',href:'http://local/asuras'+path}))]:[];
 let agree=true,reduced=true;
 const window={...events(),AuroraConfirm:{registerDirty(fn){this.dirty=fn;},ask:async()=>agree},AuroraContinuity:{isRevoked:()=>revoked},matchMedia:()=>({matches:reduced}),innerWidth:1000,innerHeight:800,requestAnimationFrame:fn=>setTimeout(fn,0),cancelAnimationFrame:clearTimeout};
@@ -97,6 +97,7 @@ run('aurora-home-workspace.js');
 (async()=>{
  const testClient=window.AuroraLayoutPreferences.createClient({base:'/asuras',identity:()=>({scope,account}),request:async()=>response({schemaVersion:1,revision:0,layouts:{}})});
  await testClient.load();check((await testClient.save(legacy)).code==='invalid-candidate','new Home write must fit board');testClient.close();
+ newsOpening=true;await open();check(!d.open&&reads===0&&!lock.has('hws-home-lock'),'news transition blocks Home before any reads');newsOpening=false;
  await open();await sleep(5);check(d.open&&reads===1&&grid.children[0].className==='hws-empty'&&metricReads===0,'real empty home read only preferences');check(d.dataset.blur==='none','empty Home no backdrop blur');check(lock.has('hws-home-lock'),'page scroll locked');
  check(find('.ale-edit').textContent==='Editar'&&find('[data-hws-toolbar]').querySelector('.ale-edit')===find('.ale-edit'),'single compact toolbar');find('.ale-edit').click();check(grid.hidden&&find('[data-hws-add]').hidden===false,'edit reveals gallery button');check(find('.ale-apply').textContent==='Guardar'&&find('[data-hws-replace]').hidden,'save and contextual actions');
  find('[data-hws-add]').click();check(gallery.open&&opts.querySelectorAll('.hws-category-choice').length===4,'gallery starts at categories');opts.querySelectorAll('.hws-category-choice')[1].click();check(opts.querySelectorAll('.hws-gallery-item').length===3,'category lists widget types before sizes');opts.querySelectorAll('.hws-gallery-item')[0].click();check(opts.querySelectorAll('.hws-preview-choice').length===2,'only selected widget sizes');

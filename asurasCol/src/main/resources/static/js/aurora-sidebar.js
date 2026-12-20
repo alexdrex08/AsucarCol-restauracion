@@ -19,7 +19,7 @@
    let phase='closed',timer=0,frame=0,prior=null,fallback=false,observer=null,stopMeasure=null,restoreOnClose=true;
    const preserved=new Map();
    const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-   const modalOpen=()=>!!doc.querySelector('.modal.show,.modal[aria-modal="true"],dialog[open]:not(#ag-sidebar-dialog)');
+   const modalOpen=()=>!!doc.querySelector('.modal.show,.modal[aria-modal="true"],dialog[open]:not(#ag-sidebar-dialog),[data-ag-news-active="true"]');
    function disableBackground(){
      for(const el of body.children){if(el===dialog||/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(el.tagName)||preserved.has(el))continue;preserved.set(el,{inert:el.inert,aria:el.getAttribute('aria-hidden')});el.inert=true;el.setAttribute('aria-hidden','true');}
    }

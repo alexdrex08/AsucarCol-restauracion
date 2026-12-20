@@ -78,6 +78,15 @@ const find=cls=>view.querySelector('.'+cls);
  check(!a.g.hidden&&!a.g.inert&&a.g.className.includes('alo-arranged')&&!a.g.className.includes('alo-wide')&&writes===2,'narrow shows confirmed content without write');
  check(find('alo-editor-host').hidden&&find('ale-compact').hidden&&!find('alo-pause-cancel').hidden&&find('alo-reset').hidden,'paused controls and editor hidden');
  check(window.AuroraOperationalLayout.dirty()&&find('alo-note').textContent.includes('pausa'),'draft and dirty guard preserved');
+ // Run the actual News controller against the paused operational editor.
+ const notice=doc.createElement('div');notice.dataset.agNewsAuto='true';
+ const getById=doc.getElementById,query=doc.querySelector;let newsShows=0;
+ doc.getElementById=id=>id==='ag-news-modal'?notice:getById(id);
+ doc.querySelector=q=>q==='main[data-ag-view="inicio"]'?view:query(q);
+ window.bootstrap={Modal:{getOrCreateInstance:()=>({show(){newsShows++;}})}};
+ run('aurora-news.js');
+ check(newsShows===0&&notice.dataset.agNewsAuto==='false'&&window.AuroraOperationalLayout.dirty(),'news preserves actual paused draft');
+ doc.getElementById=getById;doc.querySelector=query;delete window.bootstrap;
  find('ale-apply').click();check(writes===2&&window.AuroraOperationalLayout.dirty(),'cannot apply suspended draft');
  find('ale-move').key('ArrowRight');check(draftCard.style.gridRow===draftPosition,'paused card ignores adjustment');
  view.clientWidth=960;observers.at(-1).cb();

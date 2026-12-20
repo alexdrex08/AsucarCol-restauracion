@@ -50,7 +50,7 @@
  const ws=window.AuroraWorkspace;
  const persistent=typeof ws?.mountView==='function';
  const key=url=>url.pathname+url.search;
- const allowed=()=>!document.querySelector('.modal.show,dialog[open]:not(#ag-sidebar-dialog)')&&!window.AuroraBusiness?.busy?.()&&(persistent||!ws?.state()?.some(x=>x.state!=='static')&&!window.AuroraConfirm?.hasDirty?.());
+ const allowed=()=>!document.querySelector('.modal.show,dialog[open]:not(#ag-sidebar-dialog),[data-ag-news-active="true"]')&&!window.AuroraBusiness?.busy?.()&&(persistent||!ws?.state()?.some(x=>x.state!=='static')&&!window.AuroraConfirm?.hasDirty?.());
  const canSwitch=url=>!persistent||ws.canSwitch(key(url));
  function blocked(message,reason='blocked'){lastReason=reason;report(message);const n=document.createElement('div');n.className='alert alert-warning ag-core-error';n.setAttribute('role','alert');n.textContent=message;current.querySelector('.ag-core-error')?.remove();current.prepend(n);return false;}
  const signature=doc=>Array.from(doc.querySelectorAll('.asuras-glass-nav a[href],#sidebar-wrapper a[href]')).map(a=>a.getAttribute('href')).join('\n');

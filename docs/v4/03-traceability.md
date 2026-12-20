@@ -100,3 +100,6 @@ Informes de usuario: a5b7bc3 15/18 (móvil discrepante), 4fdfbb8 14/14, 7b334bb 
 
 ## 6.4 P2 aprobado / P3 Aurora Novedades
 8ae6abb aprobado 14/14. NOV-001 y ACC-001: aviso resumido de login, página de historial accesible voluntariamente desde Perfil, preferencia global existente solo administrador con CSRF, fallback ante error y respeto de recuperación; beta protegida y legado preservado. 33 News, 55/55 JS; 6 pruebas AuroraNewsTest y ampliación de Shield pendientes de Maven, revisión LAB pendiente. No cerrar NOV-001 hasta validación.
+
+## 6.4 P3 aprobado / P4 Quality & Regression
+4a4aaa8 aprobado 16/16 (Maven, News, Shield, LAB incluidos). NOV-001 aceptado, NAV-P4-04 previamente cerrado. P4 ACC-001, continuidad y seguridad: guardas de sesión y resultados locales, aviso de novedades bloqueante durante transición, revocación, bfcache y foco; 34 Refinement Quality, 34 News, 505 Home, 68 Operational Layout y 56/56 JS. Gate LAB 61 pendiente. AGB-REF-001 refinamiento visual aprobado por entregas, métricas reales pendientes 6.9. No declarar cierre antes del informe del usuario; luego 6.5 Azoe 2 con alcance de 14–15 y handoff 61.

@@ -20,7 +20,8 @@ function simulate({auto='true',ready='complete',blocked=false,landing=true,revok
  return {get shown(){return shown},get focused(){return focused},get closed(){return closed},restore:()=>restored?.({persisted:true}),modal,heading,run,ready:()=>listener?.(),close:()=>hidden?.()};
 }
 let a=simulate();check(a.shown===1&&a.modal.dataset.agNewsAuto==='false','one-shot opening');
-a.run();check(a.shown===1,'reinitialization cannot replay');a.restore();check(a.closed===1&&a.shown===1,'bfcache closes old notice');a.close();check(a.focused==='heading'&&a.heading.tabindex==='-1','focus returns to Inicio');
+a.run();check(a.shown===1,'reinitialization cannot replay');a.close();check(a.focused==='heading'&&a.heading.tabindex==='-1','focus returns to Inicio');
+a=simulate();a.restore();check(a.closed===1&&a.shown===1,'bfcache closes old notice');a.close();check(a.focused==='','obsolete notice does not recover focus');
 a=simulate({previous:true});a.close();check(a.focused==='prior','previous focus restored');
 a=simulate({ready:'loading'});check(a.shown===0,'wait for DOM');a.ready();a.ready();check(a.shown===1,'DOMContentLoaded once');
 for(const options of [{auto:'false'},{blocked:true},{landing:false},{revoked:true},{busy:true},{bootstrap:false},{draft:true},{recovery:true},{recovering:true},{absent:true}]){
