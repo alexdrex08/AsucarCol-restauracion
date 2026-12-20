@@ -15,6 +15,10 @@ check(s.recordResult(r,'/shop','spv',item).path==='/shop/restauraciones/42','typ
 check(s.recordResult(r,'/','documento',{...item,destinationId:'cliente-detalle'}).path==='/clientes/42','client result');
 for(const x of [{...item,id:'1/2'},{...item,id:'0'},{...item,id:42},{...item,destinationId:'usuarios'},{...item,label:{}}])check(s.recordResult(r,'/','spv',x)===null,'invalid payload');
 check(s.recordResult(r,'/','nombre',item)===null,'cross-category');
+check(s.shortcutToken('spv',item)==='record:restauracion-detalle:42:2790','SPV shortcut only uses suffix');
+check(s.shortcutToken('nombre',{...item,destinationId:'cliente-detalle',label:'Nombre privado'})==='record:cliente-detalle:42','client name excluded from persistence');
+check(!s.shortcutToken('spv',{...item,id:'42/1'}),'invalid record shortcut ID');
+check(!s.shortcutToken('destinos',{id:'home-workspace',strategy:'surface'}),'recursive Home shortcut forbidden');
 const js=read('static/js/aurora-global-search.js');
 check(js.includes('AuroraShield.request')&&js.includes("method:'POST'")&&js.includes('URLSearchParams({kind,query:q,scope:stamp})'),'body with CSRF adapter');
 check(js.includes('generation===current')&&js.includes('scope()===stamp')&&js.includes('account()===owner'),'stale and scope');
@@ -24,3 +28,4 @@ check(js.includes('payload.results.length>10')&&js.includes('results.some(x=>!x)
 check(js.includes("a.href=result.path")&&js.includes('hide(false,true)')&&js.includes('a.textContent=result.label'),'native guarded link and text');
 check(!/\b(?:localStorage|sessionStorage|innerHTML|eval)\b/.test(js),'no persistence or HTML injection');
 console.log(n+' comprobaciones de búsqueda de registros correctas (fixtures JS, no navegador ni DB).');
+

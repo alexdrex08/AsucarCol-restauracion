@@ -4,7 +4,8 @@
  const M=window.AuroraLayoutModel,C=window.AuroraWidgetCatalog;
  if(M?.version!==1||C?.version!==1)return;
  const freeze=Object.freeze,HOME='home-workspace',FAVORITES='home-favorites',GRID=freeze({columns:128,rows:128}),MAX=256;
- const photoType='personal-imagen';
+ const photoType='personal-imagen',CUSTOM='personal-acceso',SHORTCUTS='home-shortcuts';
+ const custom=freeze({typeId:CUSTOM,title:'Acceso personalizado',dimensionConstraints:freeze({minW:1,maxW:2,minH:1,maxH:1,allowedShapes:freeze([freeze({w:1,h:1}),freeze({w:2,h:1})])})});
  const photo=freeze({typeId:photoType,title:'Imagen personal',dimensionConstraints:freeze({minW:1,maxW:4,minH:1,maxH:2,allowedShapes:freeze([[1,1],[2,1],[3,1],[4,1],[1,2],[2,2]].map(([w,h])=>freeze({w,h})))})});
  const photoSection=freeze({id:photoType,summaryRenderer:'photo-summary',fullRenderer:'photo-full',...photo.dimensionConstraints,minInstances:0,maxInstances:null});
  const shortcuts=freeze([
@@ -12,7 +13,7 @@
    freeze({typeId:'restauraciones-nueva-acceso',title:'Nueva restauración',path:'/restauraciones/nueva',dimensionConstraints:freeze({minW:1,maxW:2,minH:1,maxH:1,allowedShapes:freeze([freeze({w:1,h:1}),freeze({w:2,h:1})])})}),
    ...[['marcaciones-acceso','Marcaciones','/marcaciones'],['clientes-acceso','Clientes','/clientes']].map(([typeId,title,path])=>freeze({typeId,title,path,dimensionConstraints:freeze({minW:1,maxW:2,minH:1,maxH:1,allowedShapes:freeze([freeze({w:1,h:1}),freeze({w:2,h:1})])})}))
  ]);
- const shortcutSections=shortcuts.map(d=>freeze({id:d.typeId,summaryRenderer:d.typeId+'-summary',fullRenderer:d.typeId+'-full',...d.dimensionConstraints,minInstances:0,maxInstances:null}));
+ const shortcutSections=[...shortcuts,custom].map(d=>freeze({id:d.typeId,summaryRenderer:d.typeId+'-summary',fullRenderer:d.typeId+'-full',...d.dimensionConstraints,minInstances:0,maxInstances:null}));
  const surface=freeze({id:HOME,schemaVersion:1,placementPolicy:'bounded',sections:freeze([...C.layoutSections(),photoSection,...shortcutSections])});
  const favoriteTypes=freeze([...C.descriptors.map(d=>d.typeId),...shortcuts.map(d=>d.typeId)]);
  const validFavorites=types=>Array.isArray(types)&&types.length<=32&&Array.from(types).every(t=>favoriteTypes.includes(t))&&new Set(types).size===types.length;
@@ -46,17 +47,34 @@
    if(!checked.ok||checked.value.placements.some(p=>surfaceId===HOME?!id.test(p.instanceId):p.instanceId!==p.sectionType))return null;
    return checked.value;
  }
+ const navIds=new Set(['inicio','restauraciones','nueva-restauracion','clientes','marcaciones','reportes','reporte-general','exportaciones','perfil','config-perfil','config-general','aurora','usuarios','nuevo-usuario','nosotros']);
+ function validTarget(t){
+   if(typeof t!=='string')return false;
+   if(t.startsWith('nav:'))return navIds.has(t.slice(4));
+   const m=/^record:(restauracion-detalle|cliente-detalle):([1-9][0-9]{0,18})(?::([0-9]{4}))?$/.exec(t);
+   return !!m&&m[0]===t&&(m[2].length<19||m[2]<='9223372036854775807')&&(m[1]==='restauracion-detalle'?!!m[3]:!m[3]);
+ }
+ const shortcutsOf=snapshot=>freeze((snapshot?.layouts[SHORTCUTS]?.placements||[]).map(p=>freeze({instanceId:p.instanceId,target:p.sectionType})));
+ function validShortcuts(items,home){
+   const required=(home?.placements||[]).filter(p=>p.sectionType===CUSTOM).map(p=>p.instanceId);
+   return Array.isArray(items)&&items.length===required.length&&items.length<=32&&new Set(items.map(p=>p?.instanceId)).size===items.length&&Array.from(items).every(p=>exact(p,['instanceId','target'])&&required.includes(p.instanceId)&&validTarget(p.target));
+ }
  function validateSnapshot(raw){
    if(!exact(raw,['schemaVersion','revision','layouts'])||raw.schemaVersion!==1||!rev(raw.revision)||
-      !raw.layouts||typeof raw.layouts!=='object'||!exact(raw.layouts,Object.keys(raw.layouts))||Object.keys(raw.layouts).some(k=>k!==FAVORITES&&!descriptor(k)))return null;
+      !raw.layouts||typeof raw.layouts!=='object'||!exact(raw.layouts,Object.keys(raw.layouts))||Object.keys(raw.layouts).some(k=>k!==FAVORITES&&k!==SHORTCUTS&&!descriptor(k)))return null;
    const layouts={};
-   for(const key of Object.keys(raw.layouts)){if(key===FAVORITES){
+   for(const key of Object.keys(raw.layouts)){if(key===SHORTCUTS){
+     const v=raw.layouts[key];
+     if(!exact(v,['schemaVersion','surfaceId','baseRevision','viewportClass','placements'])||v.schemaVersion!==1||v.surfaceId!==SHORTCUTS||v.baseRevision!==raw.revision||v.viewportClass!=='desktop'||!Array.isArray(v.placements)||!Array.from(v.placements).every((p,i)=>exact(p,['instanceId','sectionType','x','y','w','h'])&&id.test(p.instanceId)&&validTarget(p.sectionType)&&p.x===i&&p.y===0&&p.w===1&&p.h===1))return null;
+     layouts[key]=freeze({...v,placements:freeze(v.placements.map(p=>freeze({...p})))});
+   }else if(key===FAVORITES){
      const v=raw.layouts[key],types=Array.isArray(v?.placements)?v.placements.map(p=>p?.sectionType):null;
      if(!validFavorites(types)||!exact(v,['schemaVersion','surfaceId','baseRevision','viewportClass','placements']))return null;
      const expected=favoriteCandidate(types,raw.revision);
      if(v.schemaVersion!==1||v.surfaceId!==FAVORITES||v.baseRevision!==raw.revision||v.viewportClass!=='desktop'||v.placements.some((p,i)=>!exact(p,['instanceId','sectionType','x','y','w','h'])||Object.keys(expected.placements[i]).some(k=>p[k]!==expected.placements[i][k])))return null;
      layouts[key]=freeze({...expected,placements:freeze(expected.placements.map(freeze))});
    }else{const v=candidate(raw.layouts[key],raw.revision,key);if(!v)return null;layouts[key]=v;}}
+   if(!validShortcuts(shortcutsOf({layouts}),layouts[HOME]))return null;
    return freeze({schemaVersion:1,revision:raw.revision,layouts:freeze(layouts)});
  }
  const meta=()=>({scope:document.querySelector('meta[name="asuras-continuity-scope"]')?.content||'',
@@ -112,7 +130,7 @@
        if(!res.ok||!(res.headers.get('content-type')||'').includes('application/json'))return fail('unverified-response',write?'uncertain':'error');
        const parsed=validateSnapshot(await Promise.race([res.json(),aborted]));
        if(!current())return result(false,'cancelled');
-       if(!parsed||(write&&parsed.revision!==expected+1)||(write&&body?.favorites!==undefined&&JSON.stringify(favoritesOf(parsed))!==JSON.stringify(body.favorites)))return fail('invalid-response',write?'uncertain':'error');
+       if(!parsed||(write&&body?.shortcuts!==undefined&&JSON.stringify(shortcutsOf(parsed))!==JSON.stringify(body.shortcuts))||(write&&parsed.revision!==expected+1)||(write&&body?.favorites!==undefined&&JSON.stringify(favoritesOf(parsed))!==JSON.stringify(body.favorites)))return fail('invalid-response',write?'uncertain':'error');
        // A confirmed save must contain the requested geometry; a confirmed reset must be empty.
        if(write&&((path==='/reset'&&Object.keys(parsed.layouts).length!==0)||
           (path!=='/reset'&&(!parsed.layouts[body.candidate.surfaceId]||JSON.stringify(parsed.layouts[body.candidate.surfaceId].placements)!==JSON.stringify(body.candidate.placements)))))
@@ -122,7 +140,7 @@
      finally{clearTimeout(timer);controller.signal.removeEventListener('abort',listener);if(gen===generation)pending=null;}
    }
    function load(){return execute('GET','',null);}
-   function save(raw,photos=new Map(),favorites=undefined){
+   function save(raw,photos=new Map(),favorites=undefined,shortcuts=undefined){
      if(closed)return Promise.resolve(result(false,'closed'));sync();
      if(pending)return Promise.resolve(result(false,'busy'));
      if(status!=='ready'||!snapshot)return Promise.resolve(result(false,'reload-required'));
@@ -134,7 +152,8 @@
      for(const [id,file] of photos)if(!next.has(id)||!(file instanceof Blob)||!file.size||file.size>3*1024*1024||(total+=file.size)>12*1024*1024||!['image/jpeg','image/png'].includes(file.type))return Promise.resolve(result(false,'invalid-candidate'));
      if([...next].some(id=>!previous.has(id)&&!photos.has(id)))return Promise.resolve(result(false,'invalid-candidate'));
      if(favorites!==undefined&&(c.surfaceId!==HOME||!validFavorites(favorites)))return Promise.resolve(result(false,'invalid-candidate'));
-     const expected=snapshot.revision,body={schemaVersion:1,baseRevision:expected,candidate:c,...(favorites===undefined?{}:{favorites:[...favorites]})};
+     if(c.surfaceId===HOME){if(!validShortcuts(shortcuts??[],c))return Promise.resolve(result(false,'invalid-candidate'));}else if(shortcuts!==undefined)return Promise.resolve(result(false,'invalid-candidate'));
+   const expected=snapshot.revision,body={schemaVersion:1,baseRevision:expected,candidate:c,...(favorites===undefined?{}:{favorites:[...favorites]}),...(shortcuts===undefined?{}:{shortcuts:shortcuts.map(p=>({...p}))})};
      return photos.size?execute('POST','/'+HOME+'/photos',body,expected,new Map(photos)):execute('PUT','/'+c.surfaceId,body,expected);
    }
    function resetAll(confirmed){
@@ -147,5 +166,5 @@
    function close(){clear();closed=true;}
    return freeze({state,load,save,resetAll,clear,close});
  }
- window.AuroraLayoutPreferences=freeze({version:1,validateSnapshot,createClient,descriptor,defaultCandidate,homeGrid,photo,shortcuts,favoriteTypes,validFavorites,favoritesOf});
+ window.AuroraLayoutPreferences=freeze({version:1,validateSnapshot,createClient,descriptor,defaultCandidate,homeGrid,photo,shortcuts,custom,CUSTOM,validTarget,validShortcuts,shortcutsOf,favoriteTypes,validFavorites,favoritesOf});
 })();

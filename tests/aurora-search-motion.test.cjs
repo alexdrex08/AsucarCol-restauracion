@@ -51,6 +51,20 @@ reduced=true;launch.click();check(d.open&&!d.classList.contains('ag-search-enter
 close.click();check(!d.open&&timers.size===0,'reduced motion immediate close');
 reduced=false;launch.click();d.close();check(!d.classList.contains('ag-search-entering')&&timers.size===0&&launch.attrs['aria-expanded']==='false','external native close cleanup');
 launch.click();check(!d.fire('keydown',{key:'ArrowDown',target:mode}).defaultPrevented,'native select arrow not captured');d.close();
+const home=new El('dialog');home.id='ag-home-control';home.open=true;
+let scope='scope-a',owner='account-a',picked=null,navigations=0;
+const anchor=new El('a');Object.assign(anchor,{origin:'https://asuras.test',pathname:'/reportes/general',search:'',hash:'',username:'',password:'',target:''});anchor.dataset.agDestination='reporte-general';anchor.hasAttribute=()=>false;anchor.addEventListener('click',()=>navigations++);
+const menu={id:'reporte-general',label:'Reporte general',aliases:[],strategy:'partial'};
+window.AuroraNavigationRegistry.menuDestinations=()=>[menu];window.AuroraNavigationRegistry.resolve=()=>({path:'/reportes/general'});
+document.querySelector=q=>q.includes('continuity-scope')?{content:scope}:q.includes('shell-account')?{content:owner}:q.includes('dialog[open]')?home:null;
+document.querySelectorAll=q=>q.includes('dialog[open]')?[home]:[anchor];
+const selector=window.AuroraGlobalSearch;
+check(selector.openSelector(home,t=>picked=t)&&d.open&&home.open,'selector stacks above Home');
+check(list.children[0].textContent.includes('Añadir'),'selector offers Añadir');
+list.children[0].click();check(picked==='nav:reporte-general'&&!d.open&&home.open&&navigations===0,'selection returns token without navigating');
+picked=null;check(selector.openSelector(home,t=>picked=t),'selector reopens');d.fire('cancel');tick(210);check(!d.open&&picked===null&&home.open,'cancel preserves Home');
+check(selector.openSelector(home,t=>picked=t),'selector before session change');owner='account-b';list.children[0].click();check(picked===null,'old session cannot select');selector.closeSelector();check(!d.open,'selector cleanup');
+home.open=false;check(!selector.openSelector(home,t=>picked=t),'closed Home refused');
 check(css.includes('ag-search-bar-in')&&css.includes('scale(1.015)'),'contained overshoot');
 check(css.includes('ag-search-options-in')&&css.includes('--ag-search-stagger'),'staged reveal');
 check(css.includes('ag-search-backdrop-out')&&css.includes('ag-search-bar-out'),'coordinated exit');
@@ -59,3 +73,4 @@ check(css.includes('background:transparent;box-shadow:none')&&css.includes('--ag
 check(js.includes('hide(false,true)')&&js.includes('fresh.control.click()'),'selection immediate guarded route retained');
 check(js.includes('abort(); // Invalidate pending results')&&js.includes('d.open&&!closing&&generation===current'),'abort and stale result protection');
 console.log(checks+' comprobaciones de Aurora Search Motion correctas (DOM y temporizadores simulados).');
+

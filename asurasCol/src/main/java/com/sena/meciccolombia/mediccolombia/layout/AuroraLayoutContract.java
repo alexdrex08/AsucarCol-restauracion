@@ -10,7 +10,7 @@ import java.util.*;
 public final class AuroraLayoutContract {
     public static final int MAX_BYTES=65536, MAX_PLACEMENTS=256, MAX_GRID=128;
     public static final long MAX_REVISION=9007199254740991L;
-    public static final String HOME="home-workspace", PHOTO="personal-imagen", FAVORITES="home-favorites";
+    public static final String HOME="home-workspace", PHOTO="personal-imagen", FAVORITES="home-favorites", SHORTCUTS="home-shortcuts", CUSTOM="personal-acceso";
     public static boolean photoId(String id){return id!=null&&id.matches("w-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}");}
     public static final int HOME_COLUMNS=8, HOME_ROWS=4;
     private static final ObjectMapper JSON=new ObjectMapper(JsonFactory.builder()
@@ -22,7 +22,7 @@ public final class AuroraLayoutContract {
     public record Layout(String viewportClass,List<Placement> placements) {}
     public record Candidate(int schemaVersion,String surfaceId,long baseRevision,String viewportClass,List<Placement> placements) {}
     public record Snapshot(int schemaVersion,long revision,Map<String,Candidate> layouts) {}
-    public record Update(long baseRevision,Layout layout,Layout favorites) {}
+    public record Update(long baseRevision,Layout layout,Layout favorites,Layout shortcuts) {}
     public record Stored(int schemaVersion,Map<String,Layout> layouts) {}
     public static final class Invalid extends RuntimeException {}
     public static final class Corrupt extends RuntimeException {}
@@ -48,7 +48,7 @@ public final class AuroraLayoutContract {
     private static boolean shape(String type,int w,int h) {
         return switch(type) {
             case PHOTO -> (w>=1&&w<=4&&h==1)||(w>=1&&w<=2&&h==2);
-            case "marcaciones-hoy", "restauraciones-acceso", "restauraciones-nueva-acceso", "restauraciones-pendientes", "restauraciones-alertas", "restauraciones-entregadas-hoy", "marcaciones-acceso", "clientes-acceso" -> (w==1||w==2)&&h==1;
+            case CUSTOM, "marcaciones-hoy", "restauraciones-acceso", "restauraciones-nueva-acceso", "restauraciones-pendientes", "restauraciones-alertas", "restauraciones-entregadas-hoy", "marcaciones-acceso", "clientes-acceso" -> (w==1||w==2)&&h==1;
             case "marcaciones-presupuesto-semanal", "restauraciones-creadas-semana", "restauraciones-entregadas-semana", "marcaciones-meta-pendiente" -> w==2&&(h==1||h==2);
             case "marcaciones-cumplimiento-semanal", "restauraciones-finalizacion", "restauraciones-recientes", "restauraciones-por-estado", "restauraciones-por-tipo", "restauraciones-tendencia-7d", "marcaciones-ventas-semana", "marcaciones-comparativa-semanal" -> (w==2&&(h==1||h==2))||(w==3&&h==2);
             default -> false;
@@ -57,7 +57,7 @@ public final class AuroraLayoutContract {
     private static final Map<String,Set<String>> OPERATIONS=Map.of(
         "inicio-modulos",Set.of("restauraciones","marcaciones","clientes","usuarios","parametros"),
         "marcaciones-resumen",Set.of("semana","mes","ritmo"));
-    private static boolean favoriteType(String type){return !PHOTO.equals(type)&&shape(type,2,1);}
+    private static boolean favoriteType(String type){return !PHOTO.equals(type)&&!CUSTOM.equals(type)&&shape(type,2,1);}
     private static Layout favoriteList(JsonNode list) {
         if(list==null||!list.isArray()||list.size()>32)throw invalid();
         List<Placement> items=new ArrayList<>();Set<String> seen=new HashSet<>();
@@ -65,7 +65,33 @@ public final class AuroraLayoutContract {
             items.add(new Placement(type,type,items.size(),0,1,1));}
         return new Layout("desktop",List.copyOf(items));
     }
+    private static final Set<String> SHORTCUT_DESTINATIONS=Set.of("inicio","restauraciones","nueva-restauracion","clientes","marcaciones","reportes","reporte-general","exportaciones","perfil","config-perfil","config-general","aurora","usuarios","nuevo-usuario","nosotros");
+    private static boolean target(String type){
+        if(type.startsWith("nav:"))return SHORTCUT_DESTINATIONS.contains(type.substring(4));
+        if(!type.matches("record:(restauracion-detalle:[1-9][0-9]{0,18}:[0-9]{4}|cliente-detalle:[1-9][0-9]{0,18})"))return false;
+        try{return Long.parseLong(type.split(":")[2])>0;}catch(NumberFormatException e){return false;}
+    }
+    private static Layout shortcutList(JsonNode list,boolean stored){
+        if(list==null||!list.isArray()||list.size()>32)throw invalid();
+        List<Placement> items=new ArrayList<>();Set<String> seen=new HashSet<>();
+        for(JsonNode item:list){
+            if(stored)exact(item,"instanceId","sectionType","x","y","w","h");else exact(item,"instanceId","target");
+            String id=text(item.get("instanceId")),type=text(item.get(stored?"sectionType":"target"));
+            if(!photoId(id)||!seen.add(id)||!target(type))throw invalid();
+            if(stored&&(number(item.get("x"),0,31)!=items.size()||number(item.get("y"),0,0)!=0||number(item.get("w"),1,1)!=1||number(item.get("h"),1,1)!=1))throw invalid();
+            items.add(new Placement(id,type,items.size(),0,1,1));
+        }
+        return new Layout("desktop",List.copyOf(items));
+    }
+    public static void validateShortcuts(Map<String,Layout> layouts){
+        Layout home=layouts.get(HOME),shortcuts=layouts.get(SHORTCUTS);
+        Set<String> ids=new HashSet<>(),targets=new HashSet<>();
+        if(home!=null)for(Placement p:home.placements())if(CUSTOM.equals(p.sectionType()))ids.add(p.instanceId());
+        if(shortcuts!=null)for(Placement p:shortcuts.placements())targets.add(p.instanceId());
+        if(!ids.equals(targets))throw invalid();
+    }
     private static Layout layout(String surface,JsonNode viewport,JsonNode list) {
+        if(SHORTCUTS.equals(surface)){if(!"desktop".equals(text(viewport)))throw invalid();return shortcutList(list,true);}
         if(FAVORITES.equals(surface)){
             if(!"desktop".equals(text(viewport))||list==null||!list.isArray()||list.size()>32)throw invalid();
             var types=JSON.createArrayNode();int index=0;
@@ -97,9 +123,11 @@ public final class AuroraLayoutContract {
     }
     public static Update update(String surface,byte[] raw) {
         JsonNode n=parse(raw);
-        if(FAVORITES.equals(surface))throw invalid();
+        if(FAVORITES.equals(surface)||SHORTCUTS.equals(surface))throw invalid();
         boolean withFavorites=HOME.equals(surface)&&n!=null&&n.has("favorites");
-        if(withFavorites)exact(n,"schemaVersion","baseRevision","candidate","favorites");else exact(n,"schemaVersion","baseRevision","candidate");
+        boolean withShortcuts=HOME.equals(surface)&&n!=null&&n.has("shortcuts");
+        List<String> keys=new ArrayList<>(List.of("schemaVersion","baseRevision","candidate"));
+        if(withFavorites)keys.add("favorites");if(withShortcuts)keys.add("shortcuts");exact(n,keys.toArray(String[]::new));
         version(n.get("schemaVersion"));
         long revision=number(n.get("baseRevision"),0,MAX_REVISION);JsonNode c=n.get("candidate");
         exact(c,"schemaVersion","surfaceId","baseRevision","viewportClass","placements");version(c.get("schemaVersion"));
@@ -107,7 +135,9 @@ public final class AuroraLayoutContract {
         Layout candidate=layout(surface,c.get("viewportClass"),c.get("placements"));
         // Historical P1 layouts remain readable; new Home writes use the fitted P3 board.
         if(HOME.equals(surface)&&candidate.placements().stream().anyMatch(p->p.x()+p.w()>HOME_COLUMNS||p.y()+p.h()>HOME_ROWS))throw invalid();
-        return new Update(revision,candidate,withFavorites?favoriteList(n.get("favorites")):null);
+        Layout shortcuts=withShortcuts?shortcutList(n.get("shortcuts"),false):null;
+        if(HOME.equals(surface))validateShortcuts(shortcuts==null?Map.of(HOME,candidate):Map.of(HOME,candidate,SHORTCUTS,shortcuts));
+        return new Update(revision,candidate,withFavorites?favoriteList(n.get("favorites")):null,shortcuts);
     }
     public static long reset(byte[] raw) {
         JsonNode n=parse(raw);exact(n,"schemaVersion","baseRevision","confirm");version(n.get("schemaVersion"));
@@ -118,13 +148,13 @@ public final class AuroraLayoutContract {
         try {
             if(payload==null||payload.length()>MAX_BYTES)throw invalid();
             JsonNode n=parse(payload.getBytes(StandardCharsets.UTF_8));exact(n,"schemaVersion","layouts");version(n.get("schemaVersion"));
-            JsonNode layouts=n.get("layouts");if(!layouts.isObject()||layouts.size()>OPERATIONS.size()+2)throw invalid();
+            JsonNode layouts=n.get("layouts");if(!layouts.isObject()||layouts.size()>OPERATIONS.size()+3)throw invalid();
             Map<String,Layout> result=new LinkedHashMap<>();
             var fields=layouts.fields();while(fields.hasNext()){
                 var field=fields.next();JsonNode value=field.getValue();exact(value,"viewportClass","placements");
                 result.put(field.getKey(),layout(field.getKey(),value.get("viewportClass"),value.get("placements")));
             }
-            return Collections.unmodifiableMap(result);
+            validateShortcuts(result);return Collections.unmodifiableMap(result);
         }catch(Invalid e){throw new Corrupt();}
     }
     public static String encode(Map<String,Layout> layouts) {

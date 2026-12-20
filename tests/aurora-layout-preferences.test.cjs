@@ -16,6 +16,16 @@ check(P.favoritesOf(P.validateSnapshot(withFavorites(1,[type,'clientes-acceso'])
 for(const types of [[type,type],['https://evil.test'],['personal-imagen']])check(!P.validateSnapshot(withFavorites(1,types)),'reject unreviewed favorite');
 const malformed=withFavorites(1,[type]);malformed.layouts['home-favorites'].placements[0].x=1;
 check(!P.validateSnapshot(malformed),'reject malformed favorite storage');
+const custom=c(0,{placements:[{...c().placements[0],sectionType:P.CUSTOM}]});
+const target='record:restauracion-detalle:42:2790',binding={instanceId:id,target};
+const withShortcut=(revision,t=target)=>({schemaVersion:1,revision,layouts:{[home]:{...custom,baseRevision:revision},'home-shortcuts':{schemaVersion:1,surfaceId:'home-shortcuts',baseRevision:revision,viewportClass:'desktop',placements:[{instanceId:id,sectionType:t,x:0,y:0,w:1,h:1}]}}});
+check(P.validShortcuts([binding],custom),'complete binding');
+check(P.shortcutsOf(P.validateSnapshot(withShortcut(1)))[0].target===target,'validated persisted binding');
+for(const bad of ['https://example.com','nav:home-workspace','nav:logout','record:restauracion-detalle:42:123456','record:cliente-detalle:9223372036854775808','record:cliente-detalle:42:1234','record:cliente-detalle:42/1','record:cliente-detalle:42\n'])check(!P.validTarget(bad),'reject unsafe target '+bad);
+check(!P.validShortcuts([],custom)&&!P.validShortcuts([binding,binding],custom),'missing and duplicate rejected');
+check(!P.validateSnapshot(snapshot(0,custom)),'bare custom widget rejected');
+check(!P.validateSnapshot(withShortcut(1,'nav:logout')),'unsafe snapshot rejected');
+const orphan=withShortcut(1);orphan.layouts[home]=c(1);check(!P.validateSnapshot(orphan),'orphan binding rejected');
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
 const res=(body,status=200,extra={})=>({ok:status===200,status,redirected:false,headers:{get:()=> 'application/json'},json:async()=>body,...extra});
 (async()=>{
@@ -54,8 +64,15 @@ const res=(body,status=200,extra={})=>({ok:status===200,status,redirected:false,
  q=cli.load();last().resolve(res(snapshot(0)));check((await q).ok&&cli.state().snapshot.revision===0,'account B independent');
  q=cli.load();last().resolve(res(null,403));check(!(await q).ok&&cli.state().status==='unavailable','session rejected');
  cli.close();check(cli.state().status==='closed'&&cli.state().snapshot===null,'destroy memory');
+ const queue=[];const shortcutClient=P.createClient({identity:()=>({scope:'s',account:'a'}),request:(url,opts)=>{const d=deferred();queue.push({opts,...d});return d.promise;}});
+ let task=shortcutClient.load();queue.at(-1).resolve(res(snapshot(0)));await task;
+ check((await shortcutClient.save(custom)).code==='invalid-candidate','custom save without binding denied');
+ task=shortcutClient.save(custom,new Map(),undefined,[binding]);check(JSON.parse(queue.at(-1).opts.body).shortcuts[0].target===target,'minimal typed binding sent');
+ queue.at(-1).resolve(res(withShortcut(1,'nav:perfil')));check((await task).code==='invalid-response','different acknowledged target rejected');
+ task=shortcutClient.load();queue.at(-1).resolve(res(snapshot(0)));await task;
+ task=shortcutClient.save(custom,new Map(),undefined,[binding]);queue.at(-1).resolve(res(withShortcut(1)));check((await task).ok,'matching binding confirmed');shortcutClient.close();
  const timed=P.createClient({identity:()=>({scope:'a',account:'a'}),timeoutMs:10,request:()=>new Promise(()=>{})});
  check((await timed.load()).code==='timeout'&&timed.state().status==='error','bounded load');
  timed.close();
- console.log(n+' comprobaciones Aurora Layout Preferences P4.5 correctas (transporte simulado).');
+ console.log(n+' comprobaciones Aurora Layout Preferences P4.8 correctas (transporte simulado).');
 })().catch(e=>{console.error(e);process.exitCode=1;});

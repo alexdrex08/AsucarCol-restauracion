@@ -52,6 +52,7 @@ window.AuroraShield={request:async(url,opts)=>{
  const b=JSON.parse(opts.body instanceof FormData?opts.body.get("layout"):opts.body);
  if(opts.body instanceof FormData)for(const [id,file] of opts.body)if(id!=="layout")photos.set(id,new Blob([await file.arrayBuffer()],{type:"image/jpeg"}));assert.equal(b.baseRevision,current.revision);const revision=current.revision+1;
  current={schemaVersion:1,revision,layouts:{...Object.fromEntries(Object.entries(current.layouts).map(([k,v])=>[k,{...v,baseRevision:revision}])),[b.candidate.surfaceId]:{...b.candidate,baseRevision:revision}}};
+ if(b.shortcuts!==undefined){if(b.shortcuts.length)current.layouts['home-shortcuts']={schemaVersion:1,surfaceId:'home-shortcuts',baseRevision:revision,viewportClass:'desktop',placements:b.shortcuts.map((p,x)=>({instanceId:p.instanceId,sectionType:p.target,x,y:0,w:1,h:1}))};else delete current.layouts['home-shortcuts'];}
  if(b.favorites!==undefined)current.layouts['home-favorites']={schemaVersion:1,surfaceId:'home-favorites',baseRevision:revision,viewportClass:'desktop',placements:b.favorites.map((t,x)=>({instanceId:t,sectionType:t,x,y:0,w:1,h:1}))};
  for(const id of photos.keys())if(!b.candidate.placements.some(p=>p.instanceId===id))photos.delete(id);
  return response(current);
@@ -60,7 +61,7 @@ let auto=null;const run=f=>new Function('window','document','fetch','location','
 for(const f of ['aurora-layout-model.js','aurora-layout-placement.js','aurora-layout-editor.js','aurora-widget-catalog.js','aurora-layout-preferences.js','aurora-widget-reader.js','aurora-home-widgets.js','aurora-home-photos.js','aurora-home-motion.js'])run(f);
 const W=window.AuroraHomeWidgets,M=window.AuroraLayoutModel,C=window.AuroraWidgetCatalog;
 check(W.fitted(W.empty(0))&&W.empty(0).placements.length===0,'empty canonical');
-check(W.categories.flatMap(c=>c.types).length===21,'reviewed categories');
+check(W.categories.flatMap(c=>c.types).length===22,'reviewed categories');
 const id=i=>'w-00000000-0000-4000-8000-'+String(i).padStart(12,'0');
 for(const desc of C.descriptors)for(const size of desc.dimensionConstraints.allowedShapes){
  const p=W.findSlot(W.empty(0),desc.typeId,size.w,size.h,id(1));check(!!p,'all allowed gallery forms');
@@ -279,6 +280,32 @@ run('aurora-home-workspace.js');
  check(current.layouts['home-workspace'].placements.length===3,'commercial widgets persisted');
  check(window.AuroraLayoutPreferences.validFavorites([sales,remaining,comparison]),'commercial favorites permitted');
  await close();current=savedBeforeCharts;
+ // Custom shortcut creation and replacement run through the same editor transaction.
+ run('aurora-navigation-registry.js');
+ let selectAccess=null;
+ window.AuroraGlobalSearch={openSelector(home,fn){assert.equal(home,d);selectAccess=fn;return true;},closeSelector(){selectAccess=null;}};
+ current={...current,layouts:{...current.layouts,'home-workspace':W.empty(current.revision)}};
+ await open();find('.ale-edit').click();find('[data-hws-add]').click();choose(3,1,0);
+ check(!gallery.open&&!!selectAccess&&find('.ale-board').children.length===0,'new access waits for actual selection');
+ selectAccess('record:restauracion-detalle:42:2790');selectAccess=null;
+ check(find('.ale-board').children.length===1&&find('.hws-widget-title').textContent==='SPV · 2790','selected SPV shown in draft');
+ find('.ale-apply').click();await tick();await tick();
+ const customId=current.layouts['home-workspace'].placements[0].instanceId;
+ check(current.layouts['home-shortcuts'].placements[0].sectionType==='record:restauracion-detalle:42:2790','shortcut saved alongside geometry');
+ check(grid.querySelector('.hws-shortcut-link').href==='/asuras/restauraciones/42','typed route resolved');
+ await close();await open();find('.ale-edit').click();let sel=find('.ale-selection');sel.value=customId;sel.fire('change');
+ check(find('[data-hws-replace]').textContent==='Cambiar acceso'&&!find('[data-hws-replace]').hidden,'contextual replace shown');
+ find('[data-hws-replace]').click();selectAccess('nav:marcaciones');selectAccess=null;
+ check(window.AuroraConfirm.dirty(),'target-only edit is dirty');
+ find('.ale-cancel').click();check(grid.querySelector('.hws-widget-title').textContent==='SPV · 2790','cancel keeps prior target');
+ find('.ale-edit').click();sel=find('.ale-selection');sel.value=customId;sel.fire('change');find('[data-hws-replace]').click();selectAccess('nav:marcaciones');selectAccess=null;
+ find('.ale-apply').click();await tick();await tick();
+ check(current.layouts['home-workspace'].placements[0].instanceId===customId&&current.layouts['home-shortcuts'].placements[0].sectionType==='nav:marcaciones','replacement preserves instance');
+ check(grid.querySelector('.hws-widget-title').textContent==='Marcaciones','replacement updates display');
+ await close();await open();check(grid.querySelector('.hws-shortcut-link').href==='/asuras/marcaciones','reload target');
+ allowed=false;await close();await open();check(!grid.querySelector('.hws-shortcut-link'),'revoked menu destination not navigable');allowed=true;
+ find('.ale-edit').click();find('.ale-quick-remove').click();find('.ale-apply').click();await tick();await tick();check(!current.layouts['home-shortcuts'],'removal deletes binding');
+ await close();current=savedBeforeCharts;
  let resolve;hold={promise:new Promise(r=>resolve=r)};await open();check(d.dataset.stage==='loading','slow initial layout remains staged');
  revoked=true;doc.fire('aurora:layout-session-revoked');resolve(response(current));await tick();
  check(!d.open&&!grid.children.length&&!find('.ale-edit'),'revocation clears and ignores late layout');
@@ -287,5 +314,5 @@ run('aurora-home-workspace.js');
  check(css.includes('height:42px;min-height:42px;display:grid')&&css.includes('height:72px;min-height:72px;grid-template-columns'),'stable desktop and phone bar dimensions declared');
  const head=fs.readFileSync(path.join(dir,'../../templates/fragments/head.html'),'utf8');
  for(const f of ['aurora-widget-reader','aurora-home-widgets','aurora-home-photos','aurora-home-motion','aurora-home-workspace'])check(head.includes('th:if="${auroraGlassBeta}" th:src="@{/js/'+f+'.js}"'),'beta dependency gate');
- console.log(n+' comprobaciones Aurora Home Workspace P4.7 correctas (DOM/HTTP simulados).');
+ console.log(n+' comprobaciones Aurora Home Workspace P4.8 correctas (DOM/HTTP simulados).');
 })().catch(e=>{console.error(e);process.exitCode=1;});

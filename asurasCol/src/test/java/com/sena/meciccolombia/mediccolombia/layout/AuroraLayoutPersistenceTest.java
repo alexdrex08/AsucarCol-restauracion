@@ -152,6 +152,22 @@ class AuroraLayoutPersistenceTest {
         for(String type:List.of("marcaciones-acceso","clientes-acceso","restauraciones-entregadas-semana"))
             assertEquals(type,update(HOME,bytes(request(0,"["+placement(WIDGET,type,0,0,2,1)+"]"))).layout().placements().get(0).sectionType());
     }
+    private static byte[] shortcutRequest(long revision,String target){
+        String body=request(revision,"["+placement(WIDGET,CUSTOM,0,0,1,1)+"]");
+        return bytes(body.substring(0,body.length()-1)+",\"shortcuts\":[{\"instanceId\":\""+WIDGET+"\",\"target\":\""+target+"\"}]}");
+    }
+    @Test void customShortcutsAreStrictAndRoundTrip(){
+        var u=update(HOME,shortcutRequest(0,"record:restauracion-detalle:42:2790"));
+        assertEquals("record:restauracion-detalle:42:2790",u.shortcuts().placements().get(0).sectionType());
+        var saved=Map.of(HOME,u.layout(),SHORTCUTS,u.shortcuts());
+        assertEquals(saved,stored(encode(saved)));
+        for(String target:List.of("nav:reporte-general","record:cliente-detalle:42"))assertNotNull(update(HOME,shortcutRequest(0,target)).shortcuts());
+        for(String target:List.of("https://evil.test","nav:logout","nav:home-workspace","record:restauracion-detalle:42:123456","record:cliente-detalle:9223372036854775808","record:cliente-detalle:42:1234","record:cliente-detalle:42/1"))
+            assertThrows(Invalid.class,()->update(HOME,shortcutRequest(0,target)));
+        assertThrows(Invalid.class,()->update(HOME,bytes(request(0,"["+placement(WIDGET,CUSTOM,0,0,1,1)+"]"))));
+        assertThrows(Corrupt.class,()->encode(Map.of(HOME,u.layout())));
+        assertThrows(Invalid.class,()->update(SHORTCUTS,shortcutRequest(0,"nav:perfil")));
+    }
     @Test void isolatedAccountsResetAndConflicts() {
         AuroraLayoutStore store=mock(AuroraLayoutStore.class);
         Map<Long,AuroraLayoutStore.Row> rows=new HashMap<>();
@@ -175,6 +191,13 @@ class AuroraLayoutPersistenceTest {
         assertEquals(1,service.read(2).revision());
         assertEquals(3,service.resetAll(1,resetBody(2,true)).revision());
         assertEquals(1,service.read(2).revision());
+        assertEquals(4,service.save(1,HOME,shortcutRequest(3,"nav:perfil")).revision());
+        assertFalse(service.read(2).layouts().containsKey(SHORTCUTS));
+        assertEquals("nav:perfil",service.read(1).layouts().get(SHORTCUTS).placements().get(0).sectionType());
+        assertEquals(5,service.save(1,HOME,shortcutRequest(4,"record:cliente-detalle:42")).revision());
+        assertEquals(WIDGET,service.read(1).layouts().get(HOME).placements().get(0).instanceId());
+        assertFalse(service.save(1,HOME,save(5)).layouts().containsKey(SHORTCUTS));
+
     }
     @Test void corruptStoredDataCannotBeOverwritten() {
         var store=mock(AuroraLayoutStore.class);

@@ -32,7 +32,15 @@
    const resolved=registry.resolve(dest,{id:item.id},base);
    return resolved?{path:resolved.path,label:item.label,detail:item.detail}:null;
  }
- window.AuroraGlobalSearch=Object.freeze({search,entries,recordInput,recordResult});
+ function shortcutToken(kind,item){
+   if(kind==='destinos')return typeof item?.id==='string'&&item.id!=='home-workspace'&&item.strategy!=='surface'?'nav:'+item.id:null;
+   if(typeof item?.id!=='string'||!(/^[1-9][0-9]{0,18}$/).test(item.id))return null;
+   if(kind==='spv'&&item.destinationId==='restauracion-detalle'&&typeof item.label==='string'&&/^[0-9]{4,50}$/.test(item.label))return 'record:restauracion-detalle:'+item.id+':'+item.label.slice(-4);
+   if(['nombre','documento'].includes(kind)&&item.destinationId==='cliente-detalle')return 'record:cliente-detalle:'+item.id;
+   return null;
+ }
+ let selectorOpen=null,selectorClose=null;
+ window.AuroraGlobalSearch=Object.freeze({search,entries,recordInput,recordResult,shortcutToken,openSelector:(home,choose)=>selectorOpen?.(home,choose)===true,closeSelector:()=>selectorClose?.()});
  if(typeof document==='undefined')return;
  function init(){
    const launch=document.getElementById('ag-search-launch'),registry=window.AuroraNavigationRegistry;
@@ -64,7 +72,7 @@
    const base=launch.dataset.base||'/';
    const available=()=>entries(registry,base,location.origin,document.querySelectorAll('.asuras-glass-nav a[data-ag-destination],#sidebar-wrapper a[data-ag-destination]'),document.getElementById('ag-home-launch'));
    const blocked=()=>!!document.querySelector('.modal.show,.modal[aria-modal="true"],dialog[open]')||!!window.AuroraBusiness?.busy?.();
-   let prior=null,request=null,generation=0,closing=false,closeTimer=0,entryTimer=0;
+   let selector=null,prior=null,request=null,generation=0,closing=false,closeTimer=0,entryTimer=0;
    const reduced=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
    function clearMotion(){
      clearTimeout(closeTimer);clearTimeout(entryTimer);closeTimer=entryTimer=0;
@@ -111,7 +119,14 @@
        const results=payload.results.map(item=>recordResult(registry,base,kind,item));
        if(results.some(x=>!x))throw Error('invalid result');
        status.textContent=results.length?(results.length+' coincidencias'+(payload.truncated?' (hay más; precisa la búsqueda).':'.')):'No se encontraron registros.';
-       for(const result of results){
+       for(const [i,result] of results.entries()){
+         if(selector){
+           const token=shortcutToken(kind,payload.results[i]);
+           if(!token)continue;
+           const pick=document.createElement('button');pick.type='button';pick.className='ag-search-result';pick.textContent=result.label;
+           const detail=document.createElement('small');detail.textContent=result.detail+' · Añadir';pick.append(detail);
+           pick.addEventListener('click',()=>{if(live())select(token);});list.append(pick);continue;
+         }
          const a=document.createElement('a');a.href=result.path;a.textContent=result.label;
          const detail=document.createElement('small');detail.textContent=result.detail;a.append(detail);a.classList.add('ag-search-result');
          a.addEventListener('click',e=>{
@@ -126,7 +141,7 @@
    }
    function hide(restore=true,keepLinks=false){
      if(!d.open)return;
-     const focus=prior?.isConnected?prior:launch;prior=null;clearMotion();d.close();
+     const focus=prior?.isConnected?prior:launch;prior=null;selector=null;delete d.dataset.selector;h.textContent="Buscar en Asuras";clearMotion();d.close();
      abort();launch.setAttribute('aria-expanded','false');input.value='';resetMode();if(!keepLinks)list.replaceChildren();else queueMicrotask(()=>{if(!d.open)list.replaceChildren();});status.textContent='';
      if(restore)focus.focus({preventScroll:true});
    }
@@ -134,26 +149,38 @@
      if(closing)return;
      abort();const q=input.value;list.replaceChildren();
      if(mode.value!=='destinos'){status.textContent=q?'Pulsa Buscar registros para realizar la consulta.':'Ingresa el dato que deseas buscar.';return;}
-     const results=search(available(),q);
+     const results=search(available().filter(r=>!selector||shortcutToken("destinos",r)),q);
      status.textContent=results.length?results.length+' destinos disponibles':(/\d/.test(q)?'Selecciona SPV o Documento. Si es una fecha, utiliza los filtros del módulo correspondiente.':'No se encontraron destinos.');
      for(const result of results){
-       const button=document.createElement('button');button.type='button';button.textContent=result.label;button.classList.add('ag-search-result');
+       const button=document.createElement('button');button.type='button';button.textContent=result.label+(selector?" · Añadir":"");button.classList.add('ag-search-result');
        button.addEventListener('click',()=>{
          if(!d.open||closing)return;
          const fresh=available().find(x=>x.id===result.id);if(!fresh||!fresh.control.isConnected){render();return;}
+         if(selector){select(shortcutToken("destinos",fresh));return;}
          hide(false);launch.focus({preventScroll:true});
          // Original server-rendered control: AuroraConfirm and Core retain ownership.
          fresh.control.click();
        });list.append(button);
      }
    }
-   function open(){
-     if(d.open||blocked())return false;
+   function select(token){
+     const selection=selector;
+     if(!selection||!token||closing||!selection.home.open||selection.scope!==scope()||selection.account!==account())return;
+     hide();selection.choose(token);
+   }
+   selectorOpen=(home,choose)=>{
+     if(d.open||home?.id!=='ag-home-control'||!home.open||typeof choose!=='function'||!scope()||!account()||window.AuroraBusiness?.busy?.()||[...document.querySelectorAll('dialog[open],.modal.show,.modal[aria-modal="true"]')].some(el=>el!==home))return false;
+     selector={home,choose,scope:scope(),account:account()};d.dataset.selector='true';h.textContent='Elegir acceso';
+     if(open(true))return true;selector=null;delete d.dataset.selector;h.textContent='Buscar en Asuras';return false;
+   };
+   selectorClose=()=>{if(selector)hide(false);};
+   function open(forSelector=false){
+     if(d.open||(!forSelector&&blocked()))return false;
      prior=document.activeElement;input.value='';resetMode();render();
      try{enterMotion();d.showModal();launch.setAttribute('aria-expanded','true');input.focus({preventScroll:true});return true;}
      catch(e){clearMotion();prior=null;return false;}
    }
-   launch.hidden=false;launch.addEventListener('click',open);close.addEventListener('click',requestClose);
+   launch.hidden=false;launch.addEventListener('click',()=>open());close.addEventListener('click',requestClose);
    input.addEventListener('input',render);
    mode.addEventListener('change',()=>{
      submit.hidden=mode.value==='destinos';
@@ -169,6 +196,7 @@
    d.addEventListener('close',()=>{
      // A native/external close must not retain a pending request or a timer.
      if(d.open||prior===null)return;
+     selector=null;delete d.dataset.selector;h.textContent="Buscar en Asuras";
      const focus=prior.isConnected?prior:launch;prior=null;clearMotion();abort();
      launch.setAttribute('aria-expanded','false');input.value='';resetMode();list.replaceChildren();status.textContent='';
      focus.focus({preventScroll:true});
@@ -188,8 +216,10 @@
      }
    });
    document.addEventListener('show.bs.modal',()=>hide(false));
+   document.addEventListener('aurora:layout-session-revoked',()=>hide(false));
    window.addEventListener('pagehide',()=>hide(false));
    window.addEventListener('pageshow',e=>{if(e.persisted)hide(false);});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
+
