@@ -28,6 +28,30 @@ final class AzoeIntent {
             .replaceAll("\\p{M}+", "").replace('’','\'').replaceAll("\\s+", " ").strip();
     }
 
+    // Hypothesis only: a bare word is not a verified name. No external name list.
+    static String possibleName(String original) {
+        if (original == null || original.length() > 90 ||
+            original.codePoints().anyMatch(Character::isISOControl)) return null;
+        String n = fold(original).replaceFirst("^[¿¡]+", "").replaceFirst("[?!.]+$", "").strip();
+        boolean location = n.startsWith("ubica ") || n.startsWith("localiza ");
+        String value = location ? n.substring(n.indexOf(' ') + 1).strip() : n;
+        if (!location && value.contains(" ")) return null;
+        if (value.matches(FILTER) || value.matches("(?:hola|adios|buenas|gracias|listo|perfecto|genial|bien|mal|ayuda|si|no|confirmar|confirmo|cancelar|cancela|buscar|busca|consulta|consultar|localiza|ubica|abre|abrir|vamos|inicio|home|dashboard|clientes|restauracion|restauraciones|reportes|perfil|configuracion|usuarios|alertas|entregas|ventas|presupuesto|detalle|informacion|historial|siguiente|anterior|primera|primero|segunda|segundo|tercera|tercero|cuarta|cuarto|quinta|quinto|sexta|sexto|septima|septimo|octava|octavo|novena|noveno|decima|decimo|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|tiene|cuantas|cuantos|cuando|donde|quien|como|que|cual|otro|documentos|fecha|guias|observaciones|contacto|azoe|aurora|exportaciones|resumen|tarifas|muestrame|ver|cerrar|cierra|minimiza|maximiza|restaura|continuar|continua|opciones)")) return null;
+        if (value.matches(".*(?:^| )(?:cliente|clientes|restauracion|restauraciones|abre|abrir|busca|buscar|consulta|consultar|quiero|necesito|puedes|dime|ver|muestra|todos|todas|el|la|los|las)(?: |$).*")) return null;
+        return name(value, Kind.CLIENT_NAME).kind() == Kind.CLIENT_NAME ? value : null;
+    }
+
+    static String incomplete(String original) {
+        String n = fold(original).replaceFirst("^[¿¡]+", "").replaceFirst("[?!.]+$", "").strip();
+        if (n.matches("(?:ubica|localiza|busca|buscar|consulta|consultar|muestra|muestrame|ver)"))
+            return "¿Qué quieres consultar? Indica un cliente, SPV o documento.";
+        if (n.matches("(?:cliente|buscar cliente|ubica cliente|localiza cliente|consulta cliente|restauraciones (?:de|del|del cliente)|cuantas restauraciones (?:de|del|del cliente))"))
+            return "¿De qué cliente? Escribe su nombre o apellido, o indica su documento.";
+        if (n.matches("(?:abre|abrir|vamos a|vamos al|ir a|ir al|llevame a|navega a)"))
+            return "¿A qué apartado quieres ir o qué ventana quieres abrir?";
+        return null;
+    }
+
     /** Explicit references to an already selected customer are not name searches. */
     static boolean clientCountFollowup(String original) {
         if (original == null || original.length() > 1200) return false;

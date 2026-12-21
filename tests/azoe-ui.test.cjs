@@ -65,6 +65,16 @@ async function run(){
  next=()=>{next=null;return {...make('Encontré 2 coincidencias','Elige cliente'),opciones:[{numero:1,etiqueta:'Héctor Reyes',valor:'1'},{numero:2,etiqueta:'Héctor Paz',valor:'2'}]};};
  await send('buscar cliente Héctor');check(lastBody.contextoBloqueado,'client search guards old target');
  rc=remoteCalls;lc=localCalls;await send('2');check(lastBody.pregunta==='2'&&remoteCalls===rc&&localCalls===lc,'customer choice goes to server');
+ await send('SPV 2790');
+ next=()=>{next=null;return {...make('¿Es un nombre de cliente?','¿Quieres buscar?'),opciones:[{numero:1,etiqueta:'Buscar por nombre',valor:'Buscar este nombre'},{numero:2,etiqueta:'Cancelar',valor:'Cancelar búsqueda'}]};};
+ await send('Gómez');check(blocked,'ambiguous name invalidates browser anchor');
+ rc=remoteCalls;lc=localCalls;
+ next=()=>{next=null;return {...make('Encontré 2 coincidencias','Elige cliente'),opciones:[{numero:1,etiqueta:'Ana Gómez · ID termina en 789',valor:'1',tipo:'cliente'},{numero:2,etiqueta:'Juan Gómez · ID termina en 321',valor:'2',tipo:'cliente'}]};};
+ await send('Buscar este nombre');check(remoteCalls===rc&&localCalls===lc,'name clarification goes to server');
+ const cards=$('azoe-log').children.at(-1).children.find(e=>e.className==='azoe-choices');
+ check(cards.children.length===2&&cards.children[0].className.includes('azoe-choice-record'),'individual typed cards');
+ check(cards.children[0].children[1].textContent.includes('ID termina en 789'),'masked label shown as text');
+ await cards.children[1].onclick();await flush();check(lastBody.pregunta==='2','card choice submits selected option');
  const before=requests;$('azoe-question').value='SPV 2790';$('azoe-form').events.submit({preventDefault(){}});$('azoe-form').events.submit({preventDefault(){}});await flush();
  check(requests===before+1,'simultaneous submissions only one request');
  console.log(checks+' comprobaciones de Azoe UI correctas (DOM y red simulados).');

@@ -96,4 +96,46 @@ class AzoeIntentServiceTest {
         verify(rest).buscarPorSufijoSpv("0001");
         verifyNoInteractions(clients);
     }
+    @Test void singleSurnameAsksBeforeSearchingAndShowsTypedOptions(){
+        when(clients.listar()).thenReturn(List.of(cliente(8,"Ana Gómez","123456789"),cliente(9,"Juan Gomez","987654321")));
+        var question=ask("Gómez");
+        assertEquals("¿Es un nombre de cliente?",question.titulo());
+        verifyNoInteractions(clients,rest);
+        var result=ask(question.opciones().get(0).valor());
+        assertEquals(2,result.opciones().size());
+        assertEquals("cliente",result.opciones().get(0).tipo());
+        verify(clients,never()).obtenerDetalles(anyLong());
+        detail(9,"Juan Gomez");
+        assertTrue(ask("segunda").enlaces().stream().anyMatch(e->e.ruta().equals("/clientes/9")));
+    }
+    @Test void cancellationAndExpiryDoNotSearch(){
+        assertEquals("¿Es un nombre de cliente?",ask("ubica Héctor").titulo());
+        assertEquals("Búsqueda cancelada",ask("Cancelar búsqueda").titulo());
+        assertEquals("Identifica el registro",ask("Buscar este nombre").titulo());
+        ask("Gómez");
+        chat.vista(Instant.now().plusSeconds(301));
+        assertEquals("Identifica el registro",ask("Buscar este nombre").titulo());
+        verifyNoInteractions(clients,rest);
+    }
+    @Test void removedClientIsNotOpenedFromOldChoice(){
+        when(clients.listar()).thenReturn(List.of(cliente(8,"Ana Gómez","123456789"),cliente(9,"Juan Gomez","987654321")));
+        assertEquals(2,ask("cliente Gomez").opciones().size());
+        when(clients.listar()).thenReturn(List.of(cliente(8,"Ana Gómez","123456789")));
+        assertEquals("Identifica el registro",ask("segunda").titulo());
+        verify(clients,never()).obtenerDetalles(anyLong());
+        verifyNoInteractions(rest);
+    }
+    @Test void newNameBlocksStaleBrowserRecordAndIncompleteQueryDoesNotRead(){
+        assertEquals("¿Es un nombre de cliente?",ask("Gómez").titulo());
+        assertEquals("Operación no ejecutada",svc.consultar(chat,"cambia su estado a tienda",YearMonth.from(hoy),null,hoy,"539400000014",false).titulo());
+        assertEquals("Aclaremos la consulta",ask("restauraciones de").titulo());
+        verifyNoInteractions(clients,rest);
+    }
+    @Test void accountChangeDiscardsPendingName(){
+        chat.identificar(1L,"Ana");
+        ask("Gómez");
+        chat.identificar(2L,"Juan");
+        assertEquals("Identifica el registro",ask("Buscar este nombre").titulo());
+        verifyNoInteractions(clients,rest);
+    }
 }

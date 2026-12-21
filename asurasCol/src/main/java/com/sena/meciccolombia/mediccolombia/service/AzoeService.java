@@ -28,7 +28,9 @@ public class AzoeService {
     private static final DateTimeFormatter HORA=DateTimeFormatter.ofPattern("d 'de' MMMM 'de' uuuu, HH:mm",Locale.forLanguageTag("es-CO"));
     private static final List<String> INICIO=List.of("¿Cuánto me falta esta semana?","¿Cuántas marcaciones necesito hoy?","Consultar restauración por SPV","Buscar cliente por nombre","¿Cuántas restauraciones he subido hoy?","¿Cuántas están en tienda?","Ventanas disponibles");
     public record Dato(String etiqueta,String valor){}
-    public record Opcion(int numero,String etiqueta,String valor){}
+    public record Opcion(int numero,String etiqueta,String valor,String tipo){
+        public Opcion(int numero,String etiqueta,String valor){this(numero,etiqueta,valor,null);}
+    }
     public record Enlace(String texto,String ruta){}
     public record CambioDatos(String modulo,List<Long> restauraciones){}
     public record Respuesta(String titulo,String mensaje,List<Dato> datos,List<Opcion> opciones,List<String> sugerencias,List<Enlace> enlaces,boolean pedirFecha,CambioDatos cambio){
@@ -52,7 +54,7 @@ public class AzoeService {
         private Tema tema=Tema.GENERAL;
         private int varianteSocial, varianteTrato;
         public synchronized Tema tema(){return tema;}
-        private void cancelarConsulta(){opciones=List.of();actual=null;pendiente=null;consultaFecha=null;preguntaRecuento=null;marcacion=null;fechaMarcacion=null;filtroRest=null;paginaRest=0;dominio="";listadoEspecial=null;paginaEspecial=0;numeroPendiente=null;busquedaPendiente=null;venceBusqueda=null;flujo.limpiar();}
+        private void cancelarConsulta(){nombrePendiente=null;venceNombre=null;venceOpciones=null;opciones=List.of();actual=null;pendiente=null;consultaFecha=null;preguntaRecuento=null;marcacion=null;fechaMarcacion=null;filtroRest=null;paginaRest=0;dominio="";listadoEspecial=null;paginaEspecial=0;numeroPendiente=null;busquedaPendiente=null;venceBusqueda=null;flujo.limpiar();}
         private Long usuarioId;
         private String usuarioNombre;
         private String tratoNombre;
@@ -66,14 +68,25 @@ public class AzoeService {
         private String numeroPendiente;
         private AzoeHotfix.Busqueda busquedaPendiente;
         private Instant venceBusqueda;
+        private String nombrePendiente;
+        private Instant venceNombre, venceOpciones;
+        private boolean referenciaBloqueada;
         private final AzoeOperaciones.Flujo flujo=new AzoeOperaciones.Flujo();
-        public synchronized void identificar(Long id,String nombre){usuarioId=id;usuarioNombre=nombre;}
+        public synchronized void identificar(Long id,String nombre){if(usuarioId!=null&&!Objects.equals(usuarioId,id))limpiar();usuarioId=id;usuarioNombre=nombre;}
         private Respuesta saludo(){return bienvenida(nombreTrato());}
         public synchronized Vista vista(){return vista(Instant.now());}
         synchronized Vista vista(Instant ahora){
             if(flujo.paso!=null&&(flujo.vence==null||!ahora.isBefore(flujo.vence))){
                 flujo.limpiar();
                 guardar("Operación caducada",texto("Operación no ejecutada","La operación caducó. Iníciala nuevamente; no se modificó ningún registro por esta caducidad.",List.of()));
+            }
+            if(nombrePendiente!=null&&!ahora.isBefore(venceNombre)){
+                nombrePendiente=null;venceNombre=null;
+                guardar("Búsqueda caducada",texto("Identifica el registro","La aclaración caducó. Escribe nuevamente el nombre.",List.of("Buscar cliente por nombre")));
+            }
+            if(!opciones.isEmpty()&&venceOpciones!=null&&!ahora.isBefore(venceOpciones)){
+                opciones=List.of();actual=null;pendiente=null;venceOpciones=null;referenciaBloqueada=true;
+                guardar("Selección caducada",texto("Identifica el registro","La selección caducó. Repite la búsqueda.",INICIO));
             }
             // Old confirmation tokens are not actionable history. Keep only the live last preview.
             var turnos=new ArrayList<Turno>();int i=0;
@@ -87,7 +100,7 @@ public class AzoeService {
             }
             return new Vista("1.0.1",List.copyOf(turnos),saludo());
         }
-        public synchronized void limpiar(){historial.clear();cancelarConsulta();tema=Tema.GENERAL;varianteSocial=0;varianteTrato=0;}
+        public synchronized void limpiar(){historial.clear();cancelarConsulta();referenciaBloqueada=false;tema=Tema.GENERAL;varianteSocial=0;varianteTrato=0;}
         private void guardar(String pregunta,Respuesta r){
             historial.addLast(new Turno(pregunta,r));
             while(historial.size()>30)historial.removeFirst();
@@ -129,6 +142,25 @@ public class AzoeService {
             AzoeContexto.Cambio explicito=null;
             boolean corregirSegundaParte=false;
             if(libre){
+                String aclaracion=AzoeIntent.fold(efectiva);
+                if(c.nombrePendiente!=null){
+                    String nombre=c.nombrePendiente;
+                    boolean vigente=Instant.now().isBefore(c.venceNombre);
+                    c.nombrePendiente=null;c.venceNombre=null;
+                    if(aclaracion.matches("(?:buscar este nombre|si|si por favor)")){
+                        if(vigente)efectiva="cliente "+nombre;
+                        else r=texto("Identifica el registro","La aclaración caducó. Repite el nombre.",INICIO);
+                    }else if(aclaracion.matches("(?:cancelar busqueda|cancelar|cancela|no|no gracias)")){
+                        r=texto("Búsqueda cancelada","De acuerdo. No consulté ningún cliente.",INICIO);
+                    }
+                }else if(aclaracion.equals("buscar este nombre")||aclaracion.equals("cancelar busqueda")){
+                    r=texto("Identifica el registro","No hay una aclaración activa. Indica nuevamente el nombre.",INICIO);
+                }
+                if(!c.opciones.isEmpty()&&c.venceOpciones!=null&&!Instant.now().isBefore(c.venceOpciones)){
+                    c.cancelarConsulta();c.referenciaBloqueada=true;
+                    if(opcion(normalizar(efectiva))!=null)
+                        r=texto("Identifica el registro","La selección caducó. Repite la búsqueda.",INICIO);
+                }
                 efectiva=AzoeHotfix.corregirEstado(efectiva);
                 var b=AzoeHotfix.buscar(efectiva);
                 String tipo=AzoeHotfix.tipo(efectiva);
@@ -185,11 +217,11 @@ public class AzoeService {
             }
             var cambio=libre&&r==null&&explicito==null?AzoeContexto.cambio(efectiva):null;
             if(r==null&&cambio!=null){
-                if(contextoBloqueado||!AzoeContexto.valido(spvActivo)||!c.opciones.isEmpty()||c.consultaFecha!=null||c.preguntaRecuento!=null)
+                if(contextoBloqueado||c.referenciaBloqueada||!AzoeContexto.valido(spvActivo)||!c.opciones.isEmpty()||c.consultaFecha!=null||c.preguntaRecuento!=null)
                     r=texto("Operación no ejecutada","Indica el SPV exacto antes de preparar el cambio. No utilizaré un registro anterior sin confirmar.",List.of("Consultar restauración por SPV"));
                 else efectiva=AzoeContexto.expandir(cambio,spvActivo);
-            }else if(r==null&&explicito==null&&libre&&c.opciones.isEmpty()&&c.consultaFecha==null&&c.preguntaRecuento==null&&AzoeContexto.lectura(efectiva)){
-                if(contextoBloqueado)r=texto("Identifica el registro","La última búsqueda no quedó resuelta. Indica el SPV que deseas consultar.",List.of("Consultar restauración por SPV"));
+            }else if(r==null&&explicito==null&&libre&&c.opciones.isEmpty()&&c.consultaFecha==null&&c.preguntaRecuento==null&&!(c.actual!=null&&c.actual.clase().equals("cliente"))&&AzoeContexto.lectura(efectiva)){
+                if(contextoBloqueado||c.referenciaBloqueada)r=texto("Identifica el registro","La última búsqueda no quedó resuelta. Indica el SPV que deseas consultar.",List.of("Consultar restauración por SPV"));
                 else if(AzoeContexto.valido(spvActivo))efectiva=AzoeComprension.reformular(efectiva,"restauracion")+" SPV "+spvActivo;
             }
             boolean respuestaPrevia=r!=null;
@@ -261,11 +293,17 @@ public class AzoeService {
         }
         // P2: bounded explicit reads precede legacy broad matching. Never reuse
         // the previous record when an explicit customer search is empty or unclear.
+        String consultaIncompleta=AzoeIntent.incomplete(pregunta);
+        if(consultaIncompleta!=null){
+            c.cancelarConsulta();c.referenciaBloqueada=true;
+            if(consultaIncompleta.startsWith("¿De qué cliente?")){c.dominio="buscar-cliente";c.tema=Tema.CLIENTES;}
+            return texto("Aclaremos la consulta",consultaIncompleta,List.of("Buscar cliente por nombre","Consultar restauración por SPV"));
+        }
         var lectura=AzoeIntent.classify(pregunta,c.dominio.equals("buscar-cliente"));
         if(lectura!=null){
             switch(lectura.kind()){
                 case CLIENT_NAME, CLIENT_RESTORATIONS, CLIENT_COUNT -> {
-                    c.cancelarConsulta();c.tema=Tema.CLIENTES;
+                    c.cancelarConsulta();c.referenciaBloqueada=true;c.tema=Tema.CLIENTES;
                     var matches=clientes.listar().stream()
                         .filter(x->x.getId()!=null&&AzoeIntent.matchesName(lectura.value(),x.getNombreCliente()))
                         .map(AzoeService::seleccionCliente).toList();
@@ -278,11 +316,11 @@ public class AzoeService {
                     return seleccionar(c,matches,consulta);
                 }
                 case CLARIFY_NAME -> {
-                    c.cancelarConsulta();c.tema=Tema.CLIENTES;
+                    c.cancelarConsulta();c.referenciaBloqueada=true;c.tema=Tema.CLIENTES;
                     return texto("Identifica el registro","¿Te refieres al nombre de un cliente? Escribe el nombre o una parte de al menos tres letras, sin otros filtros.",List.of("Buscar cliente por nombre"));
                 }
                 case INVALID_IDENTIFIER -> {
-                    c.cancelarConsulta();
+                    c.cancelarConsulta();c.referenciaBloqueada=true;
                     return texto("Identifica el registro","Revisa el identificador: SPV completo o cuatro últimas cifras; documento completo. Una fecha no es un identificador de registro.",INICIO);
                 }
                 case SPV -> n="spv "+lectura.value();
@@ -356,6 +394,13 @@ public class AzoeService {
             if(elegidaOpcion==null&&numero!=null)return opciones(c,"Selecciona una opción válida","Responde con el número de una de las opciones.",c.opciones,c.pendiente);
             if(elegidaOpcion!=null){
                 String pendiente=c.pendiente;
+                if(c.referenciaBloqueada&&elegidaOpcion.clase().equals("cliente")){
+                    Long id=elegidaOpcion.id();
+                    if(clientes.listar().stream().noneMatch(x->Objects.equals(x.getId(),id))){
+                        c.cancelarConsulta();
+                        return texto("Identifica el registro","El cliente ya no está disponible. Repite la búsqueda.",List.of("Buscar cliente por nombre"));
+                    }
+                }
                 c.actual=elegidaOpcion;c.opciones=List.of();c.pendiente=null;c.dominio=elegidaOpcion.clase();
                 return responderSeleccion(c,elegidaOpcion,pendiente==null?n:pendiente);
             }
@@ -401,6 +446,12 @@ public class AzoeService {
             c.preguntaRecuento=null;c.consultaFecha=null;
             return recuento(c,consultaRest.filtro(),0,AzoeRecuento.lista(n));
         }
+        String nombrePosible=AzoeIntent.possibleName(pregunta);
+        if(nombrePosible!=null&&c.consultaFecha==null&&c.preguntaRecuento==null){
+            c.cancelarConsulta();c.referenciaBloqueada=true;c.tema=Tema.CLIENTES;
+            c.nombrePendiente=nombrePosible;c.venceNombre=Instant.now().plusSeconds(300);
+            return new Respuesta("¿Es un nombre de cliente?","¿Quieres buscar clientes que coincidan con «"+nombrePosible+"»?",List.of(),List.of(new Opcion(1,"Buscar por nombre","Buscar este nombre"),new Opcion(2,"Cancelar","Cancelar búsqueda")),List.of(),List.of(),false);
+        }
         // Los datos se consultan de nuevo en cada turno; nunca se reutiliza un resultado antiguo como estado actual.
         final String consultaNombre=n;
         var cl=clientes.listar();
@@ -442,7 +493,7 @@ public class AzoeService {
         }
         // Los agradecimientos y saludos no consultan datos ni invalidan la selección pendiente.
         var opts=new ArrayList<Opcion>();
-        for(int i=0;i<c.opciones.size();i++)opts.add(new Opcion(i+1,c.opciones.get(i).etiqueta(),String.valueOf(i+1)));
+        for(int i=0;i<c.opciones.size();i++)opts.add(new Opcion(i+1,c.opciones.get(i).etiqueta(),String.valueOf(i+1),c.opciones.get(i).clase()));
         boolean pedir=c.consultaFecha!=null||c.preguntaRecuento!=null;
         List<String> sugerencias=opts.isEmpty()&&!pedir?(c.historial.isEmpty()?INICIO:c.historial.peekLast().respuesta().sugerencias()):List.of();
         String mensaje=frase.mensaje();
@@ -463,8 +514,8 @@ public class AzoeService {
         return opciones(c,"Encontré "+list.size()+" coincidencias",list.size()>10?"Hay muchas coincidencias. Muestro las primeras 10; si no está la que buscas, escribe el SPV o el nombre completo.":"¿A cuál te refieres? Puedes responder por número, SPV o primera/segunda.",list,consulta);
     }
     private Respuesta opciones(Conversacion c,String titulo,String mensaje,List<Seleccion> list,String pendiente){
-        c.opciones=List.copyOf(list.stream().sorted(Comparator.comparing(Seleccion::id)).limit(10).toList());c.pendiente=pendiente;
-        var opts=new ArrayList<Opcion>();for(int i=0;i<c.opciones.size();i++){var s=c.opciones.get(i);opts.add(new Opcion(i+1,s.etiqueta(),String.valueOf(i+1)));}
+        c.actual=null;c.venceOpciones=Instant.now().plusSeconds(300);c.opciones=List.copyOf(list.stream().sorted(Comparator.comparing(Seleccion::id)).limit(10).toList());c.pendiente=pendiente;
+        var opts=new ArrayList<Opcion>();for(int i=0;i<c.opciones.size();i++){var s=c.opciones.get(i);opts.add(new Opcion(i+1,s.etiqueta(),String.valueOf(i+1),s.clase()));}
         return new Respuesta(titulo,mensaje,List.of(),opts,List.of(),List.of(),false);
     }
     private Respuesta responderSeleccion(Conversacion c,Seleccion s,String n){
@@ -489,6 +540,7 @@ public class AzoeService {
             return respuesta("Cliente: "+detalle.getNombreCliente(),mensajeCliente+" Los datos de contacto completos se consultan desde su ficha.",d,List.of("¿Cuántas restauraciones tiene?","Muéstrame las restauraciones","¿Tiene teléfono registrado?"),List.of(new Enlace("Abrir ficha del cliente","/clientes/"+s.id())),false);
         }
         var r=restauraciones.obtenerDetalle(s.id());
+        c.referenciaBloqueada=false;
         String nombre=r.getCliente()==null?"el cliente":seguro(r.getCliente().getNombre());
         String sujeto="La restauración "+seguro(r.getNumeroSpv())+" de "+nombre;
         var datos=new ArrayList<Dato>();
@@ -562,7 +614,7 @@ public class AzoeService {
             for(var x:p.filas())enlaces.add(new Enlace("Ficha: "+x.getNombreCliente(),"/clientes/"+x.getId()));
         }
         if(pagina>0)sugerencias.add("Página anterior");if(siguiente)sugerencias.add("Página siguiente");
-        var opts=new ArrayList<Opcion>();for(int i=0;i<c.opciones.size();i++)opts.add(new Opcion(i+1,c.opciones.get(i).etiqueta(),String.valueOf(i+1)));
+        var opts=new ArrayList<Opcion>();for(int i=0;i<c.opciones.size();i++)opts.add(new Opcion(i+1,c.opciones.get(i).etiqueta(),String.valueOf(i+1),c.opciones.get(i).clase()));
         return new Respuesta(tipo.equals("observaciones")?"Restauraciones con observación":tipo.equals("incompletos")?"Clientes con contacto incompleto":"Lista de clientes",
             "Total: "+F.entero(total)+". Página "+(pagina+1)+". "+(tipo.equals("incompletos")?"Se considera incompleto si falta teléfono o correo; la dirección no se exige.":""),datos,opts,sugerencias,enlaces,false);
     }

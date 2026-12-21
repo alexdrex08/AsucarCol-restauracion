@@ -10,6 +10,12 @@ vm.runInNewContext(read('static/js/azoe-navigation.js'),{window,document});
 const n=window.AzoeNavigation,ask=q=>n.handle(q,'/asuras');
 const dest=(q,p)=>check(ask(q)?.navegacion?.href===location.origin+'/asuras'+p,q);
 for(const [q,p] of [['Vamos a inicio','/principal'],['Vamos al inicio','/principal'],['Azoe, llévame a clientes','/clientes'],['Vamos a las restauraciones','/restauraciones'],['Vayamos a marcaciones','/marcaciones'],['Quiero ir a reportes','/reportes/principal'],['Vamos a reporte general','/reportes/general'],['Vamos a perfil','/perfil'],['Vamos a mi perfil','/perfil'],['Vamos a configuración general','/configuracion/sistema'],['Vamos a personaliza Aurora Glass','/configuracion/cristal-sense'],['Vamos a usuarios','/usuarios'],['Vamos a nueva restauración','/restauraciones/nueva'],['Podrías llevarme a clientes por favor','/clientes'],['Volvamos a inicio','/principal']])dest(q,p);
+dest('Abre clientes','/clientes');
+dest('Abrir apartado de marcaciones','/marcaciones');
+check(ask('abre historial spv 0001')===null,'record window preserved');
+check(ask('abre desconocido')===null,'unknown opening not captured');
+check(ask('vamos a').mensaje.includes('¿A qué apartado'),'unfinished navigation');
+check(ask('abre').mensaje.includes('¿A qué apartado'),'unfinished opening');
 check(ask('Vamos a dasboard').mensaje.includes('Ya estás'),'same page avoids reload');
 check(ask('Vamos a configuración').opciones.length===3,'configuration clarification');
 dest('general','/configuracion/sistema');
@@ -29,3 +35,4 @@ check(az.includes('window.AzoeNavigation.dispatch(navigation,root.dataset.base)'
 check(az.includes('window.AzoeNavigation?.reset()'),'reset on new conversation');
 check(head.includes('/js/azoe-navigation.js'),'script wired');
 console.log(checks+' comprobaciones de navegación Azoe correctas (DOM simulado).');
+

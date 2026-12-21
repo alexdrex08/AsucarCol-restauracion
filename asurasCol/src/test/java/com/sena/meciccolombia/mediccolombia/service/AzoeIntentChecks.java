@@ -53,6 +53,14 @@ final class AzoeIntentChecks {
         check(!AzoeIntent.clientCountFollowup("cuantas restauraciones de Hector"),"explicit new name");
         check(!AzoeIntent.clientCountFollowup("cuantas restauraciones de hoy"),"global period");
         check(!AzoeIntent.clientCountFollowup("cliente Tiene"),"explicit client name");
+        for(String q:new String[]{"Gómez","Héctor","ubica Hector","localiza Héctor Reyes","María-José"})
+            check(AzoeIntent.possibleName(q)!=null,"ambiguous name "+q);
+        for(String q:new String[]{"SPV","PSV","ventas","historial","detalle","hoy","hola","ayuda","1234","ubica 1234","ubica SPV 1234","ubica Hector y cambia estado","ubica cliente Hector","ubica el cliente","clientes","vamos a clientes","Juancho Perez","primera","confirmar","contacto"})
+            check(AzoeIntent.possibleName(q)==null,"not a name hypothesis "+q);
+        for(String q:new String[]{"ubica","restauraciones de","cuantas restauraciones del cliente","cliente","vamos a","abre"})
+            check(AzoeIntent.incomplete(q)!=null,"incomplete "+q);
+        for(String q:new String[]{"ubica SPV 1234","cliente Gomez","vamos a clientes","abre historial","restauraciones de Hector"})
+            check(AzoeIntent.incomplete(q)==null,"complete "+q);
         return count;
     }
     public static void main(String[] args) {

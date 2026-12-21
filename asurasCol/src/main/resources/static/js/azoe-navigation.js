@@ -93,9 +93,11 @@
    pending=null;
   }
   if(/^elegir destino\b/.test(n))return reply('Esa selección ya no está activa. Dime a qué apartado quieres ir.');
+  if(/^(?:vamos a|vamos al|ir a|ir al|llevame a|navega a|abre|abrir)$/.test(n))return reply("¿A qué apartado quieres ir o qué ventana quieres abrir?");
+  const opening=n.match(/^(?:abre|abrir) (.+)$/);
   const m=n.match(/^(?:(?:puedes|podrias) (?:llevarme|ir|navegar)|(?:quiero|quisiera|necesito) ir|vamos|vayamos|ir|ve|vete|llevame|navega|dirigeme|regresemos|volvamos|regresa|vuelve|cambia de pagina) (?:a|al|hacia) (.+)$/);
-  if(!m)return null;
-  const q=m[1].replace(/^(?:la |el |los |las )/,'').replace(/^(?:pagina|apartado|modulo|seccion) (?:de |del )?/,'').replace(/^(?:la |el |los |las )/,'');
+  if(!m&&!opening)return null;
+  const q=(m||opening)[1].replace(/^(?:la |el |los |las )/,'').replace(/^(?:pagina|apartado|modulo|seccion) (?:de |del )?/,'').replace(/^(?:la |el |los |las )/,'');
   if(/^(?:ver|consultar|buscar|revisar|registrar|cambiar|abrir|cerrar|minimizar|restaurar|maximizar|centrar|mostrar|crear)\b/.test(q)&&q!=='crear restauracion'&&q!=='registrar usuario')return null;
   if(['configuracion','ajustes','preferencias'].includes(q)){
    pending=config.map(id=>available.find(x=>x.id===id)).filter(Boolean);
@@ -104,6 +106,7 @@
   const matches=catalog().filter(x=>x.aliases.includes(q)||norm(x.title)===q);
   const match=matches.find(x=>x.id==='perfil')||matches[0];
   if(match){const live=available.find(x=>x.id===match.id);return live?choose(live):reply('Ese apartado no está disponible desde tu menú actual.');}
+  if(opening)return null; // Unknown or window-specific open commands stay on the legacy path.
   return reply('No identifiqué ese apartado. Puedes pedirme ir a Inicio, Restauraciones, Clientes, Marcaciones, Reportes, Perfil o Configuración.');
  }
  window.AzoeNavigation=Object.freeze({handle,dispatch,explicitExport,source:()=>registry()?'registry-v1':'legacy',reset(){pending=null;}});
