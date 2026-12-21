@@ -103,3 +103,6 @@ Informes de usuario: a5b7bc3 15/18 (móvil discrepante), 4fdfbb8 14/14, 7b334bb 
 
 ## 6.4 P3 aprobado / P4 Quality & Regression
 4a4aaa8 aprobado 16/16 (Maven, News, Shield, LAB incluidos). NOV-001 aceptado, NAV-P4-04 previamente cerrado. P4 ACC-001, continuidad y seguridad: guardas de sesión y resultados locales, aviso de novedades bloqueante durante transición, revocación, bfcache y foco; 34 Refinement Quality, 34 News, 505 Home, 68 Operational Layout y 56/56 JS. Gate LAB 61 pendiente. AGB-REF-001 refinamiento visual aprobado por entregas, métricas reales pendientes 6.9. No declarar cierre antes del informe del usuario; luego 6.5 Azoe 2 con alcance de 14–15 y handoff 61.
+
+## 6.4 cierre aprobado / 6.5 P1 Azoe Capability Registry
+3a90785 aprobado 14/14 por usuario, con Maven/LAB y continuidad conformes. AZO-001, A01 y SEC-001 (avance de contrato solamente): inventario de servicios vigentes, subconjunto inicial 16 capacidades, parámetros tipados y política de planificación explícita; ninguna ejecución, endpoint ni permiso nuevo, escrituras requieren flujo confirmado. 251 comprobaciones Java directas, 56 suites JS, JUnit/Maven/LAB pendientes. Ver 62. AZO-002, tarjetas de clientes ambiguos y cambios de contexto pendientes P2/P3; anotación y accesos Azoe pendientes 6.7.

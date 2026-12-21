@@ -34,7 +34,7 @@ check(scripts.includes('th:unless="${auroraGlassBeta}"')&&scripts.includes('frag
 check(head.includes('th:if="${auroraGlassBeta}" th:src="@{/js/aurora-news.js}"'),'beta gate script');
 check(view.includes('th:if="${newsAdmin}"')&&view.includes('th:if="${newsPreferenceAvailable}"'),'configuration controls limited');
 check(view.includes('method="post" th:action="@{/novedades/preferencia}"')&&view.includes('name="activo" value="true"')&&view.includes('name="activo" value="false"'),'native CSRF-capable form with two choices');
-check(view.includes('En validación')&&view.includes('Aprobado')&&view.includes('3.3.1'),'honest release chronology');
+check(view.includes('Sprint 6.4 · Aprobado')&&view.includes('Correcciones aprobadas · P4')&&view.includes('3.3.1')&&view.includes('Azoe 1.0.1'),'honest release chronology');
 check(config.includes('.requestMatchers("/novedades/preferencia").hasRole("ADMIN")'),'admin chain');
 check(controller.includes('if (!beta)')&&controller.includes('HttpStatus.FORBIDDEN')&&controller.includes('HttpStatus.BAD_REQUEST'),'server guards');
 check(controller.includes('configuracion.guardarNovedades(Boolean.parseBoolean(activo))'),'fixed preference, no arbitrary keys');
