@@ -55,6 +55,34 @@ class AzoeIntentServiceTest {
         assertTrue(ask("cuantas restauraciones de Hector Reyes").mensaje().contains("0 restauraciones vinculadas"));
         verify(rest,never()).listar();
     }
+    @Test void countFollowupKeepsSelectedCustomerWithoutAnotherSearch(){
+        when(clients.listar()).thenReturn(List.of(cliente(8,"Héctor Reyes","123456789"),cliente(9,"Tiene","987654321")));
+        detail(8,"Héctor Reyes");
+        when(rest.listarPorCliente(8L)).thenReturn(List.of(RestauracionResumenDTO.builder().id(14L).numeroSpv("539400000014").build()));
+        assertTrue(ask("cliente Héctor").titulo().contains("Cliente"));
+        clearInvocations(clients,rest);
+        assertTrue(ask("¿Cuántas restauraciones tiene?").mensaje().contains("1 restauración"));
+        assertTrue(ask("¿Y cuántas tiene?").mensaje().contains("1 restauración"));
+        verify(clients,never()).listar();
+        verify(clients,never()).obtenerDetalles(9L);
+        verify(rest,times(2)).listarPorCliente(8L);
+        verify(rest,never()).listar();
+    }
+    @Test void followupWithoutSelectionRequestsClientInsteadOfCountingEverything(){
+        assertEquals("Identifica el registro",ask("¿Cuántas restauraciones tiene?").titulo());
+        verifyNoInteractions(clients,rest);
+    }
+    @Test void countFollowupWithAmbiguousClientPreservesChoices(){
+        when(clients.listar()).thenReturn(List.of(cliente(8,"Héctor Reyes","123456789"),cliente(9,"Hector Paz","987654321")));
+        assertEquals(2,ask("cliente Hector").opciones().size());
+        assertEquals(2,ask("¿Cuántas restauraciones tiene?").opciones().size());
+        verify(clients,never()).obtenerDetalles(anyLong());
+        verifyNoInteractions(rest);
+        detail(9,"Hector Paz");
+        assertTrue(ask("segunda").mensaje().contains("0 restauraciones vinculadas"));
+        verify(rest).listarPorCliente(9L);
+        verify(rest,never()).listarPorCliente(8L);
+    }
     @Test void malformedIdentifierDoesNotSearchEitherModule(){
         assertEquals("Identifica el registro",ask("SPV 2026-12-21").titulo());
         assertEquals("Identifica el registro",ask("PSV 12345").titulo());

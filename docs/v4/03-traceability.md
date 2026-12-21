@@ -109,3 +109,5 @@ Informes de usuario: a5b7bc3 15/18 (móvil discrepante), 4fdfbb8 14/14, 7b334bb 
 
 ## 6.5 P1 aprobado / P2 Azoe Language & Intent
 e89e7b8 aprobado 7/7 por usuario. AZO-002, A02 (parcial), A03 (parcial): clasificación explícita de lecturas de cliente/restauraciones e identificadores, nombre parcial por palabras, coincidencias enmascaradas y sin ficha antes de selección, no consulta global ante búsqueda explícita vacía, bloqueo del SPV previo en cliente. 91 Language & Intent, 22 UI y 56/56 suites JS; AzoeIntentServiceTest (cinco pruebas) Maven y LAB pendientes. P3 mantiene contexto autoritativo, revalidación, ambiguos y tarjetas; P4 compatibilidad. Ver 63.
+
+6.5 P2.1 (AZO-002/A03): regresión de «Cuántas restauraciones tiene» detectada por prueba legada de usuario en 898dc23. Recuento contextual no clasifica «tiene» como nombre; cliente seleccionado, elección pendiente y ausencia de cliente tienen rutas distintas. 112 comprobaciones puras, 56/56 JS, ocho pruebas AzoeIntentServiceTest (tres nuevas; Maven pendiente). Se conserva la prueba que falló; P2 aún pendiente de aprobación.

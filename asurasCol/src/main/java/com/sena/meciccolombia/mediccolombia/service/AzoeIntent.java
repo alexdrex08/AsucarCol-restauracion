@@ -28,10 +28,18 @@ final class AzoeIntent {
             .replaceAll("\\p{M}+", "").replace('’','\'').replaceAll("\\s+", " ").strip();
     }
 
+    /** Explicit references to an already selected customer are not name searches. */
+    static boolean clientCountFollowup(String original) {
+        if (original == null || original.length() > 1200) return false;
+        String n = fold(original).replaceFirst("^[¿¡]+", "").replaceFirst("[?!.]+$", "").strip();
+        return n.matches("(?:y )?(?:cuantas|cuantos|cantidad de|total de) restauraciones (?:tiene(?: (?:el|la|este|esta|ese|esa|dicho|dicha) cliente)?|de (?:este|esta|ese|esa|dicho|dicha) cliente|del cliente|de la cliente)");
+    }
+
     static Read classify(String original, boolean awaitingName) {
         if (original == null || original.isBlank() || original.length() > 1200 ||
             original.codePoints().anyMatch(Character::isISOControl)) return null;
         String n = fold(original).replaceFirst("^[¿¡]+", "").replaceFirst("[?!.]+$", "").strip();
+        if (clientCountFollowup(original)) return null;
         // Keep punctuation inside identifiers: a date is not an SPV.
         if (n.matches("^(?:cambia\\w*|actualiza\\w*|modifica\\w*|registra\\w*|guarda\\w*|elimina\\w*|borra\\w*|pasa\\w*)\\b.*")) return null;
         var dateLike = DATE_LIKE_ID.matcher(n);

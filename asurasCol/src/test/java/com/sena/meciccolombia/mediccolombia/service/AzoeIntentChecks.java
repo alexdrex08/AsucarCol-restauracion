@@ -45,6 +45,14 @@ final class AzoeIntentChecks {
         check(!AzoeIntent.matchesName("","Héctor"),"empty");
         check(!AzoeIntent.matchesName("hector",null),"null");
         check(!AzoeIntent.classify("cliente Héctor",false).toString().contains("hector"),"redacted diagnostic");
+        for(String q:new String[]{"¿Cuántas restauraciones tiene?","cuantas restauraciones tiene","¿Y cuántas restauraciones tiene?","cuantas restauraciones tiene este cliente","cantidad de restauraciones del cliente","cuantas restauraciones de este cliente"}){
+            check(AzoeIntent.clientCountFollowup(q),"contextual count "+q);
+            check(AzoeIntent.classify(q,false)==null,"not a new name "+q);
+            check(AzoeIntent.classify(q,true)==null,"not a name even in prompt "+q);
+        }
+        check(!AzoeIntent.clientCountFollowup("cuantas restauraciones de Hector"),"explicit new name");
+        check(!AzoeIntent.clientCountFollowup("cuantas restauraciones de hoy"),"global period");
+        check(!AzoeIntent.clientCountFollowup("cliente Tiene"),"explicit client name");
         return count;
     }
     public static void main(String[] args) {

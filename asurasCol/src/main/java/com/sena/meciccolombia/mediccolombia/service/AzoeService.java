@@ -247,6 +247,18 @@ public class AzoeService {
             return recuento(c,c.filtroRest,0,true);
         if(n.equals("consultar restauracion por spv")){c.actual=null;c.opciones=List.of();c.pendiente=null;c.dominio="buscar-restauracion";c.tema=Tema.RESTAURACIONES;c.consultaFecha=null;c.preguntaRecuento=null;return texto("Restauraciones","Escribe el SPV completo, sus últimas cuatro cifras o el nombre del cliente.",List.of());}
         if(n.equals("buscar cliente por nombre")){c.actual=null;c.opciones=List.of();c.pendiente=null;c.dominio="buscar-cliente";c.tema=Tema.CLIENTES;c.consultaFecha=null;c.preguntaRecuento=null;return texto("Clientes","Escribe el nombre completo o una parte del nombre del cliente.",List.of());}
+        // A follow-up count refers to an established client, not a name such as "tiene".
+        // Reuse the existing selected-client read, never a global count or an ambiguous record.
+        if(AzoeIntent.clientCountFollowup(pregunta)){
+            if(!c.opciones.isEmpty()){
+                String pendiente=c.opciones.stream().allMatch(s->s.clase().equals("cliente"))?"cuantas restauraciones tiene":c.pendiente;
+                return opciones(c,"Selecciona una opción válida","Elige el registro antes de continuar con la consulta.",c.opciones,pendiente);
+            }
+            if(c.actual!=null&&c.actual.clase().equals("cliente")&&c.dominio.equals("cliente"))
+                return responderSeleccion(c,c.actual,"cuantas restauraciones tiene");
+            c.cancelarConsulta();c.tema=Tema.CLIENTES;
+            return texto("Identifica el registro","¿De qué cliente quieres consultar las restauraciones? Escribe su nombre o documento.",List.of("Buscar cliente por nombre"));
+        }
         // P2: bounded explicit reads precede legacy broad matching. Never reuse
         // the previous record when an explicit customer search is empty or unclear.
         var lectura=AzoeIntent.classify(pregunta,c.dominio.equals("buscar-cliente"));
