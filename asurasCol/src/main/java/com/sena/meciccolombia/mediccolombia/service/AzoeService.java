@@ -246,7 +246,37 @@ public class AzoeService {
         if(c.filtroRest!=null&&c.dominio.equals("recuento")&&n.matches("^(si|si por favor|muestramelas|muestramelos|muestrame|verlas)$"))
             return recuento(c,c.filtroRest,0,true);
         if(n.equals("consultar restauracion por spv")){c.actual=null;c.opciones=List.of();c.pendiente=null;c.dominio="buscar-restauracion";c.tema=Tema.RESTAURACIONES;c.consultaFecha=null;c.preguntaRecuento=null;return texto("Restauraciones","Escribe el SPV completo, sus últimas cuatro cifras o el nombre del cliente.",List.of());}
-        if(n.equals("buscar cliente por nombre")){c.actual=null;c.opciones=List.of();c.pendiente=null;c.dominio="buscar-cliente";c.tema=Tema.CLIENTES;c.consultaFecha=null;c.preguntaRecuento=null;return texto("Clientes","Escribe el nombre y apellido del cliente.",List.of());}
+        if(n.equals("buscar cliente por nombre")){c.actual=null;c.opciones=List.of();c.pendiente=null;c.dominio="buscar-cliente";c.tema=Tema.CLIENTES;c.consultaFecha=null;c.preguntaRecuento=null;return texto("Clientes","Escribe el nombre completo o una parte del nombre del cliente.",List.of());}
+        // P2: bounded explicit reads precede legacy broad matching. Never reuse
+        // the previous record when an explicit customer search is empty or unclear.
+        var lectura=AzoeIntent.classify(pregunta,c.dominio.equals("buscar-cliente"));
+        if(lectura!=null){
+            switch(lectura.kind()){
+                case CLIENT_NAME, CLIENT_RESTORATIONS, CLIENT_COUNT -> {
+                    c.cancelarConsulta();c.tema=Tema.CLIENTES;
+                    var matches=clientes.listar().stream()
+                        .filter(x->x.getId()!=null&&AzoeIntent.matchesName(lectura.value(),x.getNombreCliente()))
+                        .map(AzoeService::seleccionCliente).toList();
+                    if(matches.isEmpty())return texto("Cliente no encontrado","No encontré un cliente activo con ese nombre. Prueba con otra parte del nombre o con su documento.",List.of("Buscar cliente por nombre"));
+                    String consulta=switch(lectura.kind()){
+                        case CLIENT_COUNT -> "cuantas restauraciones tiene";
+                        case CLIENT_RESTORATIONS -> "restauraciones";
+                        default -> "cliente";
+                    };
+                    return seleccionar(c,matches,consulta);
+                }
+                case CLARIFY_NAME -> {
+                    c.cancelarConsulta();c.tema=Tema.CLIENTES;
+                    return texto("Identifica el registro","¿Te refieres al nombre de un cliente? Escribe el nombre o una parte de al menos tres letras, sin otros filtros.",List.of("Buscar cliente por nombre"));
+                }
+                case INVALID_IDENTIFIER -> {
+                    c.cancelarConsulta();
+                    return texto("Identifica el registro","Revisa el identificador: SPV completo o cuatro últimas cifras; documento completo. Una fecha no es un identificador de registro.",INICIO);
+                }
+                case SPV -> n="spv "+lectura.value();
+                case DOCUMENT -> n="documento "+lectura.value();
+            }
+        }
         // Distinguir documentos de SPV; nunca convertir todos los números largos en SPV.
         if(sistema!=null){
             if(n.matches("^(?:total|cantidad|numero|cuantos) (?:de )?usuarios(?: (?:del|en el) sistema)?$")){
@@ -327,6 +357,7 @@ public class AzoeService {
         }
         if(marcacion(n)&&spv==null&&!cliente(n)&&!tiene(n,"restauraci\\w*|spv|estado|llego|llegada|entreg\\w*|devoluci\\w*|garantia|historial|guia\\w*|abandono|finaliz\\w*"))return responderMarcacion(c,pregunta,periodo,elegida,hoy);
         if(spv!=null){
+            if(!AzoeHotfix.spv(spv)){c.cancelarConsulta();return texto("Identifica el registro","Indica el SPV completo o sus últimas cuatro cifras.",INICIO);}
             c.tema=Tema.RESTAURACIONES;c.consultaFecha=null;c.preguntaRecuento=null;
             var encontrados=(spv.length()==4?restauraciones.buscarPorSufijoSpv(spv).stream():restauraciones.buscarPorSpv(spv).stream()).map(AzoeService::seleccionRest).toList();
             if(encontrados.isEmpty()){c.actual=null;c.opciones=List.of();c.pendiente=null;return texto("SPV no encontrado","No encontré una restauración con ese SPV o terminación.",List.of("Consultar restauración por SPV"));}
@@ -440,10 +471,8 @@ public class AzoeService {
             d.add(dato("Alertas pendientes",F.entero(alertas.contarPendientesPorCliente(s.id()))));
             d.add(dato("Teléfono registrado",detalle.getTelefonos()!=null&&!detalle.getTelefonos().isEmpty()?"Sí":"No"));
             d.add(dato("Correo registrado",detalle.getCorreos()!=null&&!detalle.getCorreos().isEmpty()?"Sí":"No"));
-            if(preguntaRest&&!lista.isEmpty()){
-                if(tiene(n,"cuantas|cuantos|cantidad|total"))return respuesta("Restauraciones de "+detalle.getNombreCliente(),"Tiene "+lista.size()+(lista.size()==1?" restauración vinculada.":" restauraciones vinculadas."),d,List.of("Muéstrame las restauraciones"),List.of(new Enlace("Abrir ficha del cliente","/clientes/"+s.id())),false);
-                return seleccionar(c,lista.stream().map(AzoeService::seleccionRest).toList(),"");
-            }
+            if(preguntaRest&&tiene(n,"cuantas|cuantos|cantidad|total"))return respuesta("Restauraciones de "+detalle.getNombreCliente(),"Tiene "+lista.size()+(lista.size()==1?" restauración vinculada.":" restauraciones vinculadas."),d,List.of("Muéstrame las restauraciones"),List.of(new Enlace("Abrir ficha del cliente","/clientes/"+s.id())),false);
+            if(preguntaRest&&!lista.isEmpty())return seleccionar(c,lista.stream().map(AzoeService::seleccionRest).toList(),"");
             String mensajeCliente=tiene(n,"telefono|celular")?(detalle.getTelefonos()!=null&&!detalle.getTelefonos().isEmpty()?"Tiene teléfono registrado.":"No tiene teléfono registrado."):tiene(n,"correo|email")?(detalle.getCorreos()!=null&&!detalle.getCorreos().isEmpty()?"Tiene correo registrado.":"No tiene correo registrado."):"Encontré al cliente. ¿Qué deseas saber?";
             return respuesta("Cliente: "+detalle.getNombreCliente(),mensajeCliente+" Los datos de contacto completos se consultan desde su ficha.",d,List.of("¿Cuántas restauraciones tiene?","Muéstrame las restauraciones","¿Tiene teléfono registrado?"),List.of(new Enlace("Abrir ficha del cliente","/clientes/"+s.id())),false);
         }
@@ -629,3 +658,4 @@ public class AzoeService {
         return respuesta("Meta diaria",mensaje,datos,List.of("¿Y para el 110%?","Solo tipo A","Solo tipo B","Ambos tipos","¿Cuánto me falta esta semana?","¿Cómo voy este mes?"),List.of(new Enlace("Abrir Marcaciones","/marcaciones")),false);
     }
 }
+

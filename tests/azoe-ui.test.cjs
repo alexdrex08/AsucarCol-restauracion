@@ -56,6 +56,15 @@ async function run(){
  await send('cuanto vendi');rc=remoteCalls;lc=localCalls;await send('Consultar fecha');
  check(lastBody.pregunta==='Consultar fecha'&&remoteCalls===rc&&localCalls===lc,'server date bypasses local interpreters');
  await send('SPV 2790');next=()=>{next=null;return {...make('Cliente encontrado','Cliente'),enlaces:[{texto:'Abrir cliente',ruta:'/clientes/3'}]};};await send('buscar cliente');await send('cambia estado a tienda');check(lastBody.contextoBloqueado,'client lookup blocks implicit old SPV');
+ await send('SPV 2790');
+ next=()=>{next=null;return make('Cliente no encontrado','Sin coincidencias');};
+ await send('restauraciones Héctor');
+ check(lastBody.contextoBloqueado,'name lookup invalidates old SPV before request');
+ await send('cambia estado a tienda');check(lastBody.contextoBloqueado,'failed name search does not reuse old SPV');
+ await send('SPV 2790');
+ next=()=>{next=null;return {...make('Encontré 2 coincidencias','Elige cliente'),opciones:[{numero:1,etiqueta:'Héctor Reyes',valor:'1'},{numero:2,etiqueta:'Héctor Paz',valor:'2'}]};};
+ await send('buscar cliente Héctor');check(lastBody.contextoBloqueado,'client search guards old target');
+ rc=remoteCalls;lc=localCalls;await send('2');check(lastBody.pregunta==='2'&&remoteCalls===rc&&localCalls===lc,'customer choice goes to server');
  const before=requests;$('azoe-question').value='SPV 2790';$('azoe-form').events.submit({preventDefault(){}});$('azoe-form').events.submit({preventDefault(){}});await flush();
  check(requests===before+1,'simultaneous submissions only one request');
  console.log(checks+' comprobaciones de Azoe UI correctas (DOM y red simulados).');

@@ -106,3 +106,6 @@ Informes de usuario: a5b7bc3 15/18 (móvil discrepante), 4fdfbb8 14/14, 7b334bb 
 
 ## 6.4 cierre aprobado / 6.5 P1 Azoe Capability Registry
 3a90785 aprobado 14/14 por usuario, con Maven/LAB y continuidad conformes. AZO-001, A01 y SEC-001 (avance de contrato solamente): inventario de servicios vigentes, subconjunto inicial 16 capacidades, parámetros tipados y política de planificación explícita; ninguna ejecución, endpoint ni permiso nuevo, escrituras requieren flujo confirmado. 251 comprobaciones Java directas, 56 suites JS, JUnit/Maven/LAB pendientes. Ver 62. AZO-002, tarjetas de clientes ambiguos y cambios de contexto pendientes P2/P3; anotación y accesos Azoe pendientes 6.7.
+
+## 6.5 P1 aprobado / P2 Azoe Language & Intent
+e89e7b8 aprobado 7/7 por usuario. AZO-002, A02 (parcial), A03 (parcial): clasificación explícita de lecturas de cliente/restauraciones e identificadores, nombre parcial por palabras, coincidencias enmascaradas y sin ficha antes de selección, no consulta global ante búsqueda explícita vacía, bloqueo del SPV previo en cliente. 91 Language & Intent, 22 UI y 56/56 suites JS; AzoeIntentServiceTest (cinco pruebas) Maven y LAB pendientes. P3 mantiene contexto autoritativo, revalidación, ambiguos y tarjetas; P4 compatibilidad. Ver 63.

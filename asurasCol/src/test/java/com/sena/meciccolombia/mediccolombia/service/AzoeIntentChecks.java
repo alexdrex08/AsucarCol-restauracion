@@ -1,0 +1,53 @@
+package com.sena.meciccolombia.mediccolombia.service;
+
+import static com.sena.meciccolombia.mediccolombia.service.AzoeIntent.Kind.*;
+
+final class AzoeIntentChecks {
+    private int count;
+    private void check(boolean value, String label) {
+        if (!value) throw new AssertionError(label);
+        count++;
+    }
+    private void classified(String text, boolean prompt, AzoeIntent.Kind kind, String value) {
+        var r=AzoeIntent.classify(text,prompt);
+        check(r!=null && r.kind()==kind,text+" expected "+kind+" got "+r);
+        check(r.value().equals(value),"value for "+text);
+    }
+    int run() {
+        for(String s:new String[]{"Restauraciones Héctor","restauraciones de hector","restauraciones del cliente Hector","Muéstrame las restauraciones de Héctor","¿Ver las restauraciones de Héctor?"})
+            classified(s,false,CLIENT_RESTORATIONS,"hector");
+        classified("restauraciones de Héctor Reyes",false,CLIENT_RESTORATIONS,"hector reyes");
+        classified("¿Cuántas restauraciones de Héctor?",false,CLIENT_COUNT,"hector");
+        classified("Cantidad de restauraciones del cliente Héctor",false,CLIENT_COUNT,"hector");
+        for(String s:new String[]{"cliente Héctor","Buscar cliente Héctor","consulta el cliente llamado Héctor","cliente por nombre Héctor"})
+            classified(s,false,CLIENT_NAME,"hector");
+        classified("Héctor",true,CLIENT_NAME,"hector");
+        classified("Héc",true,CLIENT_NAME,"hec");
+        classified("María-José O’Connor",true,CLIENT_NAME,"maria-jose o'connor");
+        for(String s:new String[]{"cliente H","cliente Héctor hoy","restauraciones Hector y cambia estado","cliente Héctor <script>","cliente Héctor correo"})
+            classified(s,false,CLARIFY_NAME,"");
+        for(String s:new String[]{"SPV 0001","PSV 0001","consulta el SPV 0001","SPV: 0001"})
+            classified(s,false,SPV,"0001");
+        classified("SPV 5394000002790",false,SPV,"5394000002790");
+        classified("Cédula 00001234",false,DOCUMENT,"00001234");
+        for(String s:new String[]{"SPV 12345","SPV 2026-12-21","PSV 12/12/2026","SPV 2790.1","documento 123","documento 12-34","SPV 12345678901234","SPV 0001 0002","¿Quién registró SPV 2026-12-21?","restauración 2026/12/21"})
+            check(AzoeIntent.classify(s,false).kind()==INVALID_IDENTIFIER,s);
+        for(String s:new String[]{"Hector","restauraciones de hoy","cuantas restauraciones de este mes","restauraciones en tienda","restauraciones con observacion","restauraciones mas reciente","restauraciones de todos los usuarios","cuantas restauraciones he subido hoy","muestrame las restauraciones","cambia estado SPV 0001 a tienda con observación Literal","ubica SPV 2790 y cambia estado a tienda","SPV 2790 historial","buscar cliente por nombre","¿Cuándo llegó a tienda la restauración de Juancho Pérez?","cliente 123456","vamos a clientes"})
+            check(AzoeIntent.classify(s,false)==null,"legacy "+s);
+        for(String name:new String[]{"Héctor Reyes","HECTOR REYES","Juan Héctor Reyes","Héctor Alejandro Reyes"})
+            check(AzoeIntent.matchesName("hec reyes",name),name);
+        check(AzoeIntent.matchesName("maria jose","María-José Reyes"),"hyphen");
+        check(AzoeIntent.matchesName("hector","Héctor Reyes"),"single");
+        check(!AzoeIntent.matchesName("hector reyes","Reyes Héctor"),"order");
+        check(!AzoeIntent.matchesName("he","Héctor Reyes"),"short prefix");
+        check(!AzoeIntent.matchesName("hector hector","Héctor Reyes"),"repeat");
+        check(!AzoeIntent.matchesName("hector","Juan Reyes"),"different");
+        check(!AzoeIntent.matchesName("","Héctor"),"empty");
+        check(!AzoeIntent.matchesName("hector",null),"null");
+        check(!AzoeIntent.classify("cliente Héctor",false).toString().contains("hector"),"redacted diagnostic");
+        return count;
+    }
+    public static void main(String[] args) {
+        System.out.println(new AzoeIntentChecks().run()+" comprobaciones Azoe Language & Intent correctas.");
+    }
+}

@@ -31,6 +31,12 @@
  function mostrarError(titulo,mensaje){mostrar({titulo,mensaje,tipo:'error',datos:[],opciones:[],sugerencias:[],enlaces:[],pedirFecha:false},false);}
  function recordarRespuesta(r){const m=String(r.titulo||'').match(/^Restauración ([0-9]{10,13})$/);const spv=r.datos?.find(d=>d.etiqueta==='SPV'&&/^[0-9]{10,13}$/.test(String(d.valor)));if((m&&spv&&String(spv.valor)===m[1])||(r.titulo==='Operación · confirmar'&&spv))window.AzoeRemote?.rememberRecord(String(spv.valor));else if(r.enlaces?.some(e=>/^\/clientes\/\d+$/.test(e.ruta))||['Clientes','Cliente no encontrado','Lista de clientes','Clientes con contacto incompleto','Lista de restauraciones','Restauraciones con observación','Recuento de restauraciones'].includes(r.titulo)||r.titulo==='SPV no encontrado'||r.titulo==='¿Qué identificador es?'||r.titulo==='Identifica el registro'||r.titulo==='Cliente sin restauraciones'||r.titulo.startsWith('Encontré ')&&r.opciones?.length||r.titulo==='Coincidencias del SPV'||r.titulo==='Operación · elegir restauración')window.AzoeRemote?.blockWrites?.();}
  function personalizarLocal(r){if(!trato?.nombre||r.opciones?.length||r.tipo==='error'||!/^Listo\.|^He mostrado |^Vamos a |^He cambiado |^De acuerdo/.test(r.mensaje||''))return r;if(localVariant++%3!==0)return r;return {...r,mensaje:trato.nombre+', '+r.mensaje.charAt(0).toLowerCase()+r.mensaje.slice(1)};}
+ function intentoCliente(q){
+   // Invalidate the old SPV before sending an explicit customer search, even on network failure.
+   const n=q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/^[¿¡]+/,'').trim();
+   return /^(?:(?:busca(?:r|me)?|consulta(?:r|me)?|localiza(?:r|me)?|ubica(?:r|me)?|muestra(?:me)?|ver|quiero ver|dime) )?(?:el |la )?cliente(?: |$)/.test(n)||
+     /^(?:(?:cuantas|cuantos|cantidad de|total de|muestra(?:me)?|busca(?:r|me)?|consulta(?:r|me)?|ver|quiero ver|dime) )?(?:las )?restauraciones(?: |$)/.test(n);
+ }
  function intentoSpv(q){
    // A reference inside the observation is not a newly selected SPV.
    if(/^(?:(?:ahora|entonces|luego|por favor)\s+)*(?:cambia(?:r|le|lo|la)?|actualiza(?:r)?|modifica(?:r)?|pasa(?:r|lo|la)?|mu[eé]velo|mu[eé]vela|c[aá]mbiale|c[aá]mbialo|c[aá]mbiala|p[aá]salo|p[aá]sala)\b/iu.test(q.trim())){
@@ -136,7 +142,7 @@
   log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);
   log.append(element('div','azoe-question-bubble ag-motion-question',(/^confirmar [a-f0-9]{32}$/.test(q)?'Confirmar operación':q)+(fecha?' · '+fecha:'')));scroll();input.value='';
   try{
-   if(!operando&&intentoSpv(q))window.AzoeRemote?.blockWrites?.();
+   if(!operando&&(intentoSpv(q)||intentoCliente(q)))window.AzoeRemote?.blockWrites?.();
    const ctx=window.AzoeRemote?.context?.();
    const affirmative=/^(?:sí|si|confirmo|confirmar|sí confirmo|si confirmo|de acuerdo)$/i.test(q);const body={pregunta:confirmToken&&affirmative?confirmToken:q,periodo:root.dataset.periodo||null,fecha,spvActivo:ctx?.record||null,contextoBloqueado:ctx?.writeBlocked===true};
    const r=await request(root.dataset.endpoint,{method:'POST',headers:{'Content-Type':'application/json',[header]:csrf},body:JSON.stringify(body)});

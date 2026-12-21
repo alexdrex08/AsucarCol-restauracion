@@ -1,0 +1,71 @@
+package com.sena.meciccolombia.mediccolombia.service;
+
+import java.time.*;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import com.sena.meciccolombia.mediccolombia.web.dto.response.*;
+
+class AzoeIntentServiceTest {
+    private final IRestauracionService rest=mock(IRestauracionService.class);
+    private final ClienteService clients=mock(ClienteService.class);
+    private final IAlertaRestauracionService alerts=mock(IAlertaRestauracionService.class);
+    private final AzoeService svc=new AzoeService(null,null,rest,clients,alerts,null,null);
+    private final AzoeService.Conversacion chat=new AzoeService.Conversacion();
+    private final LocalDate hoy=LocalDate.of(2026,12,21);
+    private AzoeService.Respuesta ask(String q){return svc.consultar(chat,q,YearMonth.from(hoy),null,hoy);}
+    private ClienteResponseDTO cliente(long id,String name,String doc){
+        return ClienteResponseDTO.builder().id(id).nombreCliente(name).identificacion(doc).build();
+    }
+    private void detail(long id,String name){
+        when(clients.obtenerDetalles(id)).thenReturn(ClienteDetalleResponseDTO.builder().id(id).nombreCliente(name).telefonos(List.of()).correos(List.of()).build());
+        when(rest.listarPorCliente(id)).thenReturn(List.of());
+    }
+    @Test void partialNameShowsSeparateMaskedChoicesBeforeLoadingDetails(){
+        when(clients.listar()).thenReturn(List.of(cliente(8,"Héctor Reyes","123456789"),cliente(9,"Hector Paz","987654321"),cliente(10,"Juan Reyes","999999999")));
+        var r=ask("restauraciones hector");
+        assertEquals(2,r.opciones().size());
+        assertTrue(r.opciones().get(0).etiqueta().contains("Héctor Reyes"));
+        assertTrue(r.opciones().get(1).etiqueta().contains("Hector Paz"));
+        assertFalse(r.opciones().toString().contains("123456789"));
+        assertFalse(r.opciones().toString().contains("987654321"));
+        verify(clients,never()).obtenerDetalles(anyLong());
+        verifyNoInteractions(rest);
+        detail(9,"Hector Paz");
+        var chosen=ask("segunda");
+        assertTrue(chosen.enlaces().stream().anyMatch(e->e.ruta().equals("/clientes/9")));
+        verify(rest).listarPorCliente(9L);
+        verify(rest,never()).listarPorCliente(8L);
+    }
+    @Test void explicitMissingNameDoesNotReturnGlobalCountOrOldRecord(){
+        when(clients.listar()).thenReturn(List.of(cliente(8,"Héctor Reyes","123456789")));
+        detail(8,"Héctor Reyes");
+        assertTrue(ask("cliente Héctor").titulo().contains("Cliente"));
+        clearInvocations(rest,clients);
+        assertEquals("Cliente no encontrado",ask("cuantas restauraciones de Inexistente").titulo());
+        verify(clients,never()).obtenerDetalles(anyLong());
+        verifyNoInteractions(rest);
+    }
+    @Test void promptedNameAndZeroCount(){
+        when(clients.listar()).thenReturn(List.of(cliente(8,"Héctor Reyes","123456789")));
+        detail(8,"Héctor Reyes");
+        assertEquals("Clientes",ask("Buscar cliente por nombre").titulo());
+        assertTrue(ask("Héc").titulo().contains("Cliente"));
+        assertTrue(ask("cuantas restauraciones de Hector Reyes").mensaje().contains("0 restauraciones vinculadas"));
+        verify(rest,never()).listar();
+    }
+    @Test void malformedIdentifierDoesNotSearchEitherModule(){
+        assertEquals("Identifica el registro",ask("SPV 2026-12-21").titulo());
+        assertEquals("Identifica el registro",ask("PSV 12345").titulo());
+        assertEquals("Identifica el registro",ask("¿Quién registró SPV 2026-12-21?").titulo());
+        assertEquals("Identifica el registro",ask("documento 123").titulo());
+        verifyNoInteractions(rest,clients);
+    }
+    @Test void explicitPsvAliasKeepsFourDigitSuffix(){
+        when(rest.buscarPorSufijoSpv("0001")).thenReturn(List.of());
+        assertEquals("SPV no encontrado",ask("PSV 0001").titulo());
+        verify(rest).buscarPorSufijoSpv("0001");
+        verifyNoInteractions(clients);
+    }
+}
