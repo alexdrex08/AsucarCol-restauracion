@@ -12,7 +12,7 @@ final class AzoeLotes {
     private final AzoeEscrituras write;
     AzoeLotes(IRestauracionService rest,AzoeEscrituras write){this.rest=rest;this.write=write;}
     static final class Plan {
-        String tipo,modulo="restauraciones",destino,token,paso,obs,scope;
+        String tipo,modulo="restauraciones",destino,token,paso,obs,scope,guiaComun;
         boolean obsDef,spvConfirmado,fisico,fechaPendiente;
         Long estado;
         LocalDate desde,hasta;
@@ -23,7 +23,7 @@ final class AzoeLotes {
         List<com.sena.meciccolombia.mediccolombia.web.dto.response.RestauracionResumenDTO> opciones=List.of();
         String ambiguo,obsSeleccion;
     }
-    static final Pattern OBS=Pattern.compile("(?iu)\\b(?:sin observaci[oó]n(?:es)?|sin comentarios?|(?:con (?:la )?)?(?:observaci[oó]n(?:es)?|comentario)(?: de)?\\s+)");
+    static final Pattern OBS=AzoeGuiaCompuesta.OBS;
     static final Pattern EX=Pattern.compile("(?iu)\\b(?:menos|excepto|salvo)\\s+(?:el\\s+)?(?:spv\\s+)?([0-9]{4,13})\\s+(?:con\\s+)?(?:observaci[oó]n(?:es)?|comentario)(?: de)?\\s+");
     static final Pattern NUM=Pattern.compile("(?<![0-9])(?:[0-9]{10,13}|[0-9]{4})(?![0-9])");
     static List<String> numeros(String s){
@@ -38,12 +38,14 @@ final class AzoeLotes {
     // restoration observation is data, never a request to export or widen the operation.
     static String alcanceOperacion(String raw){
         var m=OBS.matcher(raw);
-        if(!m.find())return normalizar(raw);
-        String antes=normalizar(raw.substring(0,m.start()));
+        String antes=normalizar(m.find()?raw.substring(0,m.start()):raw);
         if(tiene(antes,"cambia\\w*|cambie\\w*|pasar|pasa|mueve|actualiza\\w*|modifica\\w*|poner|pon|gestiona\\w*")&&
                 tiene(antes,"estado|spv|restauraci\\w*|garantia|tienda|validacion|entregado|taller|borrador")){
-            // Retain the existing explicit "sin observación" single-SPV route.
-            return antes+(normalizar(m.group()).startsWith("sin ")?" sin observacion":"");
+            // Strip an explicit guide before identifying SPVs, even when it precedes the note.
+            String comando=AzoeGuiaCompuesta.separar(raw).comando();
+            m=OBS.matcher(comando);
+            if(m.find())return normalizar(comando.substring(0,m.start()))+(normalizar(m.group()).startsWith("sin ")?" sin observacion":"");
+            return normalizar(comando);
         }
         return normalizar(raw);
     }
@@ -73,7 +75,11 @@ final class AzoeLotes {
     private Respuesta pregunta(String m,String... s){return respuesta("Operación · datos pendientes",m,List.of(),List.of(),List.of(s),List.of());}
     private Respuesta fin(AzoeOperaciones.Flujo f,String m){f.limpiar();return respuesta("Operación no ejecutada",m,List.of(),List.of(),List.of(),List.of());}
     Respuesta comenzar(AzoeOperaciones.Flujo f,String raw,Long uid,LocalDate hoy){
-        String n=alcanceOperacion(raw);boolean esLote=lote(n),exp=exporta(n)||(!esLote&&abreviado(n));
+        String n=alcanceOperacion(raw);
+        boolean guiaExplicita=AzoeGuiaCompuesta.separar(raw).guia()!=null&&
+            tiene(n,"cambia\\w*|cambie\\w*|pasar|pasa|mueve|actualiza\\w*|modifica\\w*|poner|pon")&&
+            tiene(n,"estado|spv|restauraci\\w*")&&!numeros(n).isEmpty();
+        boolean esLote=lote(n)||guiaExplicita,exp=exporta(n)||(!esLote&&abreviado(n));
         if(exp&&esLote)return fin(f,"Solicita el cambio de estado y la exportación por separado. No se modificó ningún registro.");
         if(!exp&&!esLote)return null;
         if(uid==null)return fin(f,"Necesito una sesión válida.");
@@ -168,9 +174,13 @@ final class AzoeLotes {
         f.limpiar();return respuesta("Imprimible preparado","Descarga el Excel con los registros vigentes al momento de abrir el enlace. Incluye únicamente las columnas indicadas.",datos,List.of(),List.of(),List.of(new Enlace("Descargar Excel",ruta)));
     }
     private Respuesta iniciarLote(AzoeOperaciones.Flujo f,String raw){
-        Plan p=f.plan;String n=normalizar(raw);
+        Plan p=f.plan;
+        var partes=AzoeGuiaCompuesta.separar(raw);
+        if(partes.conflicto())return fin(f,"Hay más de una cláusula de guía. Indica una guía común o usa el paso de guías individuales.");
+        p.guiaComun=partes.guia();raw=partes.comando();
         var obs=OBS.matcher(raw);String comando=raw;
         if(obs.find()){comando=raw.substring(0,obs.start());p.obsDef=true;String marca=normalizar(obs.group());if(marca.startsWith("sin "))p.obs=null;else{String texto=raw.substring(obs.end());var ex=EX.matcher(texto);if(ex.find()){p.obs=limpiarTexto(texto.substring(0,ex.start()));String spv=ex.group(1);int inicio=ex.end();while(true){if(ex.find()){p.excepciones.put(spv,limpiarTexto(texto.substring(inicio,ex.start())));spv=ex.group(1);inicio=ex.end();}else{p.excepciones.put(spv,limpiarTexto(texto.substring(inicio)));break;}}}else p.obs=limpiarTexto(texto);}}
+        if(p.guiaComun!=null&&!p.excepciones.isEmpty())return fin(f,"Aclara si la guía es común o individual. Indica la guía en el paso específico después de las observaciones.");
         p.spvs=numeros(comando);p.destino=estado(normalizar(comando));
         if(p.spvs.isEmpty()){p.paso="spvs";return pregunta("Indica los SPV completos o sus últimos cuatro dígitos, separados por coma o espacio.");}
         if(!tiene(normalizar(comando),"spv|restauraci\\w*")){p.paso="spv-confirm";return pregunta("¿Confirmas que "+String.join(", ",p.spvs)+" son SPV?","Son SPV","Cancelar operación");}
@@ -207,6 +217,13 @@ final class AzoeLotes {
         for(var entry:p.excepciones.entrySet()){
             if(p.registros.stream().filter(e->e.spv().equals(entry.getKey())||e.spv().endsWith(entry.getKey())).count()!=1)return fin(f,"La excepción "+entry.getKey()+" no identifica exactamente un SPV del lote.");
             if(entry.getValue()!=null&&(entry.getValue().isBlank()||entry.getValue().length()>250))return fin(f,"Observación individual inválida.");
+        }
+        if(p.guiaComun!=null){
+            if(!"Garantía".equals(p.destino))return fin(f,"La guía en este flujo solo se registra al cambiar a Garantía.");
+            // Never replace an existing guide or silently ignore a different requested guide.
+            if(p.registros.stream().anyMatch(e->!p.guias.get(e.spv()).isEmpty()&&!p.guias.get(e.spv()).contains(p.guiaComun)))
+                return fin(f,"Algún SPV ya tiene una guía diferente. Revísala en gestión individual; no se modificó ninguno.");
+            for(var e:p.registros)if(p.guias.get(e.spv()).isEmpty())p.guiasNuevas.put(e.spv(),p.guiaComun);
         }
         if("Garantía".equals(p.destino)){
             var faltan=p.registros.stream().filter(e->p.guias.get(e.spv()).isEmpty()&&!p.guiasNuevas.containsKey(e.spv())).map(AzoeEscrituras.Estado::spv).toList();
@@ -352,3 +369,4 @@ final class AzoeLotes {
         }return avanzarLote(f);
     }
 }
+
