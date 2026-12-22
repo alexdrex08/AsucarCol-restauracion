@@ -114,3 +114,5 @@ e89e7b8 aprobado 7/7 por usuario. AZO-002, A02 (parcial), A03 (parcial): clasifi
 
 ## 6.5 P2.1 aprobado / P3 Conversational Context & Clarification
 6e57349 aprobado por usuario 14/14 con confirmación expresa de Maven. AZO-002/A03 parcial: aclaraciones de cinco minutos, búsqueda de apellido/nombre previa aceptación, tarjetas tipadas, revalidación activa del cliente de búsqueda explícita, nuevo alias de navegación con precedencia de ventana y referencias anteriores bloqueadas. 148 Java puras, 49 Navigation, 27 UI y 56/56 JS; cinco pruebas Mockito nuevas pendientes de Maven, LAB y gate de usuario pendientes. Ver 64; P4 regresión. No se añade diccionario externo ni se anticipa 6.7.
+
+6.5 P3.1 (AZO-002/A03): 4148fa4 validado 15/16; defecto lingüístico de la preposición personal en «ubica a [nombre]». Parche acotado a extracción de candidato y gramática explícita, 178 comprobaciones puras y 56/56 JS; dos pruebas de servicio pendientes de Maven, LAB/gate pendientes. Requisito de contexto de resultados acordado para 6.6/6.7 (ver 64); no anticipar escrituras.

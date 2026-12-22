@@ -14,9 +14,11 @@ final class AzoeIntent {
     }
 
     private static final String VERB = "(?:busca(?:r|me)?|consulta(?:r|me)?|localiza(?:r|me)?|ubica(?:r|me)?|muestra(?:me)?|ver|quiero ver|dime)";
+    private static final String LOCATE = "(?:ubica(?:r|me)?|localiza(?:r|me)?)";
+    private static final Pattern LOCATION = Pattern.compile("^" + LOCATE + " (?:a )?(.+)$");
     private static final String LOOK = "(?:" + VERB + " )?";
     private static final Pattern IDENTIFIER = Pattern.compile("^" + LOOK + "(?:(?:el|la) )?(spv|psv|documento|cedula|identificacion)(?: (?:numero|nro|por))?[: ]+(.+)$");
-    private static final Pattern CLIENT = Pattern.compile("^" + LOOK + "(?:(?:el|la) )?cliente(?: (?:llamad[oa]|de nombre|por nombre))?[: ]+(.+)$");
+    private static final Pattern CLIENT = Pattern.compile("^(?:" + VERB + " (?:a )?)?(?:(?:el|la|al) )?cliente(?: (?:llamad[oa]|de nombre|por nombre))?[: ]+(.+)$");
     private static final Pattern RESTORATIONS = Pattern.compile("^(?:(cuantas|cuantos|cantidad de|total de) |" + VERB + " " + ")?(?:las )?restauraciones(?: (?:del cliente|de la cliente|de|del))?[: ]+(.+)$");
     private static final Pattern DATE_LIKE_ID = Pattern.compile("\\b(?:spv|psv|restauracion(?: con)?(?: numero)?)[: ]+([0-9]+[./-][0-9]+(?:[./-][0-9]+)?)");
     private static final Pattern NAME = Pattern.compile("[\\p{L}][\\p{L}\\p{M}.'’ -]{1,79}");
@@ -33,8 +35,9 @@ final class AzoeIntent {
         if (original == null || original.length() > 90 ||
             original.codePoints().anyMatch(Character::isISOControl)) return null;
         String n = fold(original).replaceFirst("^[¿¡]+", "").replaceFirst("[?!.]+$", "").strip();
-        boolean location = n.startsWith("ubica ") || n.startsWith("localiza ");
-        String value = location ? n.substring(n.indexOf(' ') + 1).strip() : n;
+        var locationCommand = LOCATION.matcher(n);
+        boolean location = locationCommand.matches();
+        String value = location ? locationCommand.group(1).strip() : n;
         if (!location && value.contains(" ")) return null;
         if (value.matches(FILTER) || value.matches("(?:hola|adios|buenas|gracias|listo|perfecto|genial|bien|mal|ayuda|si|no|confirmar|confirmo|cancelar|cancela|buscar|busca|consulta|consultar|localiza|ubica|abre|abrir|vamos|inicio|home|dashboard|clientes|restauracion|restauraciones|reportes|perfil|configuracion|usuarios|alertas|entregas|ventas|presupuesto|detalle|informacion|historial|siguiente|anterior|primera|primero|segunda|segundo|tercera|tercero|cuarta|cuarto|quinta|quinto|sexta|sexto|septima|septimo|octava|octavo|novena|noveno|decima|decimo|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|tiene|cuantas|cuantos|cuando|donde|quien|como|que|cual|otro|documentos|fecha|guias|observaciones|contacto|azoe|aurora|exportaciones|resumen|tarifas|muestrame|ver|cerrar|cierra|minimiza|maximiza|restaura|continuar|continua|opciones)")) return null;
         if (value.matches(".*(?:^| )(?:cliente|clientes|restauracion|restauraciones|abre|abrir|busca|buscar|consulta|consultar|quiero|necesito|puedes|dime|ver|muestra|todos|todas|el|la|los|las)(?: |$).*")) return null;
@@ -43,9 +46,9 @@ final class AzoeIntent {
 
     static String incomplete(String original) {
         String n = fold(original).replaceFirst("^[¿¡]+", "").replaceFirst("[?!.]+$", "").strip();
-        if (n.matches("(?:ubica|localiza|busca|buscar|consulta|consultar|muestra|muestrame|ver)"))
+        if (n.matches("(?:" + LOCATE + "(?: a)?|busca|buscar|consulta|consultar|muestra|muestrame|ver)"))
             return "¿Qué quieres consultar? Indica un cliente, SPV o documento.";
-        if (n.matches("(?:cliente|buscar cliente|ubica cliente|localiza cliente|consulta cliente|restauraciones (?:de|del|del cliente)|cuantas restauraciones (?:de|del|del cliente))"))
+        if (n.matches("(?:cliente|buscar cliente|" + LOCATE + " (?:a )?(?:(?:el|la|al) )?cliente|consulta cliente|restauraciones (?:de|del|del cliente)|cuantas restauraciones (?:de|del|del cliente))"))
             return "¿De qué cliente? Escribe su nombre o apellido, o indica su documento.";
         if (n.matches("(?:abre|abrir|vamos a|vamos al|ir a|ir al|llevame a|navega a)"))
             return "¿A qué apartado quieres ir o qué ventana quieres abrir?";
@@ -90,6 +93,8 @@ final class AzoeIntent {
             if (value.matches("[0-9].*") || value.matches("(?:documento|cedula|identificacion) .*") || value.matches(FILTER)) return null;
             return name(value, Kind.CLIENT_NAME);
         }
+        // A new location command is not a literal name even while answering a prior name prompt.
+        if (LOCATION.matcher(n).matches() && possibleName(n) != null) return null;
         if (awaitingName && !n.matches(FILTER) && NAME.matcher(n).matches())
             return name(n, Kind.CLIENT_NAME);
         return null;

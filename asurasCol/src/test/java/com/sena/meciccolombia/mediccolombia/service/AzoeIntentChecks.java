@@ -61,6 +61,22 @@ final class AzoeIntentChecks {
             check(AzoeIntent.incomplete(q)!=null,"incomplete "+q);
         for(String q:new String[]{"ubica SPV 1234","cliente Gomez","vamos a clientes","abre historial","restauraciones de Hector"})
             check(AzoeIntent.incomplete(q)==null,"complete "+q);
+        // Exact candidate, not merely a non-null hypothesis: the personal preposition is not a name token.
+        for(String q:new String[]{"ubica a Ana Gómez","Ubica Ana Gomez","¿Ubícame a Ana Gómez?","localiza a Ana Gómez","localizar a Ana Gómez","ubicar a Ana Gómez"}){
+            check("ana gomez".equals(AzoeIntent.possibleName(q)),"canonical name for "+q);
+            check(AzoeIntent.matchesName(AzoeIntent.possibleName(q),"Ana Gómez"),"locate matches registered customer");
+            check(AzoeIntent.classify(q,true)==null,"new command not stored as literal name");
+        }
+        check("hector".equals(AzoeIntent.possibleName("ubica a Héctor")),"partial name with personal a");
+        check("ana maria".equals(AzoeIntent.possibleName("ubica a Ana María")),"preserve compound name");
+        check("ana gomez".equals(AzoeIntent.possibleName("ubica  a  Ana Gómez")),"multiple spaces");
+        check(AzoeIntent.possibleName("ubica a SPV 1234")==null,"not a name");
+        check(AzoeIntent.possibleName("ubica a Ana Gómez y cambia estado")==null,"not a read");
+        check(AzoeIntent.possibleName("ubica a clientes")==null,"not a name");
+        check(AzoeIntent.incomplete("ubica a")!=null,"unfinished location");
+        check(AzoeIntent.incomplete("ubica al cliente")!=null,"unfinished explicit client");
+        classified("ubica al cliente Ana Gómez",false,CLIENT_NAME,"ana gomez");
+        classified("localiza a la cliente Ana Gómez",false,CLIENT_NAME,"ana gomez");
         return count;
     }
     public static void main(String[] args) {

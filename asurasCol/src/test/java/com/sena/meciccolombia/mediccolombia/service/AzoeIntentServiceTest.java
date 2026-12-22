@@ -138,4 +138,26 @@ class AzoeIntentServiceTest {
         assertEquals("Identifica el registro",ask("Buscar este nombre").titulo());
         verifyNoInteractions(clients,rest);
     }
+    @Test void locateWithPersonalPrepositionFindsPreviouslyConsultedCustomer(){
+        when(clients.listar()).thenReturn(List.of(cliente(8,"Ana Gómez","123456789"),cliente(9,"Ana Paz","987654321")));
+        detail(8,"Ana Gómez");
+        assertEquals("Cliente: Ana Gómez",ask("cliente Ana Gómez").titulo());
+        clearInvocations(clients,rest);
+        var clarification=ask("ubica a Ana Gómez");
+        assertEquals("¿Es un nombre de cliente?",clarification.titulo());
+        assertTrue(clarification.mensaje().contains("«ana gomez»"));
+        verifyNoInteractions(clients,rest);
+        assertEquals("Cliente: Ana Gómez",ask(clarification.opciones().get(0).valor()).titulo());
+        verify(clients).obtenerDetalles(8L);
+        verify(clients,never()).obtenerDetalles(9L);
+    }
+    @Test void locateAfterNamePromptStillClarifiesThenSearches(){
+        when(clients.listar()).thenReturn(List.of(cliente(8,"Héctor Reyes","123456789"),cliente(9,"Héctor Paz","987654321")));
+        assertEquals("Clientes",ask("Buscar cliente por nombre").titulo());
+        var clarification=ask("Ubica a Héctor");
+        assertEquals("¿Es un nombre de cliente?",clarification.titulo());
+        verifyNoInteractions(clients,rest);
+        assertEquals(2,ask("Buscar este nombre").opciones().size());
+        verify(clients,never()).obtenerDetalles(anyLong());
+    }
 }
