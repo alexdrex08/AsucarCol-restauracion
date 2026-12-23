@@ -9,16 +9,23 @@ public final class AzoeContexto {
     private static final Pattern CORTO=Pattern.compile("^(?:(?:ahora|entonces|luego|por favor) )*(?:cambialo|cambiala|pasalo|pasala|muevelo|muevela) a (.+)$");
     // Split the original text before normalization: digits, accents, punctuation and scope words in a note are data, not intent.
     private static final Pattern OBS=Pattern.compile("(?iu)\\s+(?:con\\s+(?:(?:la|el)\\s+)?(?:observaci[oó]n(?:es)?|comentarios?)(?:\\s+de)?\\s+([\\s\\S]+)|sin\\s+(?:observaci[oó]n(?:es)?|comentarios?)[.!]?)\\s*\\z");
-    public record Cambio(String destino,boolean observacionDefinida,String observacion){}
+    public record Cambio(String destino,boolean observacionDefinida,String observacion,String guia,boolean conflictoGuia){
+        public Cambio(String destino,boolean observacionDefinida,String observacion){this(destino,observacionDefinida,observacion,null,false);}
+    }
     public static boolean valido(String spv){return spv!=null&&spv.matches("[0-9]{10,13}");}
     public static Cambio cambio(String pregunta){
         if(pregunta==null)return null;
-        String comando=pregunta.strip();
+        var partes=AzoeGuiaCompuesta.separar(pregunta.strip());
+        String comando=partes.comando();
         String observacion=null;boolean definida=false;
         var obs=OBS.matcher(comando);
         if(obs.find()){
             definida=true;observacion=obs.group(1)==null?null:obs.group(1).strip();
-            if(observacion!=null&&observacion.isBlank())return null;
+            if(observacion!=null){
+                if(observacion.isBlank())return null;
+                if((observacion.startsWith("\"")&&observacion.endsWith("\""))||(observacion.startsWith("“")&&observacion.endsWith("”")))observacion=observacion.substring(1,observacion.length()-1).strip();
+                if(observacion.isBlank())return null;
+            }
             comando=comando.substring(0,obs.start()).strip();
         }
         String n=normalizar(comando).replaceAll("[.,]+$","").trim();
@@ -28,7 +35,7 @@ public final class AzoeContexto {
         // Only a singular target and destination may use the current SPV; all other scopes keep their existing routing.
         if(d!=null&&!d.matches("[a-z]+(?: [a-z]+){0,3}"))return null;
         if(d!=null&&d.matches(".*\\b(?:todos|todas|lote|varios|varias|spv|restauraciones|observacion|observaciones|comentario|comentarios|y|o|con|sin)\\b.*"))return null;
-        return new Cambio(d,definida,observacion);
+        return new Cambio(d,definida,observacion,partes.guia(),partes.conflicto());
     }
     /** Canonical command only; observation is passed separately to the existing single-record workflow. */
     public static String expandir(Cambio cambio,String spv){

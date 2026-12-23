@@ -23,6 +23,7 @@ check(!ask('Vamos a registrar usuario').navegacion,'not offered in rendered menu
 check(!ask('Vamos a https://evil.test').navegacion,'external URLs not accepted');
 check(!ask('Elegir destino config-general').navegacion,'stale selection cannot navigate');
 check(!ask('Vamos a un apartado inexistente').navegacion,'unknown destination does not navigate');
+check(!!ask('Abre Clientes'),'alias abre destino conocido');
 const az=read('static/js/azoe.js'),head=read('templates/fragments/head.html');
 check(az.includes('serverPending||operando||negocio?null:window.AzoeNavigation?.handle'),'pending writes take priority');
 check(az.includes('navigation.navegacion.click()'),'uses existing link and confirmation guard');

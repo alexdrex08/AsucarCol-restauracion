@@ -30,6 +30,17 @@ public class AzoeOperaciones {
     private Respuesta paso(String mensaje,String... sugerencias){return r("Operación · datos pendientes",mensaje,List.of(),List.of(),List.of(sugerencias),List.of());}
     private Respuesta aviso(String mensaje){return r("Operación no ejecutada",mensaje,List.of(),List.of(),List.of(),List.of());}
     private Respuesta cancelar(Flujo f,String mensaje){f.limpiar();return aviso(mensaje);}
+    Respuesta anotar(Flujo f,AzoeAnotacion.Solicitud solicitud,Long uid){
+        if(uid==null||solicitud==null||solicitud.spv()==null||!AzoeHotfix.spv(solicitud.spv()))return aviso("Indica el SPV exacto y la anotación.");
+        String texto=solicitud.texto();
+        if(texto==null||texto.isBlank()||texto.length()>250)return aviso("La anotación debe tener entre 1 y 250 caracteres.");
+        f.iniciar("anotacion",uid);f.comentario=texto;
+        String spv=solicitud.spv();
+        var encontrados=spv.length()==4?restauraciones.buscarPorSufijoSpv(spv):restauraciones.buscarPorSpv(spv).stream().toList();
+        if(encontrados.isEmpty())return cancelar(f,"No encontré ese SPV.");
+        if(encontrados.size()>1){f.opciones=encontrados.stream().limit(10).toList();f.paso="elegir-anotacion";return opciones(f);}
+        f.estado=escrituras.estado(encontrados.get(0).getId());return confirmar(f);
+    }
     public Respuesta procesar(Flujo f,String original,Long usuario,LocalDate hoy,LocalDate elegida){
         return procesar(f,original,usuario,hoy,elegida,null);
     }
@@ -39,6 +50,10 @@ public class AzoeOperaciones {
         if(n.matches("^(?:cancelar(?: operacion)?|cancela|no|no gracias|ya no|mejor no|adios)$")&&f.paso!=null&&!(f.plan!=null&&Set.of("obs","obs-rest","obs-extra","obs-ind","obs-select","obs-listo").contains(f.plan.paso)&&n.equals("no")))return cancelar(f,"Cancelé el borrador. No se modificó ningún registro.");
         var lotes=new AzoeLotes(restauraciones,escrituras);
         if(f.plan!=null)return lotes.continuar(f,original,usuario,hoy);
+        if(f.paso==null&&contextual!=null&&(contextual.conflictoGuia()||contextual.guia()!=null||"garantia".equals(contextual.destino())||"devuelto taller".equals(AzoeLotes.aliasDestino(contextual.destino())))){
+            var m=CAMBIO.matcher(n);
+            return m.matches()?lotes.comenzarIndividual(f,m.group(1),contextual,usuario):aviso("Indica el SPV exacto antes de preparar el cambio.");
+        }
         if(f.paso==null&&contextual==null){var nueva=lotes.comenzar(f,original,usuario,hoy);if(nueva!=null)return nueva;}
         if(f.paso!=null){
             if("confirmar".equals(f.paso)){
@@ -47,15 +62,36 @@ public class AzoeOperaciones {
                     // Consume antes de escribir: un segundo envío no repite la operación.
                     String tipo=f.tipo;var v=f.venta;var e=f.estado;int a=f.a,b=f.b;Long id=f.idEstado;String nombre=f.objetivo,obs=f.comentario;f.limpiar();
                     if("venta".equals(tipo)){if(!hoy.equals(v.fecha()))return aviso("Cambió el día. Inicia un registro de hoy; no se modificó ninguna marcación.");escrituras.guardarVenta(v,a,b,usuario);return r("Marcaciones guardadas","Registro diario actualizado: "+a+" tipo A y "+b+" tipo B. Actualiza la vista para consultar las cifras.",List.of(),List.of(),List.of("¿Cuánto vendí hoy?"),List.of(new Enlace("Abrir Marcaciones","/marcaciones"))).conCambio("marcaciones",List.of());}
+                    if("anotacion".equals(tipo)){
+                        escrituras.guardarAnotacion(e,obs,usuario);
+                        return r("Anotación registrada","Se añadió la anotación al historial del SPV "+e.spv()+". El estado permanece en "+e.anterior()+".",List.of(),List.of(),List.of(),List.of(new Enlace("Abrir restauración","/restauraciones/"+e.id()))).conCambio("restauraciones",List.of(e.id()));
+                    }
                     escrituras.guardarEstado(e,id,nombre,obs,usuario);
                     return r("Estado actualizado","El SPV "+e.spv()+" pasó de "+e.anterior()+" a "+nombre+". Se registró el cambio en el historial.",List.of(),List.of(),List.of(),List.of(new Enlace("Abrir restauración","/restauraciones/"+e.id()))).conCambio("restauraciones",List.of(e.id()));
                 }catch(RuntimeException ex){f.limpiar();return aviso("No se pudo confirmar el cambio. Revisa el registro, los permisos y sus valores actuales antes de intentarlo nuevamente.");}
+            }
+            if("elegir-anotacion".equals(f.paso)){
+                Integer num=opcion(n);if(num==null||num<1||num>f.opciones.size())return opciones(f);
+                f.estado=escrituras.estado(f.opciones.get(num-1).getId());f.opciones=List.of();return confirmar(f);
             }
             if("elegir".equals(f.paso)){
                 Integer num=opcion(n);if(num==null||num<1||num>f.opciones.size())return opciones(f);
                 f.estado=escrituras.estado(f.opciones.get(num-1).getId());f.opciones=List.of();return solicitarEstado(f,f.objetivo);
             }
-            if("estado".equals(f.paso))return solicitarEstado(f,n);
+            if("estado".equals(f.paso)){
+                var cambio=AzoeContexto.cambio("cambia su estado a "+original);
+                if(cambio!=null&&(cambio.guia()!=null||cambio.conflictoGuia()||cambio.observacionDefinida())){
+                    if(cambio.conflictoGuia())return cancelar(f,"Indica una sola guía.");
+                    f.comentario=cambio.observacion();f.observacionDefinida=cambio.observacionDefinida();
+                    if(cambio.guia()!=null){
+                        var destino=restauraciones.estadosAzoe().stream().filter(e->normalizar(e.nombre()).equals(AzoeLotes.aliasDestino(cambio.destino()))).findFirst().orElse(null);
+                        if(destino==null||!AzoeLotes.admiteGuia(destino.nombre()))return cancelar(f,"La guía solo se registra al cambiar a Garantía o Devuelto Taller.");
+                        return lotes.continuarIndividual(f,destino.nombre(),cambio.guia());
+                    }
+                    return solicitarEstado(f,cambio.destino());
+                }
+                return solicitarEstado(f,n);
+            }
             if("observacion".equals(f.paso)){
                 if(n.matches("^(?:sin observacion|sin comentario|ninguna)$"))f.comentario=null;
                 else if(n.startsWith("observacion ")||n.startsWith("comentario "))f.comentario=original.replaceFirst("(?iu)^\\s*(?:observaci[oó]n|comentario)\\s+","").trim();
@@ -109,12 +145,13 @@ public class AzoeOperaciones {
     }
     private Respuesta solicitarEstado(Flujo f,String destino){
         if(destino==null||destino.isBlank()){f.paso="estado";return paso("El SPV "+f.estado.spv()+" está en "+f.estado.anterior()+". ¿A qué estado quieres cambiarlo?","Tienda","Entregado","Cancelar operación");}
-        String valor=destino.equals("entregada")?"entregado":destino;
+        String valor=destino.equals("entregada")?"entregado":AzoeLotes.aliasDestino(destino);
         var e=restauraciones.estadosAzoe().stream().filter(x->normalizar(x.nombre()).equals(valor)).findFirst().orElse(null);
         if(e==null){f.paso="estado";return paso("Indica un estado válido.","Tienda","Entregado","Cancelar operación");}
+        if(!f.estado.fin()&&AzoeLotes.admiteGuia(e.nombre()))return new AzoeLotes(restauraciones,escrituras).continuarIndividual(f,e.nombre(),null);
         if(f.estado.fin()||!Set.of("Tienda","Entregado","Validación").contains(e.nombre())){
             var enlace=new Enlace("Gestionar restauración","/restauraciones/"+f.estado.id()+"/gestion");
-            f.limpiar();return r("Usa gestión de restauraciones","Esta versión del chat no adjunta fotos ni tramita garantías, devoluciones, cierres finales o reaperturas. Utiliza el formulario para guía, evidencias y validaciones adicionales.",List.of(),List.of(),List.of(),List.of(enlace));
+            f.limpiar();return r("Usa gestión de restauraciones","Esta operación requiere el formulario de gestión individual (por ejemplo, fotografías, cierres finales o reaperturas).",List.of(),List.of(),List.of(),List.of(enlace));
         }
         if(e.nombre().equals(f.estado.anterior()))return cancelar(f,"La restauración ya está en ese estado.");
         f.objetivo=e.nombre();f.idEstado=e.id();
@@ -139,6 +176,9 @@ public class AzoeOperaciones {
             datos.add(new Dato("Nuevo total",f.a+" A / "+f.b+" B"));
             datos.add(new Dato("Venta",new MarcacionFormato().cop(f.a*f.venta.tarifaA()+f.b*f.venta.tarifaB())));
             msg="Confirma los totales del día. No se cambiará otro registro.";
+        }else if("anotacion".equals(f.tipo)){
+            datos.add(new Dato("SPV",f.estado.spv()));datos.add(new Dato("Estado actual (se conserva)",f.estado.anterior()));datos.add(new Dato("Anotación",f.comentario));
+            msg="Confirma la anotación. Se registrará con tu usuario, sin cambiar el estado ni adjuntar fotos.";
         }else{
             datos.add(new Dato("SPV",f.estado.spv()));datos.add(new Dato("Cambio",f.estado.anterior()+" → "+f.objetivo));datos.add(new Dato("Observación",f.comentario==null?"Sin observación":f.comentario));
             msg="Confirma el cambio de estado. Se registrará con tu usuario. No se adjuntarán fotos.";

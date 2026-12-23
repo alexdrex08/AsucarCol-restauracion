@@ -47,9 +47,11 @@
   }
   if(/^elegir destino\b/.test(n))return reply('Esa selección ya no está activa. Dime a qué apartado quieres ir.');
   const m=n.match(/^(?:(?:puedes|podrias) (?:llevarme|ir|navegar)|(?:quiero|quisiera|necesito) ir|vamos|vayamos|ir|ve|vete|llevame|navega|dirigeme|regresemos|volvamos|regresa|vuelve|cambia de pagina) (?:a|al|hacia) (.+)$/);
-  if(!m)return null;
-  const q=m[1].replace(/^(?:la |el |los |las )/,'').replace(/^(?:pagina|apartado|modulo|seccion) (?:de |del )?/,'').replace(/^(?:la |el |los |las )/,'');
+  const abrir=n.match(/^(?:abre|abrir) (.+)$/);
+  if(!m&&!abrir)return null;
+  const q=(m?m[1]:abrir[1]).replace(/^(?:la |el |los |las )/,'').replace(/^(?:pagina|apartado|modulo|seccion) (?:de |del )?/,'').replace(/^(?:la |el |los |las )/,'');
   if(/^(?:ver|consultar|buscar|revisar|registrar|cambiar|abrir|cerrar|minimizar|restaurar|maximizar|centrar|mostrar|crear)\b/.test(q)&&q!=='crear restauracion'&&q!=='registrar usuario')return null;
+  if(abrir&&!catalog.some(x=>x.aliases.includes(q))&&!['configuracion','ajustes','preferencias'].includes(q))return null;
   if(['configuracion','ajustes','preferencias'].includes(q)){
    pending=available.filter(x=>config.includes(x.id));
    return pending.length?reply('¿A cuál configuración quieres ir?',pending):reply('No hay opciones de configuración disponibles en este menú.');

@@ -29,9 +29,11 @@
   scroll();
  }
  function mostrarError(titulo,mensaje){mostrar({titulo,mensaje,tipo:'error',datos:[],opciones:[],sugerencias:[],enlaces:[],pedirFecha:false},false);}
- function recordarRespuesta(r){const m=String(r.titulo||'').match(/^Restauración ([0-9]{10,13})$/);const spv=r.datos?.find(d=>d.etiqueta==='SPV'&&/^[0-9]{10,13}$/.test(String(d.valor)));if((m&&spv&&String(spv.valor)===m[1])||(r.titulo==='Operación · confirmar'&&spv))window.AzoeRemote?.rememberRecord(String(spv.valor));else if(r.enlaces?.some(e=>/^\/clientes\/\d+$/.test(e.ruta))||['Clientes','Cliente no encontrado','Lista de clientes','Clientes con contacto incompleto','Lista de restauraciones','Restauraciones con observación','Recuento de restauraciones'].includes(r.titulo)||r.titulo==='SPV no encontrado'||r.titulo==='¿Qué identificador es?'||r.titulo==='Identifica el registro'||r.titulo==='Cliente sin restauraciones'||r.titulo.startsWith('Encontré ')&&r.opciones?.length||r.titulo==='Coincidencias del SPV'||r.titulo==='Operación · elegir restauración')window.AzoeRemote?.blockWrites?.();}
+ function recordarRespuesta(r){const m=String(r.titulo||'').match(/^Restauración ([0-9]{10,13})$/);const spv=r.datos?.find(d=>d.etiqueta==='SPV'&&/^[0-9]{10,13}$/.test(String(d.valor)));if((m&&spv&&String(spv.valor)===m[1])||(r.titulo==='Operación · confirmar'&&spv))window.AzoeRemote?.rememberRecord(String(spv.valor));else if(r.enlaces?.some(e=>/^\/clientes\/\d+$/.test(e.ruta))||['¿Es un nombre de cliente?','Búsqueda cancelada','Clientes','Cliente no encontrado','Lista de clientes','Clientes con contacto incompleto','Lista de restauraciones','Restauraciones con observación','Recuento de restauraciones'].includes(r.titulo)||r.titulo==='SPV no encontrado'||r.titulo==='¿Qué identificador es?'||r.titulo==='Identifica el registro'||r.titulo==='Cliente sin restauraciones'||r.titulo.startsWith('Encontré ')&&r.opciones?.length||r.titulo==='Coincidencias del SPV'||r.titulo==='Operación · elegir restauración')window.AzoeRemote?.blockWrites?.();}
  function personalizarLocal(r){if(!trato?.nombre||r.opciones?.length||r.tipo==='error'||!/^Listo\.|^He mostrado |^Vamos a |^He cambiado |^De acuerdo/.test(r.mensaje||''))return r;if(localVariant++%3!==0)return r;return {...r,mensaje:trato.nombre+', '+r.mensaje.charAt(0).toLowerCase()+r.mensaje.slice(1)};}
+ function esAnotacion(q){return /^\s*(?:anota(?:r)?|(?:registra(?:r)?|agrega(?:r)?|a[nñ]ade(?:r)?)\s+(?:una |la )?anotaci[oó]n)(?:\s|[:;,]|$)/iu.test(q);}
  function intentoSpv(q){
+   if(esAnotacion(q))return /^(?:anota(?:r)?|(?:registra(?:r)?|agrega(?:r)?|a[nñ]ade(?:r)?)\s+(?:una |la )?anotaci[oó]n)\s+(?:(?:en|al|a|para)\s+)?(?:el\s+)?(?:spv|psv)\s*\d{4,13}\b/iu.test(q.trim());
    // A reference inside the observation is not a newly selected SPV.
    if(/^(?:(?:ahora|entonces|luego|por favor)\s+)*(?:cambia(?:r|le|lo|la)?|actualiza(?:r)?|modifica(?:r)?|pasa(?:r|lo|la)?|mu[eé]velo|mu[eé]vela|c[aá]mbiale|c[aá]mbialo|c[aá]mbiala|p[aá]salo|p[aá]sala)\b/iu.test(q.trim())){
      q=q.split(/\s+con\s+(?:(?:la|el)\s+)?(?:observaci[oó]n(?:es)?|comentarios?)\s+/iu,1)[0];
@@ -115,12 +117,12 @@
  async function procesarEnvio(q){
   if(busy||!loaded)return;q=q.trim();if(!q)return;if(!operando&&/^(?:cierra|cerrar|oculta) (?:a )?azoe[.!]?$/i.test(q)){input.value='';cerrar();return;}
   if(await gestionarTrato(q))return;
-  if(!serverPending&&!operando&&!fechaPendiente&&window.AzoeRemote){
+  if(!serverPending&&!operando&&!fechaPendiente&&!esAnotacion(q)&&window.AzoeRemote){
    lock(true);status.textContent='Comprobando ventanas…';
    let remote=null;try{remote=await window.AzoeRemote.handle(q,root.dataset.base);}finally{lock(false);status.textContent='';}
    if(remote){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(personalizarLocal(remote),true,true,"local");maybeTrato(remote);if(!panel.hidden)input.focus({preventScroll:true});return;}
   }
-  const negocio=/\b(?:export\w*|excel|xlsx|imprim\w*|spv|psv)\b/i.test(q)||intentoSpv(q)||(/\b\d{4}\b/.test(q)&&/\b(?:cambia\w*|fecha|producto|cliente)\b/i.test(q));
+  const negocio=esAnotacion(q)||/\b(?:export\w*|excel|xlsx|imprim\w*|spv|psv)\b/i.test(q)||intentoSpv(q)||(/\b\d{4}\b/.test(q)&&/\b(?:cambia\w*|fecha|producto|cliente)\b/i.test(q));
   const navigation=serverPending||operando||negocio?null:window.AzoeNavigation?.handle(q,root.dataset.base);
   if(navigation){window.AzoeWorkspace?.clearPending?.();window.AzoeRemote?.clearPending();}
   const local=serverPending||operando||negocio?null:(navigation||window.AzoeWorkspace?.handle(q));
@@ -135,7 +137,7 @@
    const ctx=window.AzoeRemote?.context?.();
    const affirmative=/^(?:sí|si|confirmo|confirmar|sí confirmo|si confirmo|de acuerdo)$/i.test(q);const body={pregunta:confirmToken&&affirmative?confirmToken:q,periodo:root.dataset.periodo||null,fecha,spvActivo:ctx?.record||null,contextoBloqueado:ctx?.writeBlocked===true};
    const r=await request(root.dataset.endpoint,{method:'POST',headers:{'Content-Type':'application/json',[header]:csrf},body:JSON.stringify(body)});
-   recordarRespuesta(r);mostrar(r);maybeTrato(r);if(['Lote actualizado','Estado actualizado','Marcaciones guardadas'].includes(r.titulo))document.dispatchEvent(new CustomEvent('aurora:data-changed',{detail:{source:'azoe',change:r.cambio||null}}));if(!r.pedirFecha){date.value='';mostrarFecha(false);}status.textContent='';
+   recordarRespuesta(r);mostrar(r);maybeTrato(r);if(['Lote actualizado','Estado actualizado','Marcaciones guardadas','Anotación registrada'].includes(r.titulo))document.dispatchEvent(new CustomEvent('aurora:data-changed',{detail:{source:'azoe',change:r.cambio||null}}));if(!r.pedirFecha){date.value='';mostrarFecha(false);}status.textContent='';
   }catch(e){status.textContent='';mostrarError('Azoe · no se pudo comprobar el resultado',operando||confirmToken?'Revisa el registro antes de repetir la operación. Cierra y vuelve a abrir Azoe para recuperar la conversación.':'Comprueba la conexión. Cierra y vuelve a abrir Azoe antes de continuar. Si solicitaste un cambio, verifica el registro antes de repetirlo.');loaded=false;}
   finally{lock(false);if(!panel.hidden&&!fechaPendiente)input.focus({preventScroll:true});}
  }

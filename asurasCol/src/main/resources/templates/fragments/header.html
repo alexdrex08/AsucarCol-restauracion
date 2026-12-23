@@ -1,5 +1,5 @@
 <header th:fragment="header" role="banner">
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm fixed-top-mobile asuras-glass-nav">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm fixed-top-mobile asuras-glass-nav" aria-label="Navegación principal">
         <div class="container-fluid">
 
             <!-- LOGO + NOMBRE -->
@@ -22,59 +22,27 @@
 
             <!-- CONTENIDO NAV -->
             <div class="collapse navbar-collapse" id="navbarSupportedContent">
-                <ul class="navbar-nav w-100 mb-2 mb-lg-0">
-                    <li class="nav-item">
-                        <a class="nav-link" th:href="@{/principal}" aria-label="Inicio" title="Inicio">
-                            <i class="fa-solid fa-house me-1"
-                                th:classappend="${vistaActiva == 'principal'} ? 'active' : ''"></i><span
-                                class="nav-text">Inicio</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" th:href="@{/dashboard}" aria-label="Dashboard" title="Dashboard">
-                            <i class="fa-solid fa-chart-line me-1"
-                                th:classappend="${vistaActiva == 'dashboard'} ? 'active' : ''"></i><span
-                                class="nav-text">Dashboard</span>
-                        </a>
-                    </li>
-                    <!-- INVENTARIO -->
+                <ul class="navbar-nav w-100 mb-2 mb-lg-0" aria-label="Destinos principales">
+                    <li class="nav-item"><a class="nav-link" th:href="@{/principal}" th:classappend="${vistaActiva == 'principal'} ? 'active' : ''" th:attr="aria-current=${vistaActiva == 'principal'} ? 'page' : null" aria-label="Inicio" title="Inicio"><i class="fa-solid fa-house me-1" aria-hidden="true"></i><span class="nav-text">Inicio</span></a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/dashboard}" th:classappend="${vistaActiva == 'dashboard'} ? 'active' : ''" th:attr="aria-current=${vistaActiva == 'dashboard'} ? 'page' : null" aria-label="Dashboard" title="Dashboard"><i class="fa-solid fa-chart-line me-1" aria-hidden="true"></i><span class="nav-text">Dashboard</span></a></li>
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownInventario" role="button" aria-label="Restauraciones" title="Restauraciones" aria-expanded="false"
-                            data-bs-toggle="dropdown">
-                            <i class="fa-solid fa-screwdriver-wrench me-2"></i> <span
-                                class="nav-text">Restauraciones</span>
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-dark">
-                            <li><a class="dropdown-item" th:href="@{/restauraciones}">Ver restauraciones</a></li>
-                            <li><a class="dropdown-item" th:href="@{/clientes}">Clientes</a></li>
-
-                            <li>
-                                <hr class="dropdown-divider">
-                            </li>
-                            <li><a class="dropdown-item" th:href="@{/reportes/principal}">Reportes</a></li>
-                        </ul>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" aria-label="Marcaciones" title="Marcaciones" th:href="@{/marcaciones}" th:classappend="${vistaActiva == 'marcaciones'} ? 'active' : ''">
-                            <i class="fa-solid fa-tag me-1" aria-hidden="true"></i><span class="nav-text">Marcaciones</span>
-                        </a>
-                    </li>
-                    <!-- PERFIL -->
-                    <li class="nav-item">
-                        <a class="nav-link" th:href="@{/perfil}" aria-label="Perfil" title="Perfil">
-                            <i class="fa-solid fa-user me-1"
-                                th:classappend="${vistaActiva == 'perfil'} ? 'active' : ''"></i> <span
-                                class="nav-text">Perfil</span>
-                        </a>
-                    </li>
-                    <!-- CONFIGURACIÓN -->
-                    <li class="nav-item">
-                        <a class="nav-link" th:href="@{/configuracion/perfil}" aria-label="Configuración" title="Configuración">
-                            <i class="fa-solid fa-gear me-1"
-                                th:classappend="${vistaActiva == 'configuracion-perfil'} ? 'active' : ''"></i><span
-                                class="nav-text">Configuración</span>
-                        </a>
-                    </li>
+ <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownInventario" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Restauraciones" title="Restauraciones" th:classappend="${vistaActiva != null and #strings.startsWith(vistaActiva,'restauraciones')} ? 'active' : ''"><i class="fa-solid fa-screwdriver-wrench me-1" aria-hidden="true"></i><span class="nav-text">Restauraciones</span></a>
+ <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="navbarDropdownInventario"><li><a class="dropdown-item" th:href="@{/restauraciones}" th:classappend="${vistaActiva == 'restauraciones-lista' or vistaActiva == 'restauraciones'} ? 'active' : ''" th:attr="aria-current=${vistaActiva == 'restauraciones-lista' or vistaActiva == 'restauraciones'} ? 'page' : null">Ver restauraciones</a></li>
+<li><a class="dropdown-item" th:href="@{/restauraciones/nueva}" th:classappend="${vistaActiva == 'restauraciones-nueva'} ? 'active' : ''" th:attr="aria-current=${vistaActiva == 'restauraciones-nueva'} ? 'page' : null">Crear restauración</a></li></ul>
+ </li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/marcaciones}" th:classappend="${vistaActiva == 'marcaciones'} ? 'active' : ''" th:attr="aria-current=${vistaActiva == 'marcaciones'} ? 'page' : null" aria-label="Marcaciones" title="Marcaciones"><i class="fa-solid fa-tag me-1" aria-hidden="true"></i><span class="nav-text">Marcaciones</span></a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/clientes}" th:classappend="${vistaActiva == 'clientes-lista'} ? 'active' : ''" th:attr="aria-current=${vistaActiva == 'clientes-lista'} ? 'page' : null" aria-label="Clientes" title="Clientes"><i class="fa-solid fa-users me-1" aria-hidden="true"></i><span class="nav-text">Clientes</span></a></li>
+                    <li class="nav-item dropdown">
+ <a class="nav-link dropdown-toggle" href="#" id="agNavbarAnalisis" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Análisis" title="Análisis" th:classappend="${vistaActiva != null and (#strings.startsWith(vistaActiva,'reportes') or vistaActiva == 'exportaciones')} ? 'active' : ''"><i class="fa-solid fa-chart-column me-1" aria-hidden="true"></i><span class="nav-text">Análisis</span></a>
+ <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="agNavbarAnalisis"><li><a class="dropdown-item" th:href="@{/reportes/principal}" th:classappend="${vistaActiva == 'reportes-principal'} ? 'active' : ''" th:attr="aria-current=${vistaActiva == 'reportes-principal'} ? 'page' : null">Reportes</a></li>
+<li><a class="dropdown-item" th:href="@{/reportes/general}" th:classappend="${vistaActiva == 'reportes-general'} ? 'active' : ''" th:attr="aria-current=${vistaActiva == 'reportes-general'} ? 'page' : null">Reporte general</a></li>
+<li><a class="dropdown-item" th:href="@{/exportaciones}" th:classappend="${vistaActiva == 'exportaciones'} ? 'active' : ''" th:attr="aria-current=${vistaActiva == 'exportaciones'} ? 'page' : null">Exportaciones</a></li></ul>
+ </li>
+                    <li class="nav-item dropdown">
+ <a class="nav-link dropdown-toggle" href="#" id="agNavbarCuenta" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Cuenta" title="Cuenta" th:classappend="${vistaActiva != null and (vistaActiva == 'perfil' or #strings.startsWith(vistaActiva,'configuracion'))} ? 'active' : ''"><i class="fa-solid fa-user me-1" aria-hidden="true"></i><span class="nav-text">Cuenta</span></a>
+ <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="agNavbarCuenta"><li><a class="dropdown-item" th:href="@{/perfil}" th:classappend="${vistaActiva == 'perfil'} ? 'active' : ''" th:attr="aria-current=${vistaActiva == 'perfil'} ? 'page' : null">Mi perfil</a></li>
+<li><a class="dropdown-item" th:href="@{/configuracion/perfil}" th:classappend="${vistaActiva == 'configuracion-perfil'} ? 'active' : ''" th:attr="aria-current=${vistaActiva == 'configuracion-perfil'} ? 'page' : null">Mi configuración</a></li></ul>
+ </li>
                 </ul>
                 <!-- BÚSQUEDA -->
                 <!-- //PROXIMAMENTE -->

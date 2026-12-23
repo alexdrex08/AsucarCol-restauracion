@@ -70,7 +70,7 @@ public class GlobalModelAttributes {
         catch(RuntimeException e){return 50;}
     }
 
-    @Value("${app.version:3.3.1}")
+    @Value("${app.version:3.3.2}")
     private String appVersionProperty;
 
     @ModelAttribute("nombreEmpresa")
@@ -105,7 +105,7 @@ public class GlobalModelAttributes {
 
     // ── Novedades / versión de la app ────────────────────────────────
 
-    @Value("${app.azoe.version:1.0.1}")
+    @Value("${app.azoe.version:1.0.2}")
     private String azoeVersionProperty;
 
     @ModelAttribute("azoeVersion")

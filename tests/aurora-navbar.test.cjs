@@ -10,7 +10,10 @@ check(css.includes('flex-wrap:wrap;gap:.3rem .45rem;'),'desktop fallback wraps')
 check(css.includes('flex:1 0 auto;min-width:max-content;'),'navigation cannot shrink under actions');
 check(css.includes('.asuras-glass-nav .glass-nav-actions{margin-left:auto;}'),'actions remain separate');
 check(css.includes('min-width:44px;text-align:center;'),'compact link target');
-for(const label of ['Inicio','Dashboard','Restauraciones','Marcaciones','Perfil','Configuración','Cerrar sesión'])check(header.includes('aria-label="'+label+'" title="'+label+'"'),'accessible label '+label);
+for(const label of ['Inicio','Dashboard','Restauraciones','Marcaciones','Clientes','Análisis','Cuenta','Cerrar sesión'])check(header.includes('aria-label="'+label+'" title="'+label+'"'),'accessible label '+label);
+const labels=['Inicio','Dashboard','Restauraciones','Marcaciones','Clientes','Análisis','Cuenta'];
+check(labels.every((v,i)=>i===0||header.indexOf('aria-label="'+labels[i-1]+'"')<header.indexOf('aria-label="'+v+'"')),'orden superior');
+for(const route of ['/restauraciones/nueva','/reportes/principal','/reportes/general','/exportaciones','/perfil','/configuracion/perfil'])check(header.includes('@{'+route+'}'),'ruta '+route);
 check(header.includes('id="asuras-theme-toggle"'),'theme button preserved');
 check(header.includes('data-bs-target="#navbarSupportedContent"'),'mobile collapse preserved');
 console.log(count+' comprobaciones estáticas de navbar correctas.');

@@ -81,7 +81,7 @@ class AzoeServiceTest {
 
     @Test void identidadYRecuentoPersonalPaginado(){
         chat.identificar(7L,"Ana Prueba");
-        assertEquals("1.0.1",chat.vista().version());
+        assertEquals("1.0.2",chat.vista().version());
         assertTrue(chat.vista().bienvenida().titulo().contains("Ana Prueba"));
         when(restauraciones.estadosAzoe()).thenReturn(List.of(new AzoeRecuento.Estado(3L,"Tienda")));
         var f=new AzoeRecuento.Filtro(7L,null,null,hoy,hoy,null);
@@ -320,5 +320,34 @@ class AzoeServiceTest {
         assertEquals("Aclaremos la instrucción",svc.consultar(chat,"cambia su xxyy a tienda",mes,null,hoy,spv,false).titulo());
         assertEquals("Operación · confirmar",svc.consultar(chat,"cambia su stdo a tienda sin observación",mes,null,hoy,spv,false).titulo());
         verify(escrituras,never()).guardarEstado(any(),anyLong(),anyString(),nullable(String.class),anyLong());
+    }
+
+    @Test void nombreNaturalYBloqueoDeReferencia(){
+        var cl=ClienteResponseDTO.builder().id(1L).nombreCliente("Héctor Prueba").identificacion("123456").build();
+        when(clientes.listar()).thenReturn(List.of(cl));
+        when(clientes.obtenerDetalles(1L)).thenReturn(ClienteDetalleResponseDTO.builder().id(1L).nombreCliente("Héctor Prueba").telefonos(List.of()).correos(List.of()).build());
+        var r=preguntar("Ubica a Héctor");assertEquals("¿Es un nombre de cliente?",r.titulo());verifyNoInteractions(clientes);
+        assertTrue(preguntar("Buscar este nombre").titulo().contains("Cliente"));
+        assertTrue(preguntar("Ubica cliente Héctor").titulo().contains("Cliente"));
+        assertEquals("Operación no ejecutada",azoe.consultar(chat,"cambia su estado a tienda",mes,null,hoy,"539400000002",false).titulo());
+    }
+    @Test void anotacionContextualYCompuestaConConfirmacion(){
+        var escrituras=mock(AzoeEscrituras.class);
+        var svc=new AzoeService(marcaciones,datos,restauraciones,clientes,alertas,null,new AzoeOperaciones(restauraciones,escrituras));
+        String spv="539400000002",nota="Cliente llama, referencia SPV 9999 y guía 000123.";
+        var e=new AzoeEscrituras.Estado(2L,spv,"Tienda",2L,false);
+        when(restauraciones.buscarPorSpv(spv)).thenReturn(Optional.of(resumen(2,spv)));
+        when(escrituras.estado(2L)).thenReturn(e);
+        chat.identificar(7L,"Prueba");
+        assertEquals("Operación no ejecutada",svc.consultar(chat,"anota "+nota,mes,null,hoy,spv,true).titulo());
+        var r=svc.consultar(chat,"anota "+nota,mes,null,hoy,spv,false);assertEquals("Operación · confirmar",r.titulo());
+        assertTrue(r.datos().stream().anyMatch(d->d.etiqueta().equals("Anotación")&&d.valor().equals(nota)));
+        verify(escrituras,never()).guardarAnotacion(any(),anyString(),anyLong());
+        String token=r.opciones().get(0).valor();assertEquals("Anotación registrada",svc.consultar(chat,token,mes,null,hoy).titulo());
+        svc.consultar(chat,token,mes,null,hoy);verify(escrituras,times(1)).guardarAnotacion(e,nota,7L);
+        r=svc.consultar(chat,"ubica SPV "+spv+" y agrega una anotación "+nota,mes,null,hoy);
+        assertEquals("Operación · confirmar",r.titulo());svc.consultar(chat,"cancelar operación",mes,null,hoy);
+        verify(escrituras,times(1)).guardarAnotacion(e,nota,7L);
+        verify(escrituras,never()).guardarEstado(any(),anyLong(),anyString(),nullable(String.class),anyLong());verify(escrituras,never()).guardarLote(anyList(),anyLong(),anyString(),anyLong());
     }
 }

@@ -64,10 +64,21 @@ public class AzoeEscrituras {
                 throw new IllegalStateException("Cambió el SPV "+e.spv()+".");
             if(!Objects.equals(guias(e.id()),f.guias()))throw new IllegalStateException("Cambió la guía.");
             if("Validación".equals(e.anterior())&&!Set.of("Tienda","Garantía","Devuelto Taller").contains(nombre))throw new IllegalStateException("Resuelve Validación primero.");
+            if(f.guiaNueva()!=null&&(!AzoeLotes.admiteGuia(nombre)||!f.guiaNueva().matches("[A-Za-z0-9-]{1,50}")||(!f.guias().isEmpty()&&!f.guias().contains(f.guiaNueva()))))throw new IllegalArgumentException("Guía no compatible con el destino o con las asociaciones existentes.");
             if("Garantía".equals(nombre)&&f.guias().isEmpty()&&(f.guiaNueva()==null||f.guiaNueva().isBlank()))throw new IllegalStateException("Falta guía.");
             if(f.observacion()!=null&&f.observacion().length()>250)throw new IllegalArgumentException("Observación demasiado extensa.");
         }
         for(var f:orden)restauraciones.cambiarEstado(f.estado().id(),CambiarEstadoRequestDTO.builder().idEstadoNuevo(destino).comentario(f.observacion()).numeroGuia(f.guiaNueva()).build(),usuario,List.of());
+    }
+    @Transactional(propagation=Propagation.REQUIRES_NEW)
+    public void guardarAnotacion(Estado esperado,String texto,Long usuario){
+        autenticar(usuario);
+        if(texto==null||texto.isBlank()||texto.length()>250)throw new IllegalArgumentException("Anotación inválida.");
+        var r=rest.bloquearAzoe(esperado.id()).orElseThrow();
+        var ultimo=historial.findByRestauracionIdOrderByFechaDesc(esperado.id()).stream().map(x->x.getId()).max(Long::compareTo).orElse(null);
+        if(!Objects.equals(r.getNumeroSpv(),esperado.spv())||!Objects.equals(r.getEstadoActual().getNombre(),esperado.anterior())||!Objects.equals(ultimo,esperado.evento()))
+            throw new IllegalStateException("El historial cambió.");
+        restauraciones.agregarComentario(esperado.id(),texto,usuario,List.of());
     }
     @Transactional(propagation=Propagation.REQUIRES_NEW)
     public void guardarEstado(Estado esperado,Long destino,String nombre,String comentario,Long usuario){
