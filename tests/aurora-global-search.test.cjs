@@ -27,8 +27,8 @@ check(h.includes('id="ag-search-launch"')&&h.includes('aria-haspopup="dialog"'),
 check(h.includes('th:data-base="@{/}"'),'context');
 check(head.indexOf('aurora-global-search.js')>head.indexOf('aurora-navigation-registry.js'),'load order');
 check(head.indexOf('aurora-navigation-responsive.css')>head.indexOf('aurora-navigation-experience.css'),'style order');
-check(css.includes('@media(min-width:1200px)')&&css.includes('display:inline!important'),'wide labels');
-check(css.includes('max-width:1199.98px')&&css.includes('display:none!important'),'compact labels');
+check(css.includes('@media(min-width:992px)')&&css.includes('.nav-text{display:inline!important;}'),'desktop labels');
+check(!css.includes('.nav-text{display:none!important;}')&&css.includes('.ag-search-label{display:none;}'),'compact search control, not destination labels');
 check(css.includes('html.ag-sidebar-ready .asuras-glass-nav.ag-navigation-v3 #navbarSupportedContent')&&css.includes('.collapso .navbar-toggler'),'single mobile menu only when sidebar initialized');
 check(h.includes('id="sidebarToggle"')&&h.includes('data-bs-target="#navbarSupportedContent"'),'fallback preserved');
 check(css.includes('min-height:44px')&&css.includes(':focus-visible'),'touch and focus');

@@ -135,4 +135,13 @@ class AzoeLotesTest {
         assertEquals(java.util.List.of("2947","2803"),AzoeLotes.numeros(n));
         assertTrue(AzoeLotes.exporta(AzoeLotes.alcanceOperacion("exportar restauraciones con observaciones")));
     }
+
+    @Test void guiaComunCompuestaTresSpv(){
+        for(long id=1;id<=3;id++)when(write.guias(id)).thenReturn(List.of());
+        var r=q("Cambia SPV 2947, 2803 y 2943 a Garantía con observación Se envía producto y número de guía 12345678901");
+        assertEquals("Operación · confirmar",r.titulo());assertEquals(3,r.datos().size());
+        assertTrue(r.datos().stream().allMatch(d->d.valor().endsWith("Se envía producto · Guía: 12345678901")));
+        verify(rest,never()).buscarPorSpv("12345678901");
+        q(r.opciones().get(0).valor());verify(write).guardarLote(argThat(xs->xs.size()==3&&xs.stream().allMatch(fila->"12345678901".equals(fila.guiaNueva())&&"Se envía producto".equals(fila.observacion()))),eq(2L),eq("Garantía"),eq(7L));
+    }
 }

@@ -16,7 +16,7 @@ final class AzoeGuiaCompuestaChecks {
         String note=" con observación Se Envía producto";
         for(String tail:new String[]{" y numero de Guia 12345678901"," y número de guía 12345678901"," y guía 12345678901",", guía: 12345678901","; guía=12345678901"," con guía 12345678901."})
             split(base+note+tail,base+note,"12345678901");
-        split(base+" con guía AB-1234 y observación Se Envía producto",base+" observación Se Envía producto","AB-1234");
+        split(base+" con guía AB-1234 y observación Se Envía producto",base+" con observación Se Envía producto","AB-1234");
         split(base+" con guía 001234 con observación Se Envía producto",base+note,"001234");
         split(base+" sin observaciones y guía 12345678901",base+" sin observaciones","12345678901");
         split(base+" con guía 12345678901",base,"12345678901");
@@ -30,6 +30,18 @@ final class AzoeGuiaCompuestaChecks {
         check(AzoeGuiaCompuesta.separar(base+note+" y guía 1234 y guía 5678").conflicto(),"two suffixes");
         check(AzoeGuiaCompuesta.separar(base+" con guía 1234"+note+" y guía 5678").conflicto(),"before and after");
         check(AzoeGuiaCompuesta.separar(base+" con guía 1234 y guía 5678").conflicto(),"two without note");
+   for(String q:new String[]{"cambia su estado a garantía con observación Se envía producto y guía 001234","cambia su estado a garantía con guía 001234 y observación Se envía producto"}){
+      var c=AzoeContexto.cambio(q);check(c!=null,q);check("garantia".equals(c.destino()),q+" destino");check("001234".equals(c.guia()),q+" guía");check("Se envía producto".equals(c.observacion()),q+" literal");check(!c.conflictoGuia(),q+" conflicto");
+   }
+   var c=AzoeContexto.cambio("cambia su estado a tienda con observación \"referencia y guía 1234\"");
+   check(c!=null&&c.guia()==null&&"referencia y guía 1234".equals(c.observacion()),"referencia literal");
+   check(AzoeContexto.cambio("cambia su estado a tienda con observación recibido y guía 1234").guia().equals("1234"),"guía tienda separada");
+   check(AzoeContexto.cambio("cambia su estado a garantía").destino().equals("garantia"),"garantía contextual");
+   var nota=AzoeAnotacion.interpretar("anota SPV 1234: Cliente informa guía 000123, SPV 9999.");
+   check(nota!=null&&nota.spv().equals("1234")&&nota.texto().equals("Cliente informa guía 000123, SPV 9999."),"anotación explícita literal");
+   check(AzoeAnotacion.interpretar("agrega una anotación Se recibió llamada").spv()==null,"anotación contextual");
+   check(AzoeAnotacion.interpretar("anota SPV 1234 y 5678 cliente llamó")==null,"no inferir anotación por lote");
+   check(AzoeAnotacion.interpretar("anota para todos cliente llamó")==null,"no ampliar el alcance");
         return count;
     }
     public static void main(String[] args){System.out.println(new AzoeGuiaCompuestaChecks().run()+" comprobaciones de guía compuesta correctas.");}

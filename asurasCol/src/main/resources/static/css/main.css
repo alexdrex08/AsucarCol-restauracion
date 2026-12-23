@@ -107,21 +107,10 @@ section.bg-dark {
 }
 
 
-@media (min-width: 992px) and (max-width: 1399.98px) {
+/* Desktop navigation keeps its labels. Its flex layout can wrap when zoom or
+   effective viewport width leaves insufficient room on a single line. */
+@media (min-width: 992px) {
     .asuras-glass-nav .navbar-nav .nav-link .nav-text {
-        display: none !important;
-    }
-
-    .asuras-glass-nav .navbar-nav .nav-link i {
-
-        font-size: 1.2rem;
-    }
-
-    .asuras-glass-nav .navbar-nav .dropdown-toggle .nav-text {
-        display: none !important;
-    }
-
-    .asuras-glass-nav .navbar-nav .dropdown-toggle::after {
-        margin-left: 0.255em;
+        display: inline;
     }
 }

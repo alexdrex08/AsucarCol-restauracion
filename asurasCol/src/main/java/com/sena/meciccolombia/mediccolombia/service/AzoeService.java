@@ -140,6 +140,7 @@ public class AzoeService {
             boolean libre=c.flujo.paso==null;
             Respuesta r=null;
             AzoeContexto.Cambio explicito=null;
+            AzoeAnotacion.Solicitud anotacionExplicita=null;
             boolean corregirSegundaParte=false;
             if(libre){
                 String aclaracion=AzoeIntent.fold(efectiva);
@@ -185,7 +186,11 @@ public class AzoeService {
                         else{
                             String resto=AzoeHotfix.corregirEstado(b.resto());
                             explicito=AzoeContexto.cambio(resto);
-                            if(explicito!=null)efectiva="cambiar estado SPV "+b.numero()+(explicito.destino()==null?"":" a "+explicito.destino());
+                            var anot=AzoeAnotacion.interpretar(resto);
+                            if(AzoeAnotacion.intento(resto)){
+                                if(anot==null||anot.spv()!=null)r=texto("Operación no ejecutada","Indica una sola anotación para el SPV consultado.",INICIO);
+                                else anotacionExplicita=new AzoeAnotacion.Solicitud(b.numero(),anot.texto());
+                            }else if(explicito!=null)efectiva="cambiar estado SPV "+b.numero()+(explicito.destino()==null?"":" a "+explicito.destino());
                             else if(AzoeContexto.lectura(resto))efectiva="SPV "+b.numero()+" "+resto;
                             else {efectiva="SPV "+b.numero();corregirSegundaParte=true;}
                         }
@@ -214,6 +219,17 @@ public class AzoeService {
                     }
                     else r=texto("Aclaremos la consulta","Especifica qué representa el número y qué deseas consultar.",INICIO);
                 }
+            }
+            if(libre&&r==null&&(anotacionExplicita!=null||AzoeAnotacion.intento(efectiva))){
+                var anot=anotacionExplicita!=null?anotacionExplicita:AzoeAnotacion.interpretar(efectiva);
+                if(anot==null)r=texto("Operación no ejecutada","Usa «anota SPV 1234: texto» o «anota texto» con una restauración activa.",INICIO);
+                else if(anot.spv()==null&&(contextoBloqueado||c.referenciaBloqueada||!AzoeContexto.valido(spvActivo)||!c.opciones.isEmpty()||c.consultaFecha!=null||c.preguntaRecuento!=null))
+                    r=texto("Operación no ejecutada","Indica el SPV exacto antes de preparar la anotación.",INICIO);
+                else if(operaciones!=null){
+                    String codigo=anot.spv()==null?spvActivo:anot.spv();
+                    c.cancelarConsulta();
+                    r=operaciones.anotar(c.flujo,new AzoeAnotacion.Solicitud(codigo,anot.texto()),c.usuarioId);
+                }else r=texto("Operación no ejecutada","La anotación no está disponible.",INICIO);
             }
             var cambio=libre&&r==null&&explicito==null?AzoeContexto.cambio(efectiva):null;
             if(r==null&&cambio!=null){
@@ -583,9 +599,12 @@ public class AzoeService {
         }else if(tiene(n,"creacion|creo|registro|registrada|borrador")){
             mensaje=sujeto+" fue registrada el "+fecha(r.getFechaCreacion())+".";
         }else if(tiene(n,"historial|eventos|movimientos")){
-            mensaje="Estos son los últimos cambios de estado registrados de "+seguro(r.getNumeroSpv())+".";
-            historial(r).stream().filter(x->!Objects.equals(x.getEstadoAnterior(),x.getEstadoNuevo())).sorted(Comparator.comparing(HistorialResponseDTO::getFecha).reversed()).limit(8).forEach(x->datos.add(dato(fecha(x.getFecha()),seguro(x.getEstadoAnterior())+" → "+seguro(x.getEstadoNuevo()))));
-            if(datos.isEmpty())mensaje="No hay cambios de estado registrados.";
+            mensaje="Estos son los últimos eventos del historial de "+seguro(r.getNumeroSpv())+".";
+            historial(r).stream().sorted(Comparator.comparing(HistorialResponseDTO::getFecha).thenComparing(x->x.getId()==null?0L:x.getId()).reversed()).limit(8).forEach(x->{
+                boolean anot=x.getEstadoAnterior()!=null&&Objects.equals(x.getEstadoAnterior(),x.getEstadoNuevo());
+                datos.add(dato(fecha(x.getFecha()),anot?"Anotación (estado "+seguro(x.getEstadoNuevo())+"): "+seguro(x.getComentario()):seguro(x.getEstadoAnterior())+" → "+seguro(x.getEstadoNuevo())));
+            });
+            if(datos.isEmpty())mensaje="No hay eventos registrados.";
         }else if(tiene(n,"estado|donde esta|como va|situacion|esta en tienda|esta en garantia|esta en taller|donde anda|en que va")){
             mensaje=sujeto+" se encuentra en estado "+seguro(r.getEstadoActual())+".";
         }else if(tiene(n,"guia|guias")){

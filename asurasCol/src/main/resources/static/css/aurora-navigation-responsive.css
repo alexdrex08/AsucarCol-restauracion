@@ -2,12 +2,9 @@
 .asuras-glass-nav.ag-navigation-v3 .ag-search-launch{min-width:44px;min-height:44px;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.35rem;}
 .asuras-glass-nav.ag-navigation-v3 .ag-search-launch[hidden]{display:none!important;}
 .asuras-glass-nav.ag-navigation-v3 .ag-search-launch:focus-visible{outline:2px solid var(--glass-focus);outline-offset:2px;}
-@media(min-width:1200px){
+@media(min-width:992px){
  .asuras-glass-nav.ag-navigation-v3 .ag-nav-destinations .nav-link .nav-text{display:inline!important;}
  .asuras-glass-nav.ag-navigation-v3 .ag-nav-destinations .nav-link i{font-size:1rem;}
-}
-@media(min-width:992px) and (max-width:1199.98px){
- .asuras-glass-nav.ag-navigation-v3 .ag-nav-destinations .nav-link .nav-text{display:none!important;}
 }
 @media(max-width:1199.98px){.asuras-glass-nav.ag-navigation-v3 .ag-search-label{display:none;}}
 @media(max-width:991.98px){

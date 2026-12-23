@@ -51,7 +51,9 @@ document.getElementById('selectEstadoNuevo')?.addEventListener('change', functio
     const texto = this.options[this.selectedIndex].text;
     const bloqueGuia = document.getElementById('bloqueGuia');
     const inputTransp = document.getElementById('inputTransportadoraEstado');
-    if (texto === 'Garantía') {
+    if (texto === 'Garantía' || texto === 'Devuelto Taller') {
+        const aviso=document.getElementById('avisoGuiaEstado');
+        if(aviso)aviso.textContent=texto==='Garantía'?'Garantía requiere una guía si aún no existe.':'La guía es opcional para Devuelto Taller.';
         bloqueGuia.classList.remove('d-none');
         if (inputTransp && !inputTransp.value.trim()) {
             inputTransp.value = 'COORDINADORA';
@@ -98,8 +100,10 @@ function cambiarEstado() {
 
             const guia = document.getElementById('inputGuiaEstado')?.value || '';
             const transportadora = document.getElementById('inputTransportadoraEstado')?.value || '';
-            if (guia) formData.append('numeroGuia', guia);
-            if (transportadora) formData.append('transportadora', transportadora);
+            if (['Garantía','Devuelto Taller'].includes(estadoTexto)) {
+                if (guia) formData.append('numeroGuia', guia);
+                if (transportadora) formData.append('transportadora', transportadora);
+            }
 
             for (let i = 0; i < Math.min(fotosEstadoAcumuladas.length, 4); i++) {
                 formData.append('fotos', fotosEstadoAcumuladas[i]);
@@ -120,4 +124,25 @@ function cambiarEstado() {
         },
         'Sí, cambiar'
     );
+}
+function registrarAnotacion() {
+    const scope=document.querySelector('[data-ag-draft]');
+    const estado=document.getElementById('selectEstadoNuevo');
+    const campo=document.getElementById('inputComentarioEstado');
+    const texto=campo.value.trim();
+    if(estado.value||document.getElementById('inputGuiaEstado')?.value.trim()){
+        mostrarMensajeSistema('Anotación independiente','Deja el nuevo estado y la guía sin seleccionar antes de anotar. No se cambiará el estado.','warning');return;
+    }
+    if(!texto||texto.length>250){mostrarMensajeSistema('Anotación requerida','Escribe entre 1 y 250 caracteres.','warning');campo.focus();return;}
+    const fotos=fotosEstadoAcumuladas.slice(0,4);
+    mostrarModalConfirmacion('Registrar anotación','¿Confirmas guardar la anotación en el historial sin cambiar el estado actual?','info',async()=>{
+        const boton=document.getElementById('btnAnotacion');
+        if(boton.disabled)return;boton.disabled=true;
+        try{
+            const datos=new FormData();datos.append('comentario',texto);fotos.forEach(f=>datos.append('fotos',f));
+            const res=await window.AuroraShield.request(`/api/restauraciones/${RESTAURACION_ID}/comentario`,{method:'POST',body:datos});
+            const data=await res.json();if(!res.ok)throw new Error(data.error||'No se pudo guardar la anotación');
+            window.AuroraDrafts?.saved(scope);location.reload();
+        }catch(e){mostrarMensajeSistema('Error',e.message,'danger');boton.disabled=false;}
+    },'Sí, anotar');
 }

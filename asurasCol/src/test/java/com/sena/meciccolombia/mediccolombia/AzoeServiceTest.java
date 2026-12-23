@@ -321,4 +321,23 @@ class AzoeServiceTest {
         assertEquals("Operación · confirmar",svc.consultar(chat,"cambia su stdo a tienda sin observación",mes,null,hoy,spv,false).titulo());
         verify(escrituras,never()).guardarEstado(any(),anyLong(),anyString(),nullable(String.class),anyLong());
     }
+    @Test void anotacionContextualYCompuestaConConfirmacion(){
+        var escrituras=mock(AzoeEscrituras.class);
+        var svc=new AzoeService(marcaciones,datos,restauraciones,clientes,alertas,null,new AzoeOperaciones(restauraciones,escrituras));
+        String spv="539400000002",nota="Cliente llama, referencia SPV 9999 y guía 000123.";
+        var e=new AzoeEscrituras.Estado(2L,spv,"Tienda",2L,false);
+        when(restauraciones.buscarPorSpv(spv)).thenReturn(Optional.of(resumen(2,spv)));
+        when(escrituras.estado(2L)).thenReturn(e);
+        chat.identificar(7L,"Prueba");
+        assertEquals("Operación no ejecutada",svc.consultar(chat,"anota "+nota,mes,null,hoy,spv,true).titulo());
+        var r=svc.consultar(chat,"anota "+nota,mes,null,hoy,spv,false);assertEquals("Operación · confirmar",r.titulo());
+        assertTrue(r.datos().stream().anyMatch(d->d.etiqueta().equals("Anotación")&&d.valor().equals(nota)));
+        verify(escrituras,never()).guardarAnotacion(any(),anyString(),anyLong());
+        String token=r.opciones().get(0).valor();assertEquals("Anotación registrada",svc.consultar(chat,token,mes,null,hoy).titulo());
+        svc.consultar(chat,token,mes,null,hoy);verify(escrituras,times(1)).guardarAnotacion(e,nota,7L);
+        r=svc.consultar(chat,"ubica SPV "+spv+" y agrega una anotación "+nota,mes,null,hoy);
+        assertEquals("Operación · confirmar",r.titulo());svc.consultar(chat,"cancelar operación",mes,null,hoy);
+        verify(escrituras,times(1)).guardarAnotacion(e,nota,7L);
+        verify(escrituras,never()).guardarEstado(any(),anyLong(),anyString(),nullable(String.class),anyLong());verify(escrituras,never()).guardarLote(anyList(),anyLong(),anyString(),anyLong());
+    }
 }

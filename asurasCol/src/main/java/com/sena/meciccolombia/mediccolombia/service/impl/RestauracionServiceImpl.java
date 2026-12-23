@@ -368,6 +368,12 @@ public class RestauracionServiceImpl implements IRestauracionService {
                         }
                 }
 
+                if ("Devuelto Taller".equals(estadoNuevo.getNombre()) && dto.getNumeroGuia()!=null && !dto.getNumeroGuia().isBlank()) {
+                        String numero=dto.getNumeroGuia().strip();
+                        if(!numero.matches("[A-Za-z0-9-]{1,50}"))throw new IllegalArgumentException("Número de guía inválido.");
+                        asignarGuia(List.of(idRestauracion),numero,dto.getTransportadora(),idUsuario);
+                }
+
                 if ("Abandono".equals(estadoNuevo.getNombre())) {
                         if (r.getFechaLlegadaTienda() == null
                                         || !r.getFechaLlegadaTienda().isBefore(LocalDateTime.now().minusMonths(4))) {
@@ -428,6 +434,9 @@ public class RestauracionServiceImpl implements IRestauracionService {
         @Transactional
         public RestauracionDetalleDTO agregarComentario(Long idRestauracion, String comentario,
                         Long idUsuario, List<MultipartFile> fotos) {
+                if(comentario==null||comentario.isBlank()||comentario.strip().length()>250)
+                        throw new IllegalArgumentException("La anotación debe tener entre 1 y 250 caracteres.");
+                comentario=comentario.strip();
 
                 Restauracion r = restauracionDAO.bloquearAzoe(idRestauracion)
                                 .orElseThrow(() -> new RuntimeException("Restauración no encontrada"));

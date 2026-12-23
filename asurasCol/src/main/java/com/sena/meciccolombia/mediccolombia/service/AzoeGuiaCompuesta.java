@@ -37,7 +37,8 @@ final class AzoeGuiaCompuesta {
         // Only remove a linking conjunction if it actually links a recognized guide to OBS.
         var antes=finalGuia(prefijo.replaceFirst("(?iu)\\s+(?:y|e)$",""));
         if(antes.guia()==null)return new Partes(limpio,cola.guia(),cola.guia()!=null&&finalGuia(limpio).guia()!=null);
-        String comando=antes.comando()+" "+limpio.substring(obs.start());
+        String marca=limpio.substring(obs.start());
+        String comando=antes.comando()+(marca.matches("(?isu)^(?:con|sin)\\s+.*")?" ":" con ")+marca;
         return new Partes(comando,antes.guia(),cola.guia()!=null||finalGuia(antes.comando()).guia()!=null);
     }
 }

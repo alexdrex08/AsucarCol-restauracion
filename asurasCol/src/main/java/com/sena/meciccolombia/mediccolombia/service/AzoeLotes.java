@@ -13,7 +13,7 @@ final class AzoeLotes {
     AzoeLotes(IRestauracionService rest,AzoeEscrituras write){this.rest=rest;this.write=write;}
     static final class Plan {
         String tipo,modulo="restauraciones",destino,token,paso,obs,scope,guiaComun;
-        boolean obsDef,spvConfirmado,fisico,fechaPendiente;
+        boolean obsDef,spvConfirmado,fisico,fechaPendiente,individual;
         Long estado;
         LocalDate desde,hasta;
         List<String> spvs=new ArrayList<>(),cols=new ArrayList<>();
@@ -86,10 +86,32 @@ final class AzoeLotes {
         f.iniciar(exp?"exportacion":"lote",uid);f.plan=new Plan();f.plan.tipo=f.tipo;f.paso="plan";
         return exp?iniciarExport(f,raw,hoy):iniciarLote(f,raw);
     }
+    static boolean admiteGuia(String destino){return "Garantía".equals(destino)||"Devuelto Taller".equals(destino);}
+    static String aliasDestino(String n){return n!=null&&n.matches("devuelto a taller|devolucion(?: a)? taller|devuelta(?: a)? taller")?"devuelto taller":n;}
+    // A server-verified contextual SPV, with the note and guide already parsed separately.
+    Respuesta comenzarIndividual(AzoeOperaciones.Flujo f,String codigo,AzoeContexto.Cambio cambio,Long uid){
+        if(uid==null||!AzoeHotfix.spv(codigo))return fin(f,"Necesito una sesión y un SPV válidos.");
+        if(cambio.conflictoGuia())return fin(f,"Hay más de una cláusula de guía. Indica una sola guía.");
+        f.iniciar("lote",uid);f.plan=new Plan();f.plan.tipo=f.tipo;f.paso="plan";
+        var p=f.plan;p.individual=true;p.spvs.add(codigo);p.destino=cambio.destino()==null?null:estado(cambio.destino());
+        if(cambio.destino()!=null&&p.destino==null)return fin(f,"Indica un estado válido antes de continuar.");
+        p.obsDef=cambio.observacionDefinida();p.obs=cambio.observacion();p.guiaComun=cambio.guia();
+        return avanzarLote(f);
+    }
+    // Transfer an already selected single record, retaining its exact observed state and event.
+    Respuesta continuarIndividual(AzoeOperaciones.Flujo f,String destino,String guia){
+        var e=f.estado;var uid=f.usuario;boolean obsDef=f.observacionDefinida;String obs=f.comentario;
+        f.iniciar("lote",uid);f.plan=new Plan();f.plan.tipo=f.tipo;f.paso="plan";
+        var p=f.plan;p.individual=true;p.spvs.add(e.spv());p.registros.add(e);p.guias.put(e.spv(),write.guias(e.id()));
+        p.destino=destino;p.obsDef=obsDef;p.obs=obs;p.guiaComun=guia;
+        return avanzarLote(f);
+    }
     private String estado(String n){
-        var encontrados=rest.estadosAzoe().stream().filter(e->nombreEn(n,e.nombre())).toList();
+        String destino=aliasDestino(n);
+        var encontrados=rest.estadosAzoe().stream().filter(e->nombreEn(destino,e.nombre())).toList();
         if(encontrados.size()==1)return encontrados.get(0).nombre();
         if(encontrados.size()>1)return null;
+        if(tiene(n,"devuelto a taller|devolucion(?: a)? taller|devuelta(?: a)? taller"))return "Devuelto Taller";
         if(tiene(n,"entregadas|entregados"))return "Entregado";
         if(tiene(n,"borradores"))return "Borrador";
         return null;
@@ -179,7 +201,7 @@ final class AzoeLotes {
         if(partes.conflicto())return fin(f,"Hay más de una cláusula de guía. Indica una guía común o usa el paso de guías individuales.");
         p.guiaComun=partes.guia();raw=partes.comando();
         var obs=OBS.matcher(raw);String comando=raw;
-        if(obs.find()){comando=raw.substring(0,obs.start());p.obsDef=true;String marca=normalizar(obs.group());if(marca.startsWith("sin "))p.obs=null;else{String texto=raw.substring(obs.end());var ex=EX.matcher(texto);if(ex.find()){p.obs=limpiarTexto(texto.substring(0,ex.start()));String spv=ex.group(1);int inicio=ex.end();while(true){if(ex.find()){p.excepciones.put(spv,limpiarTexto(texto.substring(inicio,ex.start())));spv=ex.group(1);inicio=ex.end();}else{p.excepciones.put(spv,limpiarTexto(texto.substring(inicio)));break;}}}else p.obs=limpiarTexto(texto);}}
+        if(obs.find()){comando=raw.substring(0,obs.start());p.obsDef=true;String marca=normalizar(obs.group());if(marca.startsWith("sin "))p.obs=null;else{String texto=raw.substring(obs.end());var ex=EX.matcher(texto);if(!texto.stripLeading().startsWith("\"")&&!texto.stripLeading().startsWith("“")&&ex.find()){p.obs=limpiarTexto(texto.substring(0,ex.start()));String spv=ex.group(1);int inicio=ex.end();while(true){if(ex.find()){p.excepciones.put(spv,limpiarTexto(texto.substring(inicio,ex.start())));spv=ex.group(1);inicio=ex.end();}else{p.excepciones.put(spv,limpiarTexto(texto.substring(inicio)));break;}}}else p.obs=limpiarTexto(texto);}}
         if(p.guiaComun!=null&&!p.excepciones.isEmpty())return fin(f,"Aclara si la guía es común o individual. Indica la guía en el paso específico después de las observaciones.");
         p.spvs=numeros(comando);p.destino=estado(normalizar(comando));
         if(p.spvs.isEmpty()){p.paso="spvs";return pregunta("Indica los SPV completos o sus últimos cuatro dígitos, separados por coma o espacio.");}
@@ -206,6 +228,8 @@ final class AzoeLotes {
             for(var e:registros)p.guias.put(e.spv(),write.guias(e.id()));
         }
         if(p.destino==null){p.paso="destino";return pregunta("¿A qué estado quieres cambiar los "+p.registros.size()+" SPV?","Garantía","Tienda","Validación","Entregado","Devuelto Taller","Borrador");}
+        if(p.guiaComun!=null&&!admiteGuia(p.destino))return fin(f,"La guía solo se registra al cambiar a Garantía o Devuelto Taller. No se modificó ningún registro.");
+        if(p.registros.stream().anyMatch(AzoeEscrituras.Estado::fin))return fin(f,"Una restauración final requiere gestión individual en el formulario.");
         if(!Set.of("Tienda","Entregado","Garantía","Validación","Devuelto Taller","Borrador").contains(p.destino))return fin(f,"Ese destino requiere gestión individual en el formulario (cierre, abandono o reapertura).");
         var dest=rest.estadosAzoe().stream().filter(x->x.nombre().equals(p.destino)).findFirst().orElse(null);if(dest==null)return fin(f,"Estado no configurado.");p.estado=dest.id();
         for(var e:p.registros){
@@ -219,7 +243,7 @@ final class AzoeLotes {
             if(entry.getValue()!=null&&(entry.getValue().isBlank()||entry.getValue().length()>250))return fin(f,"Observación individual inválida.");
         }
         if(p.guiaComun!=null){
-            if(!"Garantía".equals(p.destino))return fin(f,"La guía en este flujo solo se registra al cambiar a Garantía.");
+            if(!admiteGuia(p.destino))return fin(f,"La guía en este flujo solo se registra al cambiar a Garantía o Devuelto Taller.");
             // Never replace an existing guide or silently ignore a different requested guide.
             if(p.registros.stream().anyMatch(e->!p.guias.get(e.spv()).isEmpty()&&!p.guias.get(e.spv()).contains(p.guiaComun)))
                 return fin(f,"Algún SPV ya tiene una guía diferente. Revísala en gestión individual; no se modificó ninguno.");
@@ -284,7 +308,10 @@ final class AzoeLotes {
     }
     private static final Pattern OBS_DIRECTA=Pattern.compile("(?iu)^(?:spv\\s+)?([0-9]{4,13})\\s+(?:con\\s+)?(?:observaci[oó]n(?: de)?\\s+)(.+)$");
     private Respuesta preguntaConfirmacion(Plan p){
-        var d=new ArrayList<Dato>();for(var e:p.registros){String o=observacion(p,e.spv());d.add(new Dato(e.spv(),e.anterior()+" → "+p.destino+" · "+(o==null?"Sin observación":o)+("Garantía".equals(p.destino)?" · Guía: "+(p.guiasNuevas.containsKey(e.spv())?p.guiasNuevas.get(e.spv()):String.join(", ",p.guias.get(e.spv()))):"")));}
+        if(p.individual){var e=p.registros.get(0);var datos=new ArrayList<Dato>();datos.add(new Dato("SPV",e.spv()));datos.add(new Dato("Cambio",e.anterior()+" → "+p.destino));datos.add(new Dato("Observación",Objects.toString(observacion(p,e.spv()),"Sin observación")));
+            if(admiteGuia(p.destino))datos.add(new Dato("Guía",Objects.toString(p.guiasNuevas.get(e.spv()),p.guias.get(e.spv()).isEmpty()?"Sin guía":String.join(", ",p.guias.get(e.spv())))));
+            return respuesta("Operación · confirmar","Confirma el cambio de estado. Se registrará con tu usuario. No se adjuntarán fotos.",datos,List.of(new Opcion(1,"Confirmar y guardar","confirmar "+p.token),new Opcion(2,"Cancelar","cancelar operacion")),List.of(),List.of());}
+        var d=new ArrayList<Dato>();for(var e:p.registros){String o=observacion(p,e.spv());d.add(new Dato(e.spv(),e.anterior()+" → "+p.destino+" · "+(o==null?"Sin observación":o)+(admiteGuia(p.destino)&&(p.guiasNuevas.containsKey(e.spv())||!p.guias.get(e.spv()).isEmpty())?" · Guía: "+(p.guiasNuevas.containsKey(e.spv())?p.guiasNuevas.get(e.spv()):String.join(", ",p.guias.get(e.spv()))):"")));}
         return respuesta("Operación · confirmar","Confirma "+p.registros.size()+" cambios. Se guardarán juntos o ninguno. No se adjuntarán fotos; si son necesarias, cancela y usa gestión individual.",d,List.of(new Opcion(1,"Confirmar y guardar","confirmar "+p.token),new Opcion(2,"Cancelar","cancelar operacion")),List.of(),List.of());
     }
     private static String observacion(Plan p,String spv){for(var e:p.excepciones.entrySet())if(spv.equals(e.getKey())||spv.endsWith(e.getKey()))return e.getValue();return p.obs;}
@@ -292,8 +319,8 @@ final class AzoeLotes {
         Plan p=f.plan;String n=normalizar(raw);if(p==null)return fin(f,"No hay borrador.");
         if("confirmar".equals(p.paso)){
             if(!n.equals("confirmar "+p.token))return preguntaConfirmacion(p);
-            var filas=p.registros.stream().map(e->new AzoeEscrituras.FilaLote(e,p.guias.get(e.spv()),observacion(p,e.spv()),p.guiasNuevas.get(e.spv()))).toList();Long dest=p.estado;String nombre=p.destino;f.limpiar();
-            try{write.guardarLote(filas,dest,nombre,uid);return respuesta("Lote actualizado",filas.size()+" restauraciones pasaron a "+nombre+". Historial registrado por cada SPV.",List.of(),List.of(),List.of(),List.of()).conCambio("restauraciones",filas.stream().map(x->x.estado().id()).toList());}
+            var filas=p.registros.stream().map(e->new AzoeEscrituras.FilaLote(e,p.guias.get(e.spv()),observacion(p,e.spv()),p.guiasNuevas.get(e.spv()))).toList();Long dest=p.estado;String nombre=p.destino;boolean individual=p.individual;f.limpiar();
+            try{write.guardarLote(filas,dest,nombre,uid);return respuesta(individual?"Estado actualizado":"Lote actualizado",filas.size()+" restauraciones pasaron a "+nombre+". Historial registrado por cada SPV.",List.of(),List.of(),List.of(),List.of()).conCambio("restauraciones",filas.stream().map(x->x.estado().id()).toList());}
             catch(RuntimeException e){return fin(f,"No se guardó el lote. Algún registro, guía, permiso o regla cambió; revisa y vuelve a iniciar.");}
         }
         if("spv-confirm".equals(p.paso)){
@@ -316,7 +343,12 @@ final class AzoeLotes {
         }
         switch(p.paso){
             case "spvs" -> {p.spvs=numeros(raw);if(p.spvs.isEmpty())return pregunta("Indica los SPV.");}
-            case "destino" -> p.destino=estado(n);
+            case "destino" -> {
+                var partes=AzoeGuiaCompuesta.separar(raw);
+                if(partes.conflicto()||(p.guiaComun!=null&&partes.guia()!=null))return fin(f,"Indica una sola guía.");
+                if(partes.guia()!=null)p.guiaComun=partes.guia();
+                p.destino=estado(normalizar(partes.comando()));
+            }
             case "obs","obs-rest","obs-extra","obs-ind","obs-select","obs-listo" -> {
                 boolean restante="obs-rest".equals(p.paso);
                 // Typed commands and selectable cards use the same server-side resolver.

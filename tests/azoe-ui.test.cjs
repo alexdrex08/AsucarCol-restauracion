@@ -75,6 +75,15 @@ async function run(){
  check(cards.children.length===2&&cards.children[0].className.includes('azoe-choice-record'),'individual typed cards');
  check(cards.children[0].children[1].textContent.includes('ID termina en 789'),'masked label shown as text');
  await cards.children[1].onclick();await flush();check(lastBody.pregunta==='2','card choice submits selected option');
+ await send('SPV 2790');rc=remoteCalls;lc=localCalls;
+ next=()=>{next=null;return {...make('Operación · confirmar','Confirma anotación',[{etiqueta:'SPV',valor:'5394000002790'},{etiqueta:'Anotación',valor:'Cliente informa SPV 9999'}]),opciones:[{numero:1,etiqueta:'Confirmar y guardar',valor:'confirmar 0123456789abcdef0123456789abcdef'}]};};
+ await send('anota Cliente informa SPV 9999');
+ check(remoteCalls===rc&&localCalls===lc,'annotation stays on server');
+ check(lastBody.spvActivo==='5394000002790'&&!lastBody.contextoBloqueado,'SPV inside annotation remains literal');
+ next=()=>{next=null;return {...make('Anotación registrada','Guardada'),cambio:{modulo:'restauraciones',restauraciones:[2]}};};
+ await send('confirmar');check(events.at(-1).detail.change.restauraciones[0]===2,'annotation triggers Live Sync');
+ rc=remoteCalls;lc=localCalls;await send('anota SPV 9999: Nota');
+ check(remoteCalls===rc&&localCalls===lc&&lastBody.contextoBloqueado,'explicit annotation SPV invalidates prior anchor');
  const before=requests;$('azoe-question').value='SPV 2790';$('azoe-form').events.submit({preventDefault(){}});$('azoe-form').events.submit({preventDefault(){}});await flush();
  check(requests===before+1,'simultaneous submissions only one request');
  console.log(checks+' comprobaciones de Azoe UI correctas (DOM y red simulados).');

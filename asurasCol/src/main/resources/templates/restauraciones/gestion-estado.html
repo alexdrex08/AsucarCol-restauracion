@@ -68,14 +68,14 @@
                                 <div id="bloqueGuia" class="d-none">
                                     <div class="alert alert-info py-2 mb-2 small">
                                         <i class="fa-solid fa-info-circle me-1"></i>
-                                        Se requiere asignar una guía para este estado.
+                                        <span id="avisoGuiaEstado">Garantía requiere una guía si aún no existe.</span>
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label small fw-bold">N° Guía</label>
-                                        <input type="text" id="inputGuiaEstado" class="form-control">
+                                        <label class="form-label small fw-bold" for="inputGuiaEstado">N° Guía</label>
+                                        <input type="text" id="inputGuiaEstado" class="form-control" maxlength="50">
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label small fw-bold">Transportadora</label>
+                                        <label class="form-label small fw-bold" for="inputTransportadoraEstado">Transportadora</label>
                                         <input type="text" id="inputTransportadoraEstado" class="form-control">
                                     </div>
                                 </div>
@@ -101,6 +101,10 @@
                                     id="btnCambiarEstado">
                                     <i class="fa-solid fa-check me-1"></i>Registrar cambio
                                 </button>
+                                <button type="button" class="btn btn-outline-primary w-100 mt-2" onclick="registrarAnotacion()" id="btnAnotacion">
+                                    <i class="fa-solid fa-note-sticky me-1" aria-hidden="true"></i>Agregar anotación 
+                                </button>
+                                <p class="small text-muted mt-2 mb-0">Para una anotación, deja el nuevo estado sin seleccionar y escribe el comentario. Se conservará el estado actual.</p>
                             </div>
                         </div>
                     </div>
@@ -116,7 +120,8 @@
                                     class="border-start border-3 border-primary ps-3 mb-3">
                                     <div class="d-flex justify-content-between">
                                         <div>
-                                            <span class="badge bg-primary" th:text="${h.estadoNuevo}"></span>
+                                            <span class="badge bg-primary" th:text="${h.estadoAnterior != null and h.estadoAnterior == h.estadoNuevo ? 'Anotación' : h.estadoNuevo}"></span>
+                                            <small th:if="${h.estadoAnterior != null and h.estadoAnterior == h.estadoNuevo}" class="text-muted" th:text="'Estado: ' + ${h.estadoNuevo}"></small>
                                             <small class="text-muted ms-2"
                                                 th:text="${#temporals.format(h.fecha, 'dd/MM/yyyy HH:mm')}"></small>
                                         </div>
@@ -124,8 +129,8 @@
                                     </div>
                                     <p class="small mb-1 mt-2" th:if="${h.comentario}" th:text="${h.comentario}"></p>
                                     <div th:if="${h.fotos != null and !h.fotos.isEmpty()}" class="d-flex gap-2 mt-2">
-                                        <a th:each="f : ${h.fotos}" th:href="${f.urlFoto}" target="_blank">
-                                            <img th:src="${f.urlFoto}" class="rounded"
+                                        <a th:each="f : ${h.fotos}" th:href="${f.urlFoto}" target="_blank" rel="noopener noreferrer">
+                                            <img th:src="${f.urlFoto}" alt="Fotografía del historial" class="rounded"
                                                 style="width:60px; height:60px; object-fit:cover;">
                                         </a>
                                     </div>
