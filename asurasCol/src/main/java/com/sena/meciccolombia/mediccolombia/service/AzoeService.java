@@ -54,7 +54,7 @@ public class AzoeService {
         private Tema tema=Tema.GENERAL;
         private int varianteSocial, varianteTrato;
         public synchronized Tema tema(){return tema;}
-        private void cancelarConsulta(){nombrePendiente=null;venceNombre=null;venceOpciones=null;opciones=List.of();actual=null;pendiente=null;consultaFecha=null;preguntaRecuento=null;marcacion=null;fechaMarcacion=null;filtroRest=null;paginaRest=0;dominio="";listadoEspecial=null;paginaEspecial=0;numeroPendiente=null;busquedaPendiente=null;venceBusqueda=null;flujo.limpiar();}
+        private void cancelarConsulta(){nombrePendiente=null;venceNombre=null;venceOpciones=null;opciones=List.of();actual=null;pendiente=null;consultaFecha=null;preguntaRecuento=null;marcacion=null;fechaMarcacion=null;filtroRest=null;paginaRest=0;dominio="";listadoEspecial=null;paginaEspecial=0;numeroPendiente=null;venceNumero=null;busquedaPendiente=null;venceBusqueda=null;flujo.limpiar();}
         private Long usuarioId;
         private String usuarioNombre;
         private String tratoNombre;
@@ -66,13 +66,14 @@ public class AzoeService {
         private String listadoEspecial;
         private int paginaEspecial;
         private String numeroPendiente;
+        private Instant venceNumero;
         private AzoeHotfix.Busqueda busquedaPendiente;
         private Instant venceBusqueda;
         private String nombrePendiente;
         private Instant venceNombre, venceOpciones;
         private boolean referenciaBloqueada;
         private final AzoeOperaciones.Flujo flujo=new AzoeOperaciones.Flujo();
-        public synchronized void identificar(Long id,String nombre){if(usuarioId!=null&&!Objects.equals(usuarioId,id))limpiar();usuarioId=id;usuarioNombre=nombre;}
+        public synchronized void identificar(Long id,String nombre){if(usuarioId!=null&&!Objects.equals(usuarioId,id)){limpiar();tratoNombre=null;}usuarioId=id;usuarioNombre=nombre;}
         private Respuesta saludo(){return bienvenida(nombreTrato());}
         public synchronized Vista vista(){return vista(Instant.now());}
         synchronized Vista vista(Instant ahora){
@@ -83,6 +84,11 @@ public class AzoeService {
             if(nombrePendiente!=null&&!ahora.isBefore(venceNombre)){
                 nombrePendiente=null;venceNombre=null;
                 guardar("Búsqueda caducada",texto("Identifica el registro","La aclaración caducó. Escribe nuevamente el nombre.",List.of("Buscar cliente por nombre")));
+            }
+            if((busquedaPendiente!=null&&(venceBusqueda==null||!ahora.isBefore(venceBusqueda)))||
+                (numeroPendiente!=null&&(venceNumero==null||!ahora.isBefore(venceNumero)))){
+                busquedaPendiente=null;venceBusqueda=null;numeroPendiente=null;venceNumero=null;referenciaBloqueada=true;
+                guardar("Identificador caducado",texto("Identifica el registro","La aclaración del identificador caducó. Escribe nuevamente el SPV o documento.",INICIO));
             }
             if(!opciones.isEmpty()&&venceOpciones!=null&&!ahora.isBefore(venceOpciones)){
                 opciones=List.of();actual=null;pendiente=null;venceOpciones=null;referenciaBloqueada=true;
@@ -176,7 +182,7 @@ public class AzoeService {
                 }
                 if(r==null&&b!=null){
                     // A new target invalidates any previous selection, even if the lookup fails.
-                    c.cancelarConsulta();
+                    c.cancelarConsulta();c.referenciaBloqueada=true;
                     if(b.tipo()==null){
                         c.busquedaPendiente=b;c.venceBusqueda=Instant.now().plusSeconds(300);
                         r=new Respuesta("¿Qué identificador es?","Selecciona qué representa el número. Conservaré la instrucción pendiente durante cinco minutos.",List.of(),List.of(new Opcion(1,"SPV","SPV"),new Opcion(2,"Documento","Documento"),new Opcion(3,"Fecha","Fecha"),new Opcion(4,"Otro","Otro")),List.of("SPV","Documento","Fecha","Otro"),List.of(),false);
@@ -226,6 +232,7 @@ public class AzoeService {
                 else if(anot.spv()==null&&(contextoBloqueado||c.referenciaBloqueada||!AzoeContexto.valido(spvActivo)||!c.opciones.isEmpty()||c.consultaFecha!=null||c.preguntaRecuento!=null))
                     r=texto("Operación no ejecutada","Indica el SPV exacto antes de preparar la anotación.",INICIO);
                 else if(operaciones!=null){
+                    if(anot.spv()!=null)c.referenciaBloqueada=true;
                     String codigo=anot.spv()==null?spvActivo:anot.spv();
                     c.cancelarConsulta();
                     r=operaciones.anotar(c.flujo,new AzoeAnotacion.Solicitud(codigo,anot.texto()),c.usuarioId);
@@ -245,10 +252,12 @@ public class AzoeService {
             if(r==null&&libre&&AzoeHotfix.posibleEscritura(efectiva))
                 r=texto("Aclaremos la instrucción","No entendí el cambio solicitado. Escribe de nuevo la instrucción; no modifiqué ningún registro.",List.of("Cambiar su estado a tienda","Consultar restauración por SPV"));
             if(r==null)r=resolver(c,efectiva,periodo,fechaElegida,hoy);
-            else if(!respuestaPrevia&&!"Aclaremos la instrucción".equals(r.titulo())) {c.opciones=List.of();c.actual=null;c.pendiente=null;c.consultaFecha=null;c.filtroRest=null;c.preguntaRecuento=null;c.listadoEspecial=null;c.numeroPendiente=null;c.dominio="";c.tema="venta".equals(c.flujo.tipo)||r.titulo().contains("Marcaciones")?Tema.MARCACIONES:"restauracion".equals(c.flujo.tipo)||r.titulo().contains("Estado")?Tema.RESTAURACIONES:c.tema;}
+            else if(!respuestaPrevia&&!"Aclaremos la instrucción".equals(r.titulo())) {c.opciones=List.of();c.actual=null;c.pendiente=null;c.consultaFecha=null;c.filtroRest=null;c.preguntaRecuento=null;c.listadoEspecial=null;c.numeroPendiente=null;c.venceNumero=null;c.dominio="";c.tema="venta".equals(c.flujo.tipo)||r.titulo().contains("Marcaciones")?Tema.MARCACIONES:"restauracion".equals(c.flujo.tipo)||r.titulo().contains("Estado")?Tema.RESTAURACIONES:c.tema;}
 
             if(corregirSegundaParte&&r.titulo().startsWith("Restauración "))
                 r=r.conMensaje(r.mensaje()+" No entendí la segunda parte. Conserva este SPV y vuelve a escribir el cambio o la consulta. No ejecuté ninguna modificación.");
+            if("Operación · confirmar".equals(r.titulo())&&r.datos().stream().anyMatch(d->"SPV".equals(d.etiqueta())&&AzoeContexto.valido(d.valor())))
+                c.referenciaBloqueada=false;
             r=personalizar(c,r,pregunta);
             c.guardar(pregunta.trim().replaceAll("(?i)^confirmar [a-f0-9]{32}$","Confirmar operación").replaceAll("(?<![0-9])([0-9]{5,50})(?![0-9])","[identificador]"),r);return r;
         }
@@ -370,12 +379,16 @@ public class AzoeService {
                 return responderSeleccion(c,new Seleccion("restauracion",f.id(),f.cliente(),f.spv()),"fecha de creacion");
             }
             if(c.numeroPendiente!=null){
-                String num=c.numeroPendiente;c.numeroPendiente=null;
+                String num=c.numeroPendiente;Instant vence=c.venceNumero;c.numeroPendiente=null;c.venceNumero=null;
+                if((vence==null||!Instant.now().isBefore(vence))&&n.matches("^(?:si|spv|restauracion|si es un spv|documento|cedula|identificacion|cliente)$")){
+                    c.referenciaBloqueada=true;
+                    return texto("Identifica el registro","La aclaración del identificador caducó. Escribe nuevamente el número.",INICIO);
+                }
                 if(n.matches("^(?:si|spv|restauracion|si es un spv)$"))n="spv "+num;
                 else if(n.matches("^(?:documento|cedula|identificacion|cliente)$"))n="documento "+num;
             }
             if(n.matches("[0-9]{4}")&&c.opciones.isEmpty()&&!c.dominio.equals("buscar-restauracion")){
-                c.numeroPendiente=n;
+                c.cancelarConsulta();c.referenciaBloqueada=true;c.numeroPendiente=n;c.venceNumero=Instant.now().plusSeconds(300);
                 return texto("¿Qué identificador es?","¿Es un SPV de cuatro cifras o un documento de cliente?",List.of("SPV","Documento"));
             }
             Matcher doc=Pattern.compile("^(?:(?:busca|buscar|consulta|documento|cedula|identificacion|cliente)(?: por)?\\s+)?([0-9]{4,20})$").matcher(n);
@@ -384,13 +397,13 @@ public class AzoeService {
                 boolean explicit=n.matches("^(?:documento|cedula|identificacion|cliente).*");
                 boolean completo=pref!=null&&num.startsWith(pref+"00000")&&num.length()>pref.length()+5;
                 if(explicit||num.length()>4&&!completo){
-                    c.cancelarConsulta();c.tema=Tema.CLIENTES;
+                    c.cancelarConsulta();c.referenciaBloqueada=true;c.tema=Tema.CLIENTES;
                     var found=sistema.documento(num);
                     if(found.isPresent())return seleccionar(c,List.of(seleccionCliente(found.get())),"cliente");
                     return texto("Cliente no encontrado","No hay un cliente activo con ese documento. Si es un SPV completo, escribe SPV seguido del número.",INICIO);
                 }
                 if(completo)n="spv "+num;
-                else if(num.length()==4&&!n.equals(num)){c.numeroPendiente=num;return texto("¿Qué identificador es?","¿Es un SPV de cuatro cifras o un documento de cliente?",List.of("SPV","Documento"));}
+                else if(num.length()==4&&!n.equals(num)){c.cancelarConsulta();c.referenciaBloqueada=true;c.numeroPendiente=num;c.venceNumero=Instant.now().plusSeconds(300);return texto("¿Qué identificador es?","¿Es un SPV de cuatro cifras o un documento de cliente?",List.of("SPV","Documento"));}
             }
             if(n.matches("^(?:las )?restauraciones (?:en |con estado )?(?:tienda|garantia|borrador|entregadas?|entregados?|finalizadas?|abandonadas?|devueltas?|taller)$")){n="lista de "+n;pregunta=n;}
             Matcher parcial=Pattern.compile("\\brestauracion(?:es)? (?:del|de la|de) (?:(?:senor|senora|cliente) )?([a-z]+(?: [a-z]+){0,4}?)(?= (?:ya|esta|llego|tiene|fue|se encuentra|cuando|en que)\\b|$)").matcher(n);
@@ -430,6 +443,7 @@ public class AzoeService {
         }
         if(marcacion(n)&&spv==null&&!cliente(n)&&!tiene(n,"restauraci\\w*|spv|estado|llego|llegada|entreg\\w*|devoluci\\w*|garantia|historial|guia\\w*|abandono|finaliz\\w*"))return responderMarcacion(c,pregunta,periodo,elegida,hoy);
         if(spv!=null){
+            c.referenciaBloqueada=true;
             if(!AzoeHotfix.spv(spv)){c.cancelarConsulta();return texto("Identifica el registro","Indica el SPV completo o sus últimas cuatro cifras.",INICIO);}
             c.tema=Tema.RESTAURACIONES;c.consultaFecha=null;c.preguntaRecuento=null;
             var encontrados=(spv.length()==4?restauraciones.buscarPorSufijoSpv(spv).stream():restauraciones.buscarPorSpv(spv).stream()).map(AzoeService::seleccionRest).toList();
