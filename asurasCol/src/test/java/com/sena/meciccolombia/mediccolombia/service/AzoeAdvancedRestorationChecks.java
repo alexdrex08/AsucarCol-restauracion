@@ -44,6 +44,44 @@ final class AzoeAdvancedRestorationChecks {
         check(q.period().through().equals(LocalDate.of(2024,2,29)),"leap");
         for(String bad:new String[]{"Restauraciones entre 01/12/2026 y 31/02/2026","Restauraciones entre 01/12/2026 y 01/11/2026","Lista de restauraciones desde 2026-12-01","Restauraciones de los últimos 372 días","Restauraciones de los últimos 0 días","Restauraciones por estado por mes este mes","Compara restauraciones hoy con noviembre de 2026","Cuántas restauraciones llegaron entre 01/12/2026 y 15/12/2026","Restauraciones por estado en tienda y garantía este mes","Restauraciones entre 1 y 15 de diciembre","Restauraciones por estado este mes del cliente Héctor en tienda"})
             check(parse(bad,TODAY,PREV).error()!=null,"reject "+bad);
+        // P2.1: articles, natural connectors and relative endpoints on the same server date.
+        for(String phrase:new String[]{
+                "Restauraciones entre el 1 de enero de 2026 hasta hoy",
+                "Restauraciones entre el 1 de enero de 2026 y hoy",
+                "Restauraciones desde el 1 de enero de 2026 hasta hoy",
+                "Restauraciones desde 01/01/2026 a hoy",
+                "Restauraciones del 1 de enero de 2026 al día de hoy",
+                "Cuántas restauraciones hay desde el 1 de enero de 2026 hasta hoy"}){
+            q=read(phrase);
+            check(q.period().from().equals(LocalDate.of(2026,1,1))&&q.period().through().equals(TODAY)&&!q.list()&&q.state()==null,"same inclusive period "+phrase);
+            check(observe(q.period(),TODAY).coverage()==Coverage.PARTIAL,"today is partial");
+        }
+        for(String phrase:new String[]{"Restauraciones de ayer a hoy","Restauraciones entre ayer y hoy","Restauraciones desde ayer hasta el día de hoy"}){
+            q=read(phrase);check(q.period().from().equals(TODAY.minusDays(1))&&q.period().through().equals(TODAY),"relative endpoints");
+        }
+        for(String phrase:new String[]{"Restauraciones entre el 1 y el 15 de diciembre de 2026","Restauraciones entre el 1 hasta el 15 de diciembre de 2026","Restauraciones desde el 1 hasta el 15 de diciembre de 2026"}){
+            q=read(phrase);check(q.period().from().equals(LocalDate.of(2026,12,1))&&q.period().through().equals(LocalDate.of(2026,12,15)),"short inclusive date");
+        }
+        q=read("Cuántas restauraciones he hecho en Garantía desde el 1 de enero de 2026 hasta hoy");
+        check(q.own()&&q.state().equals("garantia"),"ownership and state retained");
+        q=read("Muéstrame la lista de restauraciones entre ayer y hoy");
+        check(q.list()&&selection("Muéstrame la lista de restauraciones entre ayer y hoy",true)==null,"explicit new list");
+        action("Muéstrame la lista de restauraciones seleccionadas",Action.CLARIFY);
+        q=read("Restauraciones por mes entre el 1 de enero de 2026 hasta hoy");
+        check(q.group()==Group.MONTH,"natural range grouped");
+        q=read("Cuántas restauraciones se han registrado desde ayer hasta hoy");
+        check(q.own()==null&&q.state()==null,"global count");
+        q=read("Restauraciones desde "+TODAY.minusDays(370)+" hasta hoy");
+        check(q.period().dates().days()==371,"inclusive cap");
+        q=read("Restauraciones de mañana a mañana");
+        check(observe(q.period(),TODAY).coverage()==Coverage.NOT_STARTED,"future not zero");
+        for(String bad:new String[]{"Restauraciones entre el 1 de enero hasta hoy","Restauraciones entre hoy y ayer","Restauraciones desde "+TODAY.minusDays(371)+" hasta hoy","Restauraciones entre el 30 de febrero de 2026 y hoy","Restauraciones de ayer a","Restauraciones entre ayer y hoy y mañana","Restauraciones desde el 1 de enero de 2026 hasta","Restauraciones hasta hoy"})
+            check(candidate(bad,false)&&parse(bad,TODAY,PREV).error()!=null,"reject malformed or over-limit: "+bad);
+        var january=LocalDate.of(2027,1,1);
+        var rollover=parse("Restauraciones entre ayer y hoy",january,null);
+        check(rollover.error()==null&&rollover.request().period().from().equals(LocalDate.of(2026,12,31))&&rollover.request().period().through().equals(january),"year rollover");
+        // Single-day legacy queries are not reclassified just because a relative date occurs.
+        check(!candidate("Cuántas restauraciones de ayer",false),"legacy single-day");
         check(!candidate("cuantas restauraciones desde siempre",false),"legacy history");
         check(!candidate("abre clientes",false),"navigation");
         check(!candidate("cambia SPV 1234 a garantía",false),"write");

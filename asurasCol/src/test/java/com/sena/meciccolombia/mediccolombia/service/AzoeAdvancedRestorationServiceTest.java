@@ -39,6 +39,22 @@ class AzoeAdvancedRestorationServiceTest {
         assertEquals("19",value(ask("Y por estado"),"Garantía"));
         verifyNoInteractions(write);
     }
+    @Test void relativeNaturalRangeUsesServerTodayAndExactFilters(){
+        var annual=new AzoeRecuento.Filtro(null,null,null,LocalDate.of(2026,1,1),hoy,null);
+        when(rest.contarAzoe(annual)).thenReturn(37L);
+        var answer=ask("Restauraciones entre el 1 de enero de 2026 hasta hoy");
+        assertEquals("Recuento de restauraciones",answer.titulo());
+        assertEquals("37",value(answer,"Total"));
+        assertTrue(answer.mensaje().contains("periodo parcial"));
+        verify(rest).contarAzoe(annual);
+        var own=new AzoeRecuento.Filtro(7L,2L,"Garantía",hoy.minusDays(1),hoy,null);
+        when(rest.contarAzoe(own)).thenReturn(4L);
+        assertEquals("4",value(ask("Cuántas restauraciones he hecho en Garantía desde ayer hasta hoy"),"Total"));
+        verify(rest).contarAzoe(own);
+        assertEquals("Aclaremos la consulta",ask("Restauraciones entre hoy y ayer").titulo());
+        verifyNoMoreInteractions(write);
+        verify(rest, times(2)).contarAzoe(any());
+    }
     @Test void equivalentComparisonAndZeroBase(){
         var first=new AzoeRecuento.Filtro(null,null,null,LocalDate.of(2026,12,1),LocalDate.of(2026,12,22),null);
         var second=new AzoeRecuento.Filtro(null,null,null,LocalDate.of(2026,11,1),LocalDate.of(2026,11,22),null);

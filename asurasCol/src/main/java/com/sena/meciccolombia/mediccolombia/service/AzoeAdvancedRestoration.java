@@ -12,8 +12,12 @@ final class AzoeAdvancedRestoration {
     private static final List<String> MONTHS=List.of("enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre");
     private static final String MONTH=String.join("|",MONTHS);
     private static final String DATE="(?:[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}|[0-9]{1,2} de (?:"+MONTH+") de [0-9]{4})";
-    private static final Pattern RANGE=Pattern.compile("\\b(?:(?:entre ("+DATE+") y ("+DATE+"))|(?:desde ("+DATE+") hasta ("+DATE+"))|(?:del? ("+DATE+") al? ("+DATE+")))\\b");
-    private static final Pattern SHORT_RANGE=Pattern.compile("\\b(?:del? ([0-9]{1,2}) al? ([0-9]{1,2})|entre ([0-9]{1,2}) y ([0-9]{1,2})) de ("+MONTH+") de ([0-9]{4})\\b");
+    // Resolve all relative endpoints against the same server date, never against a guessed year.
+    private static final String ENDPOINT="(?:el )?(?:"+DATE+"|dia de hoy|hoy|ayer|anteayer|manana)";
+    private static final Pattern RANGE=Pattern.compile("\\b(?:entre ("+ENDPOINT+") (?:y|hasta) ("+ENDPOINT+")|desde ("+ENDPOINT+") (?:hasta|a) ("+ENDPOINT+")|del? ("+ENDPOINT+") (?:al?|hasta) ("+ENDPOINT+"))\\b");
+    private static final Pattern SHORT_RANGE=Pattern.compile("\\b(?:del? (?:el )?([0-9]{1,2}) (?:al?|hasta) (?:el )?([0-9]{1,2})|entre (?:el )?([0-9]{1,2}) (?:y|hasta) (?:el )?([0-9]{1,2})|desde (?:el )?([0-9]{1,2}) hasta (?:el )?([0-9]{1,2})) de ("+MONTH+") de ([0-9]{4})\\b");
+    // Detect incomplete "de ... a ..." ranges too; never fall back to just one endpoint.
+    private static final Pattern DE_RANGE=Pattern.compile("\\bdel? (?:"+ENDPOINT+"|(?:el )?[0-9]{1,2}) (?:al?|hasta)\\b");
     private static final Pattern LAST_DAYS=Pattern.compile("\\b(?:los )?ultimos ([0-9]{1,4}) dias\\b");
     private static final Pattern NAMED_MONTH=Pattern.compile("\\b(?:el mes de )?("+MONTH+") (?:de )?([0-9]{4})\\b");
     private static final Pattern NAMED_YEAR=Pattern.compile("\\b(?:el )?ano ([0-9]{4})\\b");
@@ -46,6 +50,7 @@ final class AzoeAdvancedRestoration {
     static boolean candidate(String question, boolean prior) {
         String n=fold(question);
         boolean feature=tiene(n.replace("desde siempre",""),"entre|desde|hasta|del? [0-9]+|ultimos [0-9]+ dias|por estado|por dia|por semana|por mes|compara\\w*|versus|frente a|frente al|contra|vs");
+        feature=feature||RANGE.matcher(n).find()||DE_RANGE.matcher(n).find();
         boolean follow=prior&&n.matches("^(?:y|ahora|entonces|solo|tambien)\\b.*")&&feature;
         return explicitRead(n)&&feature||follow;
     }
@@ -92,7 +97,7 @@ final class AzoeAdvancedRestoration {
         }
         if(established&&n.matches("(?:(?:muestra(?:me)?|ver|lista|dame) )?(?:todas|todos|todas las restauraciones|todos los resultados|las demas|los demas)"))
             return cmd(Action.CLARIFY);
-        if(n.matches("^(?:cuantas|cuantos|muestra(?:me)?|lista|ver|dime)\\b.*")&&SET_REF.matcher(n).find())return cmd(Action.CLARIFY);
+        if(n.matches("^(?:cuantas|cuantos|muestra(?:me)?|lista|ver|dime)\\b.*")&&SET_REF.matcher(n.replaceFirst("^muestrame la lista de restauraciones(?=\\s|$)","muestrame las restauraciones")).find())return cmd(Action.CLARIFY);
         return null;
     }
     private static SelectionCommand cmd(Action a){return new SelectionCommand(a,Set.of(),null);}
@@ -129,6 +134,8 @@ final class AzoeAdvancedRestoration {
         if(prefix.find()){
             if("mis".equals(prefix.group(1)))own=true;
             n=n.substring(prefix.end()).strip();
+            // Existential/count language, not an ownership or state filter.
+            n=n.replaceFirst("^(?:hay|hubo|existen|tenemos|se (?:han )?(?:registraron|registrado|crearon|creado|subieron|subido|cargaron|cargado))(?:\\s+|$)","");
         }else if(follow)n=n.replaceFirst("^(?:y|ahora|entonces|solo|tambien)(?:\\s+|$)","");
         else return error("Indica una consulta de restauraciones.");
         if(!comparison&&tiene(n,"compara\\w*|versus|vs|contra"))return error("Indica el segundo periodo.");
@@ -137,7 +144,7 @@ final class AzoeAdvancedRestoration {
             AzoeQueryContract.Period period;
             if(t!=null){period=t.period();n=remove(n,t.start(),t.end());}
             else if(follow&&previous.desde()!=null&&previous.hasta()!=null)period=range(Basis.CALENDAR,previous.desde(),previous.hasta());
-            else return error("Indica el periodo: hoy, esta semana, noviembre de 2026 o un rango con ambas fechas completas.");
+            else return error("Indica el periodo: hoy, esta semana, noviembre de 2026 o un rango como «desde el 1 de enero de 2026 hasta hoy».");
             if(comparison){
                 var previousPeriod=priorPeriod(period,right);
                 if(previousPeriod!=null)baseline=previousPeriod;
@@ -150,7 +157,7 @@ final class AzoeAdvancedRestoration {
             }
             n=clean(n);
             // Ownership clauses are intentional and never name-derived.
-            var mine=Pattern.compile("\\b(?:he (?:subido|registrado|creado|cargado|realizado)|que (?:subi|registre|cree|cargue|hice)|por mi|mis restauraciones|mias|mios)\\b").matcher(n);
+            var mine=Pattern.compile("\\b(?:he (?:subido|registrado|creado|cargado|realizado|hecho|ingresado|tramitado)|que (?:subi|registre|cree|cargue|hice)|por mi|mis restauraciones|mias|mios)\\b").matcher(n);
             var total=Pattern.compile("\\b(?:de todos los usuarios|de todos|todo el equipo|global|del sistema)\\b").matcher(n);
             boolean personal=mine.find(),global=total.find();
             if((Boolean.TRUE.equals(own)||personal)&&global)return error("Elige tus restauraciones o las del sistema.");
@@ -173,7 +180,7 @@ final class AzoeAdvancedRestoration {
             ComparisonMode mode=comparison?(fullMode?ComparisonMode.COMPLETE_PERIODS:equalMode?ComparisonMode.EQUAL_COMPLETED_DAYS:
                     observe(period,today).coverage()==Coverage.COMPLETE&&observe(baseline,today).coverage()==Coverage.COMPLETE?ComparisonMode.COMPLETE_PERIODS:ComparisonMode.EQUAL_COMPLETED_DAYS):null;
             return new Parsed(new Request(period,baseline,mode,group,list,own,state,client,follow),null);
-        }catch(DateTimeException|IllegalArgumentException ex){return error("Revisa las fechas: deben existir, incluir el año en rangos explícitos y no superar 371 días.");}
+        }catch(DateTimeException|IllegalArgumentException ex){return error("Revisa las fechas: indica ambos límites (una fecha con año u hoy, ayer, anteayer o mañana), en orden y sin superar 371 días.");}
     }
     private static Parsed error(String msg){return new Parsed(null,msg);}
     private static String remove(String n,int start,int end){return (n.substring(0,start)+" "+n.substring(end)).replaceAll("\\s+"," ").strip();}
@@ -196,16 +203,16 @@ final class AzoeAdvancedRestoration {
         var m=RANGE.matcher(n);
         if(m.find()){
             int a=m.group(1)!=null?1:m.group(3)!=null?3:5;
-            return new Time(range(Basis.CALENDAR,date(m.group(a)),date(m.group(a+1))),m.start(),m.end());
+            return new Time(range(Basis.CALENDAR,date(m.group(a),today),date(m.group(a+1),today)),m.start(),m.end());
         }
         m=SHORT_RANGE.matcher(n);
         if(m.find()){
-            int a=m.group(1)!=null?1:3;
-            int month=MONTHS.indexOf(m.group(5))+1,y=Integer.parseInt(m.group(6));
+            int a=m.group(1)!=null?1:m.group(3)!=null?3:5;
+            int month=MONTHS.indexOf(m.group(7))+1,y=Integer.parseInt(m.group(8));
             return new Time(range(Basis.CALENDAR,LocalDate.of(y,month,Integer.parseInt(m.group(a))),LocalDate.of(y,month,Integer.parseInt(m.group(a+1)))),m.start(),m.end());
         }
         // A malformed range must never degrade into a read of just its first date.
-        if(tiene(n,"entre|desde|hasta")||n.matches(".*\\bdel? [0-9].*\\b(?:al?|hasta)\\b.*"))throw new IllegalArgumentException();
+        if(tiene(n,"entre|desde|hasta")||DE_RANGE.matcher(n).find()||n.matches(".*\\bdel? [0-9].*\\b(?:al?|hasta)\\b.*"))throw new IllegalArgumentException();
         m=LAST_DAYS.matcher(n);
         if(m.find()){
             int days=Integer.parseInt(m.group(1));
@@ -214,7 +221,7 @@ final class AzoeAdvancedRestoration {
         }
         // Parse a complete date before a named month included in that date.
         m=SINGLE.matcher(n);
-        if(m.find())return new Time(day(Basis.CALENDAR,date(m.group(1))),m.start(),m.end());
+        if(m.find())return new Time(day(Basis.CALENDAR,date(m.group(1),today)),m.start(),m.end());
         m=NAMED_MONTH.matcher(n);
         if(m.find())return new Time(month(Basis.CALENDAR,YearMonth.of(Integer.parseInt(m.group(2)),MONTHS.indexOf(m.group(1))+1)),m.start(),m.end());
         m=NAMED_YEAR.matcher(n);
@@ -238,7 +245,15 @@ final class AzoeAdvancedRestoration {
         }
         return null;
     }
-    private static LocalDate date(String text){
+    private static LocalDate date(String text,LocalDate today){
+        text=text.replaceFirst("^el ","");
+        switch(text){
+            case "hoy","dia de hoy":return today;
+            case "ayer":return today.minusDays(1);
+            case "anteayer":return today.minusDays(2);
+            case "manana":return today.plusDays(1);
+            default:break;
+        }
         if(text.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"))return LocalDate.parse(text);
         if(text.contains("/")){
             var p=text.split("/");return LocalDate.of(Integer.parseInt(p[2]),Integer.parseInt(p[1]),Integer.parseInt(p[0]));

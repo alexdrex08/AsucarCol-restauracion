@@ -59,7 +59,8 @@
      /^(?:(?:ver|muestra(?:me)?|dame) )?(?:la )?seleccion\b/.test(n)||
      /^(?:(?:ver )?(?:pagina (?:siguiente|anterior)|(?:siguiente|anterior) pagina) de (?:la )?seleccion|cuantas quedaron|cuantos quedaron|(?:cuantas|cuantos) de (?:esas|ellas|la seleccion|las seleccionadas))\b/.test(n)||
      /^(?:exclu(?:ye|ir)|excepto|salvo|quita|retira|solo|solamente|inclu(?:ye|ir)|deja solo)\s+.*\b(?:spv|psv|seleccion|conjunto)\b/.test(n)||
-     /^(?:lista(?:r|do)?(?: de)?|compara(?:r|me)?|agrupa|desglosa|cuantas|cuenta(?:me)?|muestrame|mostrar|dame (?:la lista de|el total de))\s+(?:(?:mis|las|todas las) )?restauraciones\b/.test(n)||
+     /^(?:lista(?:r|do)?(?: de)?|compara(?:r|me)?|agrupa|desglosa|cuantas|cuenta(?:me)?|muestrame(?: la lista de)?|mostrar|dame (?:la lista de|el total de))\s+(?:(?:mis|las|todas las) )?restauraciones\b/.test(n)||
+     /^(?:(?:las|mis|todas las) )?restauraciones\b.*\b(?:entre|desde|hasta|ultimos [0-9]+ dias|por (?:estado|dia|semana|mes)|de (?:ayer|hoy|anteayer|manana) al?)\b/.test(n)||
      /^por (?:estado|dia|semana|mes)\b/.test(n);
  }
  function esAnotacion(q){return /^\s*(?:anota(?:r)?|(?:registra(?:r)?|agrega(?:r)?|a[nñ]ade(?:r)?)\s+(?:una |la )?anotaci[oó]n)(?:\s|[:;,]|$)/iu.test(q);}

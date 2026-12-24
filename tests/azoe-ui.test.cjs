@@ -101,6 +101,14 @@ async function run(){
  check(lastBody.pregunta==='Compara restauraciones este mes con el mes pasado'&&blocked&&remoteCalls===rc&&localCalls===lc,'failed comparison cannot retain old target');fail=false; $('azoe-close').events.click();await $('azoe-launch').events.click();
  await send('SPV 2790');rc=remoteCalls;lc=localCalls;next=()=>{next=null;return make('Selección de restauraciones','No ampliada');};
  await send('Excluye SPV 5394000002791');check(lastBody.pregunta==='Excluye SPV 5394000002791'&&lastBody.contextoBloqueado&&remoteCalls===rc&&localCalls===lc,'selection refinement is never a local record lookup');
+ await send('SPV 2790');rc=remoteCalls;lc=localCalls;
+ next=()=>{next=null;return make('Recuento de restauraciones','Rango');};
+ await send('restauraciones entre el 1 de enero de 2026 hasta hoy');
+ check(lastBody.pregunta==='restauraciones entre el 1 de enero de 2026 hasta hoy'&&lastBody.contextoBloqueado&&remoteCalls===rc&&localCalls===lc,'natural range goes directly to server and blocks old anchor');
+ await send('SPV 2790');rc=remoteCalls;lc=localCalls;fail=true;
+ await send('Muéstrame la lista de restauraciones entre ayer y hoy');
+ check(lastBody.pregunta==='Muéstrame la lista de restauraciones entre ayer y hoy'&&lastBody.contextoBloqueado&&remoteCalls===rc&&localCalls===lc,'natural list blocks old anchor even on network failure');
+ fail=false;$('azoe-close').events.click();await $('azoe-launch').events.click();
  const before=requests;$('azoe-question').value='SPV 2790';$('azoe-form').events.submit({preventDefault(){}});$('azoe-form').events.submit({preventDefault(){}});await flush();
  check(requests===before+1,'simultaneous submissions only one request');
  console.log(checks+' comprobaciones de Azoe UI correctas (DOM y red simulados).');

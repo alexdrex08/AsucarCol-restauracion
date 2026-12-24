@@ -25,3 +25,29 @@ mvn spring-boot:run -Dspring-boot.run.arguments="--app.aurora.glass-beta=true"
 ```
 
 P3: consultas de marcaciones y presupuesto comercial. P4 clientes/reportes/exportaciones; P5 calidad de respuestas. Escritura sobre conjunto explícito queda en 6.7, subordinada a planificación, revalidación y confirmación.
+
+## P2.1 — frases naturales y guía de validación
+Resultado P2 a14c4d9: el usuario informó 17/17, incluidas Maven y LAB; además detectó que «restauraciones entre el 1 de enero de 2026 hasta hoy» era rechazada. Se corrige antes de iniciar P3. La fecha relativa se resuelve una única vez con la fecha del servidor; se aceptan artículos, «entre… y/hasta…», «desde… hasta/a…», «de/del… a/al/hasta…», con fechas completas o días relativos. Los rangos cortos del mismo mes explícito también admiten artículos. Una fecha absoluta requiere año, ambos límites deben estar indicados, ordenados y caber en 371 días inclusivos. Hoy es parcial. No se infieren límites omitidos. Se reconocen expresiones de recuento como «hay», «se han registrado» y «he hecho» (esta última propia). La frase de nueva lista explícita no se confunde con una referencia contextual y bloquea el SPV anterior incluso si falla la red.
+
+Sentencias para probar en LAB (sustituir nombres por clientes existentes y fechas cuando corresponda):
+
+| Sentencia | Resultado esperado |
+| --- | --- |
+| Restauraciones entre el 1 de enero de 2026 hasta hoy | Total por fecha de creación, periodo parcial |
+| Cuántas restauraciones hay desde ayer hasta hoy | Total de dos días |
+| Cuántas restauraciones he subido desde el 1 de diciembre de 2026 hasta hoy | Total propio |
+| Cuántas restauraciones he hecho en Garantía desde ayer hasta hoy | Total propio, estado actual Garantía |
+| Muéstrame la lista de restauraciones entre ayer y hoy | Lista explícita, nueva captura |
+| Lista de restauraciones en Tienda de los últimos 7 días | Listado de estado actual Tienda |
+| Lista de restauraciones en Tienda de los últimos 7 días del cliente Héctor | Filtro cliente solo si es inequívoco |
+| Restauraciones por mes desde el 1 de enero de 2026 hasta hoy | Desglose mensual |
+| Restauraciones por semana de los últimos 30 días | Desglose semanal |
+| Restauraciones por día de los últimos 7 días | Desglose diario |
+| Restauraciones por estado este mes | Desglose por estado actual |
+| Compara mis restauraciones de noviembre de 2026 con octubre de 2026 | Comparación completa propia |
+| Compara restauraciones este mes con el mes pasado | Días terminados equivalentes |
+| Entre hoy y ayer (con prefijo Restauraciones) | Aclaración; no consulta |
+
+Secuencia contextual: contar un rango, preguntar «Y por estado», volver a «Ver lista» y «Seleccionar página actual» (o conjunto completo disponible). Después emplear «Cuántas quedaron», «Cuántas de la selección están en Tienda», «Excluye SPV [completo]», «Solo SPV [completo]» (referencias reales de la selección) y «Ver selección». Intentar cambiar esas restauraciones debe seguir bloqueado.
+
+Evidencia P2.1: 138 comprobaciones puras Java, 39 UI simuladas y 58/58 suites JS. Sintaxis cambios Java comprobada. AzoeAdvancedRestorationTest, prueba de servicio adicional y LAB pendientes de validación del usuario. Rama experimental solamente.
