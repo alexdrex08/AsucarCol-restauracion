@@ -4,6 +4,7 @@ const src=fs.readFileSync(path.join(__dirname,'../asurasCol/src/main/resources/s
 let checks=0;const check=(v,m)=>{assert.ok(v,m);checks++;};
 class Element{
  constructor(){this.children=[];this.dataset={};this.className='';this.classList={add(){},remove(){}};this.hidden=false;this.textContent='';this.value='';this.events={};}
+ get childElementCount(){return this.children.length;}
  append(...nodes){this.children.push(...nodes);}
  replaceChildren(...nodes){this.children=nodes;}
  setAttribute(){}
@@ -84,6 +85,22 @@ async function run(){
  await send('confirmar');check(events.at(-1).detail.change.restauraciones[0]===2,'annotation triggers Live Sync');
  rc=remoteCalls;lc=localCalls;await send('anota SPV 9999: Nota');
  check(remoteCalls===rc&&localCalls===lc&&lastBody.contextoBloqueado,'explicit annotation SPV invalidates prior anchor');
+ await send('SPV 2790');rc=remoteCalls;lc=localCalls;
+ next=()=>{next=null;return make('Lista de restauraciones','Rango',[{etiqueta:'SPV 5394000002791',valor:'Referencia'}]);};
+ await send('Lista de restauraciones de los últimos 7 días');
+ check(lastBody.contextoBloqueado&&remoteCalls===rc&&localCalls===lc,'advanced list goes only to server and blocks old SPV');
+ next=()=>{next=null;return make('Selección de restauraciones','Conjunto',[{etiqueta:'SPV 5394000002791',valor:'Referencia'}]);};
+ await send('Seleccionar página actual');
+ check(lastBody.pregunta==='Seleccionar página actual'&&blocked,'page selection remains server-side');
+ const find=(el,cls)=>el.className===cls?el:el.children.map(x=>find(x,cls)).find(Boolean);
+ const spvButton=find($('azoe-log').children.at(-1),'azoe-result-spv');
+ check(!!spvButton,'selection renders explicit SPV button');await spvButton.onclick();await flush();
+ check(lastBody.pregunta==='SPV 5394000002791','click establishes an explicit new target');
+ await send('SPV 2790');fail=true;rc=remoteCalls;lc=localCalls;
+ await send('Compara restauraciones este mes con el mes pasado');
+ check(lastBody.pregunta==='Compara restauraciones este mes con el mes pasado'&&blocked&&remoteCalls===rc&&localCalls===lc,'failed comparison cannot retain old target');fail=false; $('azoe-close').events.click();await $('azoe-launch').events.click();
+ await send('SPV 2790');rc=remoteCalls;lc=localCalls;next=()=>{next=null;return make('Selección de restauraciones','No ampliada');};
+ await send('Excluye SPV 5394000002791');check(lastBody.pregunta==='Excluye SPV 5394000002791'&&lastBody.contextoBloqueado&&remoteCalls===rc&&localCalls===lc,'selection refinement is never a local record lookup');
  const before=requests;$('azoe-question').value='SPV 2790';$('azoe-form').events.submit({preventDefault(){}});$('azoe-form').events.submit({preventDefault(){}});await flush();
  check(requests===before+1,'simultaneous submissions only one request');
  console.log(checks+' comprobaciones de Azoe UI correctas (DOM y red simulados).');

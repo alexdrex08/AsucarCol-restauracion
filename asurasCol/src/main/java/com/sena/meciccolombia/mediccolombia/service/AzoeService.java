@@ -54,7 +54,7 @@ public class AzoeService {
         private Tema tema=Tema.GENERAL;
         private int varianteSocial, varianteTrato;
         public synchronized Tema tema(){return tema;}
-        private void cancelarConsulta(){nombrePendiente=null;venceNombre=null;venceOpciones=null;opciones=List.of();actual=null;pendiente=null;consultaFecha=null;preguntaRecuento=null;marcacion=null;fechaMarcacion=null;filtroRest=null;paginaRest=0;dominio="";listadoEspecial=null;paginaEspecial=0;numeroPendiente=null;venceNumero=null;busquedaPendiente=null;venceBusqueda=null;flujo.limpiar();}
+        private void cancelarConsulta(){invalidarResultados();observadoRest=null;nombrePendiente=null;venceNombre=null;venceOpciones=null;opciones=List.of();actual=null;pendiente=null;consultaFecha=null;preguntaRecuento=null;marcacion=null;fechaMarcacion=null;filtroRest=null;paginaRest=0;dominio="";listadoEspecial=null;paginaEspecial=0;numeroPendiente=null;venceNumero=null;busquedaPendiente=null;venceBusqueda=null;flujo.limpiar();}
         private Long usuarioId;
         private String usuarioNombre;
         private String tratoNombre;
@@ -62,6 +62,20 @@ public class AzoeService {
         private String nombreTrato(){return tratoNombre==null?AzoeTrato.nombre(null,usuarioNombre):tratoNombre;}
         private AzoeRecuento.Filtro filtroRest;
         private int paginaRest;
+        private AzoeQueryContract.Observed observadoRest;
+        private long revisionResultados;
+        private AzoeResultSelection.Snapshot resultadoPagina,resultadoCompleto;
+        private AzoeResultSelection.Selection seleccionResultados;
+        private int paginaSeleccion;
+        private void invalidarResultados(){revisionResultados++;resultadoPagina=null;resultadoCompleto=null;seleccionResultados=null;paginaSeleccion=0;}
+        private boolean hayResultados(){return resultadoPagina!=null||resultadoCompleto!=null||seleccionResultados!=null;}
+        private boolean seleccionVigente(Instant ahora){return seleccionResultados!=null&&seleccionResultados.snapshot().revision()==revisionResultados&&seleccionResultados.snapshot().live(ahora);}
+        private void caducarResultados(Instant ahora){
+            if(resultadoPagina!=null&&!resultadoPagina.live(ahora)||resultadoCompleto!=null&&!resultadoCompleto.live(ahora)||
+                    seleccionResultados!=null&&!seleccionVigente(ahora)){
+                invalidarResultados();referenciaBloqueada=true;
+            }
+        }
         private String preguntaRecuento;
         private String listadoEspecial;
         private int paginaEspecial;
@@ -77,6 +91,7 @@ public class AzoeService {
         private Respuesta saludo(){return bienvenida(nombreTrato());}
         public synchronized Vista vista(){return vista(Instant.now());}
         synchronized Vista vista(Instant ahora){
+            caducarResultados(ahora);
             if(flujo.paso!=null&&(flujo.vence==null||!ahora.isBefore(flujo.vence))){
                 flujo.limpiar();
                 guardar("Operación caducada",texto("Operación no ejecutada","La operación caducó. Iníciala nuevamente; no se modificó ningún registro por esta caducidad.",List.of()));
@@ -142,13 +157,18 @@ public class AzoeService {
         if(pregunta==null||pregunta.isBlank()||pregunta.length()>1200)throw new IllegalArgumentException("Escribe una consulta de hasta 1200 caracteres.");
         synchronized(c){
             c.hoyConsulta=hoy;
+            c.caducarResultados(Instant.now());
             String efectiva=pregunta.trim();
             boolean libre=c.flujo.paso==null;
             Respuesta r=null;
             AzoeContexto.Cambio explicito=null;
             AzoeAnotacion.Solicitud anotacionExplicita=null;
             boolean corregirSegundaParte=false;
-            if(libre){
+            if(libre&&AzoeAdvancedRestoration.mutationOnSet(efectiva,c.hayResultados()||c.dominio.equals("recuento"))){
+                c.referenciaBloqueada=true;
+                r=texto("Operación no ejecutada","La selección de resultados es de solo lectura en esta versión. Para cambiar estados o anotar, indica explícitamente los SPV y utiliza la confirmación existente.",List.of("Ver selección","Consultar restauración por SPV"));
+            }
+            if(libre&&r==null){
                 String aclaracion=AzoeIntent.fold(efectiva);
                 if(c.nombrePendiente!=null){
                     String nombre=c.nombrePendiente;
@@ -252,7 +272,7 @@ public class AzoeService {
             if(r==null&&libre&&AzoeHotfix.posibleEscritura(efectiva))
                 r=texto("Aclaremos la instrucción","No entendí el cambio solicitado. Escribe de nuevo la instrucción; no modifiqué ningún registro.",List.of("Cambiar su estado a tienda","Consultar restauración por SPV"));
             if(r==null)r=resolver(c,efectiva,periodo,fechaElegida,hoy);
-            else if(!respuestaPrevia&&!"Aclaremos la instrucción".equals(r.titulo())) {c.opciones=List.of();c.actual=null;c.pendiente=null;c.consultaFecha=null;c.filtroRest=null;c.preguntaRecuento=null;c.listadoEspecial=null;c.numeroPendiente=null;c.venceNumero=null;c.dominio="";c.tema="venta".equals(c.flujo.tipo)||r.titulo().contains("Marcaciones")?Tema.MARCACIONES:"restauracion".equals(c.flujo.tipo)||r.titulo().contains("Estado")?Tema.RESTAURACIONES:c.tema;}
+            else if(!respuestaPrevia&&!"Aclaremos la instrucción".equals(r.titulo())) {c.invalidarResultados();c.observadoRest=null;c.opciones=List.of();c.actual=null;c.pendiente=null;c.consultaFecha=null;c.filtroRest=null;c.preguntaRecuento=null;c.listadoEspecial=null;c.numeroPendiente=null;c.venceNumero=null;c.dominio="";c.tema="venta".equals(c.flujo.tipo)||r.titulo().contains("Marcaciones")?Tema.MARCACIONES:"restauracion".equals(c.flujo.tipo)||r.titulo().contains("Estado")?Tema.RESTAURACIONES:c.tema;}
 
             if(corregirSegundaParte&&r.titulo().startsWith("Restauración "))
                 r=r.conMensaje(r.mensaje()+" No entendí la segunda parte. Conserva este SPV y vuelve a escribir el cambio o la consulta. No ejecuté ninguna modificación.");
@@ -286,13 +306,24 @@ public class AzoeService {
         // Una cortesía seguida de una consulta no debe consumir la pregunta.
         pregunta=pregunta.replaceFirst("(?iu)^\\s*[¡¿]?(?:(?:muchas |mil )?gracias(?: azoe)?|perfecto|genial|listo)[!,.\\s]+","").trim();
         n=normalizar(pregunta);
+        String sinReformular=pregunta;
         pregunta=AzoeComprension.reformular(pregunta,c.dominio);n=normalizar(pregunta);
+        // The advanced read grammar must run before name and SPV heuristics. A result
+        // selection is never an individual restoration or an implicit write target.
+        var seleccion=AzoeAdvancedRestoration.selection(sinReformular,c.hayResultados());
+        if(seleccion!=null)return responderConjunto(c,seleccion,Instant.now());
+        boolean previoRest=c.filtroRest!=null&&c.dominio.equals("recuento");
+        if(AzoeAdvancedRestoration.candidate(pregunta,previoRest))return responderAvanzada(c,pregunta,hoy);
+        // The next business turn invalidates the old capture. Pagination is a new
+        // read and captures its own revision. Social turns have already returned.
+        c.invalidarResultados();
+        if(!n.matches("^(ver lista|ver la lista|mostrar lista|mostrar la lista|muestrame la lista|siguiente pagina|pagina siguiente|anterior pagina|pagina anterior|si|si por favor|muestramelas|muestramelos|muestrame|verlas)$"))c.observadoRest=null;
         // Workspace is local to the current browser. Never infer its live state from business context.
         if(tiene(n,"ventana|ventanas|workspace|dock")&&!tiene(n,"ventana de tiempo"))
             return texto("Aurora Workspace","Las ventanas pertenecen a tu espacio de trabajo local. Consulta su capacidad y estado desde el chat de la página; no puedo deducirlos de los registros de negocio.",List.of("¿Cuántas ventanas puedo tener abiertas?","¿Qué ventanas tengo?"));
         if(tiene(n,"elimina|eliminar|borra|borrar|modifica|modificar|registra|registrar|guarda|guardar|actualiza|actualizar|cambia el estado"))
             return texto("Solo consultas","Para operaciones compatibles usa «cambiar estado SPV 1234» o «hoy vendí 15 marcaciones». Otras acciones se hacen desde formularios.",INICIO);
-        if(n.equals("ayuda")||n.equals("que puedes hacer")||AzoeComprension.esCapacidad(n))return texto("Así puedo ayudarte","Consulto datos de Asuras y relaciono preguntas sucesivas mediante reglas. Puedo conservar una fecha, un objetivo o una restauración mientras seguimos hablando. También administro ventanas si Workspace está activo. No soy IA. Preparo operaciones con confirmación y validaciones del servidor.",INICIO);
+        if(n.equals("ayuda")||n.equals("que puedes hacer")||AzoeComprension.esCapacidad(n))return texto("Así puedo ayudarte","Consulto datos de Asuras y relaciono preguntas sucesivas mediante reglas. Puedo conservar una fecha, un objetivo, una restauración o una selección de resultados. También consulto rangos, comparo periodos y desgloso restauraciones. También administro ventanas si Workspace está activo. No soy IA. Preparo operaciones con confirmación y validaciones del servidor.",INICIO);
         if(AzoeComprension.esContexto(n))return texto("Nuestro contexto", "Estamos en el tema de "+c.tema.name().toLowerCase(Locale.ROOT)+". "+(c.actual!=null?"Hay un registro seleccionado.":c.filtroRest!=null&&c.dominio.equals("recuento")?"Conservo los filtros del recuento.":c.marcacion!=null&&c.dominio.equals("marcacion")?"Conservo el alcance de la consulta de marcaciones.":"Puedes iniciar otra consulta."),INICIO);
         if(n.matches("^(?:que significa|que es|explica(?:me)?) (?:el )?(?:110 ?%|110|meta adicional)$"))return texto("Meta del 110%","El 110% corresponde al presupuesto base más un 10% adicional. El faltante se calcula contra ese objetivo, no sumando dos metas independientes.",List.of("¿Y para el 110%?","¿Cuánto me falta esta semana?"));
         if(n.matches("^(?:cuanto cuesta|cuanto vale|cual es (?:el )?precio de|precio de|tarifas? de) (?:la |las )?(?:marcacion(?:es)?|servicios?)(?: tipo [ab])?$"))return respuesta("Tarifas vigentes","Estas son las tarifas de los dos tipos de marcación.",List.of(dato("Tipo A",F.cop(MarcacionCalculos.TARIFA_A)),dato("Tipo B",F.cop(MarcacionCalculos.TARIFA_B))),List.of("¿A cuántas marcaciones equivalen $ 450.000?"),List.of(),false);
@@ -458,7 +489,7 @@ public class AzoeService {
         boolean recuentoNuevo=AzoeRecuento.cantidad(n)&&AzoeRecuento.tema(n)&&!marcacion(n)&&!tiene(n,"cuantos dias|cuantas horas|cuanto tiempo");
         boolean contextoCliente=c.actual!=null&&c.actual.clase().equals("cliente")&&c.dominio.equals("cliente")&&(tiene(n,"tiene|de este cliente|del cliente|sus")||n.equals("muestrame las restauraciones")||n.equals("lista de restauraciones"));
         if((seguimientoRest||recuentoNuevo)&&!contextoCliente){
-            c.tema=Tema.RESTAURACIONES;c.consultaFecha=null;
+            c.tema=Tema.RESTAURACIONES;c.consultaFecha=null;c.referenciaBloqueada=true;
             // Para un cliente explícito se utiliza su ID real, nunca se convierte un nombre en un recuento global.
             final String consulta=n;
             var coincidencias=clientes.listar().stream().filter(x->nombreEn(consulta,x.getNombreCliente())).toList();
@@ -474,6 +505,7 @@ public class AzoeService {
                 return respuesta("Aclaremos la consulta",consultaRest.error(),List.of(),List.of(),List.of(),consultaRest.pedirFecha());
             }
             c.preguntaRecuento=null;c.consultaFecha=null;
+            c.observadoRest=null;
             return recuento(c,consultaRest.filtro(),0,AzoeRecuento.lista(n));
         }
         String nombrePosible=AzoeIntent.possibleName(pregunta);
@@ -651,9 +683,223 @@ public class AzoeService {
         return new Respuesta(tipo.equals("observaciones")?"Restauraciones con observación":tipo.equals("incompletos")?"Clientes con contacto incompleto":"Lista de clientes",
             "Total: "+F.entero(total)+". Página "+(pagina+1)+". "+(tipo.equals("incompletos")?"Se considera incompleto si falta teléfono o correo; la dirección no se exige.":""),datos,opts,sugerencias,enlaces,false);
     }
+    private Respuesta aclararAvanzada(String mensaje){
+        return texto("Aclaremos la consulta",mensaje,List.of("¿Cuántas restauraciones he subido hoy?","Lista de restauraciones de los últimos 7 días"));
+    }
+    private AzoeRecuento.Estado estadoConsulta(String nombre){
+        if(nombre==null||nombre.isBlank())return null;
+        String alias=switch(normalizar(nombre)){
+            case "devueltas","devueltos","devuelta","devuelto","taller","devolucion taller"->"devuelto taller";
+            case "entregadas","entregados"->"entregado";
+            case "finalizadas","finalizados","cerradas"->"finalizado";
+            case "abandonadas","abandonados"->"abandono";
+            case "borradores"->"borrador";
+            default->AzoeLotes.aliasDestino(normalizar(nombre));
+        };
+        var estados=restauraciones.estadosAzoe();
+        var exactos=estados.stream().filter(e->e.id()!=null&&e.id()>0&&mismoNombre(e.nombre(),alias)).toList();
+        if(exactos.size()==1)return exactos.get(0);
+        return null;
+    }
+    private static AzoeRecuento.Filtro conFechas(AzoeRecuento.Filtro base,AzoeQueryContract.Slice intervalo){
+        return new AzoeRecuento.Filtro(base.usuario(),base.estado(),base.nombreEstado(),intervalo.from(),intervalo.untilExclusive().minusDays(1),base.cliente());
+    }
+    private static String rango(AzoeQueryContract.Slice intervalo){
+        return fecha(intervalo.from())+" al "+fecha(intervalo.untilExclusive().minusDays(1));
+    }
+    private static String filtroTexto(AzoeRecuento.Filtro f){
+        return (f.usuario()==null?"Registros del sistema":"Registradas por ti")+(f.nombreEstado()==null?"":" · Estado actual: "+f.nombreEstado())+(f.cliente()==null?"":" · Cliente filtrado");
+    }
+    private Respuesta responderAvanzada(Conversacion c,String pregunta,LocalDate hoy){
+        var previo=c.dominio.equals("recuento")?c.filtroRest:null;
+        if(previo!=null&&c.observadoRest!=null)
+            previo=conFechas(previo,c.observadoRest.requested().dates());
+        c.cancelarConsulta();c.referenciaBloqueada=true;c.tema=Tema.RESTAURACIONES;
+        var parsed=AzoeAdvancedRestoration.parse(pregunta,hoy,previo);
+        if(parsed.error()!=null)return aclararAvanzada(parsed.error());
+        var req=parsed.request();
+        Long usuario=req.own()==null?(req.followup()&&previo!=null?previo.usuario():null):req.own()?c.usuarioId:null;
+        if(c.usuarioId==null)return aclararAvanzada("No puedo comprobar tu sesión para consultar estos resultados.");
+        Long estado=null,clienteId=null;String nombreEstado=null;
+        if(req.followup()&&previo!=null){estado=previo.estado();nombreEstado=previo.nombreEstado();clienteId=previo.cliente();}
+        if(req.state()!=null){
+            if(req.state().isBlank()){estado=null;nombreEstado=null;}
+            else {
+                var e=estadoConsulta(req.state());
+                if(e==null)return aclararAvanzada("No identifiqué ese estado actual. Indica un estado registrado, por ejemplo Tienda o Garantía.");
+                estado=e.id();nombreEstado=e.nombre();
+            }
+        }
+        if(req.client()!=null){
+            var matches=clientes.listar().stream().filter(x->x.getId()!=null&&AzoeIntent.matchesName(req.client(),x.getNombreCliente())).toList();
+            if(matches.size()!=1)return aclararAvanzada(matches.isEmpty()?"No encontré ese cliente. Revisa su nombre.":"Hay varios clientes con ese nombre. Escribe su nombre completo; no haré una consulta global.");
+            clienteId=matches.get(0).getId();
+        }
+        // The same server-selected scope as the existing restoration read endpoint.
+        // No authorization predicate is sourced from the browser.
+        var filtros=new AzoeQueryContract.RestorationFilters(usuario==null?AzoeQueryContract.Owner.AUTHORIZED:AzoeQueryContract.Owner.OWN,estado,clienteId);
+        var metric=req.list()?AzoeQueryContract.Metric.RESTORATIONS_LIST:AzoeQueryContract.Metric.RESTORATIONS_COUNT;
+        var query=new AzoeQueryContract.Query(metric,req.period(),filtros,req.group(),req.list()?new AzoeQueryContract.Page(0,AzoeQueryContract.Order.NEWEST_FIRST):null);
+        if(AzoeQueryContract.plan(query,q->c.usuarioId!=null).outcome()!=AzoeCapabilityCatalog.Outcome.READY)return aclararAvanzada("No pude validar tu sesión para esta consulta.");
+        var f=new AzoeRecuento.Filtro(usuario,estado,nombreEstado,null,null,clienteId);
+        if(req.comparison()!=null){
+            var comparacion=AzoeQueryContract.compare(req.period(),req.baseline(),req.comparison(),hoy);
+            if(comparacion.isEmpty())return aclararAvanzada("No hay dos intervalos completos o días terminados equivalentes para comparar. Indica otros periodos.");
+            var comp=comparacion.get();
+            long a=restauraciones.contarAzoe(conFechas(f,comp.currentRead())),b=restauraciones.contarAzoe(conFechas(f,comp.baselineRead()));
+            if(a<0||b<0)return aclararAvanzada("No pude verificar los totales.");
+            var d=new ArrayList<Dato>();
+            d.add(dato("Primer periodo",rango(comp.currentRead())));d.add(dato("Restauraciones · primero",F.entero(a)));
+            d.add(dato("Segundo periodo",rango(comp.baselineRead())));d.add(dato("Restauraciones · segundo",F.entero(b)));
+            BigDecimal delta=BigDecimal.valueOf(a).subtract(BigDecimal.valueOf(b));
+            d.add(dato("Diferencia",delta.signum()>0?"+"+F.entero(a-b):F.entero(a-b)));
+            d.add(dato("Variación",b==0?"No calculable (base cero)":delta.multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(b),2,RoundingMode.HALF_UP).toPlainString()+" %"));
+            d.add(dato("Filtros",filtroTexto(f)));
+            String modo=comp.mode()==AzoeQueryContract.ComparisonMode.COMPLETE_PERIODS?"periodos completos":"igual número de días terminados (no incluye hoy)";
+            return respuesta("Comparación de restauraciones","Comparé "+modo+" por fecha de creación y estado actual. El primer periodo "+(a==b?"tiene la misma cantidad que el segundo.":a>b?"tiene más registros que el segundo.":"tiene menos registros que el segundo."),d,List.of("¿Cuántas restauraciones he subido hoy?"),List.of(),false);
+        }
+        var observado=AzoeQueryContract.observe(req.period(),hoy);
+        if(observado.coverage()==AzoeQueryContract.Coverage.NOT_STARTED)return texto("Periodo no iniciado","Ese periodo aún no comienza. No lo interpreto como cero restauraciones.",List.of("¿Cuántas restauraciones he subido hoy?"));
+        f=conFechas(f,observado.readable());
+        c.observadoRest=observado;
+        if(req.group()!=AzoeQueryContract.Group.NONE)return agruparAvanzada(c,f,req.group(),observado);
+        // A count has no page capture; "ver lista" is an explicit fresh read.
+        if(!req.list()){
+            long total=restauraciones.contarAzoe(f);
+            if(total<0)return aclararAvanzada("No pude verificar el total.");
+            c.filtroRest=f;c.paginaRest=0;c.dominio="recuento";
+            return respuesta("Recuento de restauraciones","Encontré "+F.entero(total)+(total==1?" restauración registrada.":" restauraciones registradas.")+" "+detallePeriodo(observado),
+                    List.of(dato("Total",F.entero(total)),dato("Alcance",filtroTexto(f))),total>0?List.of("Ver lista","Y por estado"):List.of("Y por estado"),List.of(),false);
+        }
+        return recuento(c,f,0,true);
+    }
+    private static String detallePeriodo(AzoeQueryContract.Observed observado){
+        return "Periodo de creación solicitado: "+fecha(observado.requested().from())+" al "+fecha(observado.requested().through())+
+                ". "+(observado.coverage()==AzoeQueryContract.Coverage.PARTIAL?"Datos hasta "+fecha(observado.asOf())+" (día en curso, periodo parcial).":"Periodo completo.");
+    }
+    private Respuesta agruparAvanzada(Conversacion c,AzoeRecuento.Filtro f,AzoeQueryContract.Group grupo,AzoeQueryContract.Observed observado){
+        var datos=new ArrayList<Dato>();long total=0;
+        if(grupo==AzoeQueryContract.Group.CURRENT_STATE){
+            for(var g:restauraciones.gruposEstadoAzoe(f)){
+                if(g.total()<0)throw new IllegalStateException("Recuento inválido.");
+                datos.add(dato(g.nombre(),F.entero(g.total())));total=Math.addExact(total,g.total());
+            }
+        }else{
+            var agrupados=new LinkedHashMap<LocalDate,Long>();
+            for(LocalDate dia=f.desde();!dia.isAfter(f.hasta());dia=dia.plusDays(1)){
+                LocalDate k=grupo==AzoeQueryContract.Group.DAY?dia:grupo==AzoeQueryContract.Group.WEEK?MarcacionCalculos.inicioSemana(dia):dia.withDayOfMonth(1);
+                agrupados.putIfAbsent(k,0L);
+            }
+            // Keep the chat result legible; never truncate a total or a grouped result.
+            if(agrupados.size()>53)return aclararAvanzada("El desglose supera 53 grupos visibles. Usa un rango más corto o agrupa por semana o mes.");
+            var vistos=new HashSet<LocalDate>();
+            for(var dia:restauraciones.diasAzoe(f)){
+                if(!observado.readable().contains(dia.fecha())||dia.total()<0||!vistos.add(dia.fecha()))throw new IllegalStateException("Recuento inválido.");
+                LocalDate k=grupo==AzoeQueryContract.Group.DAY?dia.fecha():grupo==AzoeQueryContract.Group.WEEK?MarcacionCalculos.inicioSemana(dia.fecha()):dia.fecha().withDayOfMonth(1);
+                agrupados.merge(k,dia.total(),Math::addExact);total=Math.addExact(total,dia.total());
+            }
+            for(var g:agrupados.entrySet()){
+                String etiqueta=grupo==AzoeQueryContract.Group.MONTH?YearMonth.from(g.getKey()).toString():grupo==AzoeQueryContract.Group.WEEK?"Semana del "+fecha(g.getKey()):fecha(g.getKey());
+                datos.add(dato(etiqueta,F.entero(g.getValue())));
+            }
+        }
+        datos.add(0,dato("Total",F.entero(total)));datos.add(1,dato("Alcance",filtroTexto(f)));
+        c.filtroRest=f;c.dominio="recuento";c.paginaRest=0;
+        String label=switch(grupo){case CURRENT_STATE->"estado actual";case DAY->"día";case WEEK->"semana";case MONTH->"mes";default->"periodo";};
+        return respuesta("Desglose de restauraciones","Agrupé por "+label+". "+detallePeriodo(observado),datos,List.of("Ver lista"),List.of(),false);
+    }
+
+    /** Captures only exact IDs/SPVs from this read; the complete set is never queried later by implication. */
+    private void capturarResultados(Conversacion c,AzoeRecuento.Filtro f,int pagina,AzoeRecuento.Pagina resultado){
+        c.invalidarResultados();
+        Instant ahora=Instant.now();
+        try {
+            var refs=resultado.filas().stream().map(x->new AzoeResultSelection.Ref(x.id(),x.spv())).toList();
+            c.resultadoPagina=new AzoeResultSelection.Snapshot(AzoeResultSelection.Scope.PAGE,pagina,resultado.total(),refs,c.revisionResultados,ahora);
+        }catch(IllegalArgumentException|NullPointerException ex){return;}
+        if(resultado.total()>AzoeResultSelection.MAX_ALL)return;
+        try{
+            var refs=restauraciones.referenciasAzoe(f);
+            // Compare the exact visible slice too. Concurrent/inconsistent reads cannot
+            // create a full snapshot that contradicts the page the user actually saw.
+            int offset=pagina*AzoeQueryContract.PAGE_SIZE;
+            if(refs==null||refs.size()!=resultado.total()||offset>refs.size()||
+                    !refs.subList(offset,Math.min(offset+AzoeQueryContract.PAGE_SIZE,refs.size())).equals(c.resultadoPagina.records()))return;
+            c.resultadoCompleto=new AzoeResultSelection.Snapshot(AzoeResultSelection.Scope.ALL,null,resultado.total(),refs,c.revisionResultados,ahora);
+        }catch(IllegalArgumentException|NullPointerException ex){/* Page remains valid; do not offer ALL. */}
+    }
+    private Respuesta elegirAlcance(Conversacion c,String mensaje){
+        var s=new ArrayList<String>();
+        if(c.resultadoPagina!=null)s.add("Seleccionar página actual");
+        if(c.resultadoCompleto!=null)s.add("Seleccionar conjunto completo");
+        if(s.isEmpty())s.add("Ver lista");
+        return texto("Selección de restauraciones",mensaje,s);
+    }
+    private Respuesta responderConjunto(Conversacion c,AzoeAdvancedRestoration.SelectionCommand cmd,Instant ahora){
+        c.referenciaBloqueada=true;c.actual=null;c.opciones=List.of();c.pendiente=null;
+        if(c.usuarioId==null){c.invalidarResultados();return elegirAlcance(c,"No puedo identificar tu sesión. Consulta de nuevo después de iniciar sesión.");}
+        if(cmd.action()==AzoeAdvancedRestoration.Action.PAGE||cmd.action()==AzoeAdvancedRestoration.Action.ALL){
+            var snap=cmd.action()==AzoeAdvancedRestoration.Action.PAGE?c.resultadoPagina:c.resultadoCompleto;
+            if(snap==null)return elegirAlcance(c,cmd.action()==AzoeAdvancedRestoration.Action.ALL?
+                    "No hay un conjunto completo capturado. Si supera 200, reduce los filtros; no seleccionaré las coincidencias de otras páginas por mi cuenta.":"No tengo una página vigente. Consulta la lista nuevamente.");
+            try{c.seleccionResultados=AzoeResultSelection.start(snap,c.revisionResultados,ahora);c.paginaSeleccion=0;return mostrarConjunto(c,"Seleccioné el alcance que indicaste.",true);}
+            catch(IllegalArgumentException ex){c.invalidarResultados();return elegirAlcance(c,"El resultado caducó o fue sustituido. Consulta la lista de nuevo.");}
+        }
+        if(!c.seleccionVigente(ahora))return elegirAlcance(c,"Primero elige página actual o conjunto completo de una lista vigente.");
+        switch(cmd.action()){
+            case EXCLUDE,ONLY -> {
+                try{
+                    int anterior=c.seleccionResultados.records().size();
+                    var actual=cmd.action()==AzoeAdvancedRestoration.Action.EXCLUDE?
+                            AzoeResultSelection.except(c.seleccionResultados,cmd.spvs(),c.revisionResultados,ahora):
+                            AzoeResultSelection.only(c.seleccionResultados,cmd.spvs(),c.revisionResultados,ahora);
+                    c.seleccionResultados=actual;c.paginaSeleccion=0;
+                    return mostrarConjunto(c,"Ajusté la selección: "+(anterior-actual.records().size())+" registros retirados, sin modificar restauraciones.",true);
+                }catch(IllegalArgumentException ex){return mostrarConjunto(c,"Algún SPV no pertenece a la selección actual. No cambié su alcance; verifica el SPV completo.",false);}
+            }
+            case COUNT_STATE -> {
+                var e=estadoConsulta(cmd.state());
+                if(e==null)return mostrarConjunto(c,"Indica un estado actual válido para contar dentro de la selección.",false);
+                var refs=c.seleccionResultados.records();
+                var actual=refs.isEmpty()?List.<AzoeRecuento.EstadoReferencia>of():restauraciones.estadosReferenciasAzoe(refs.stream().map(AzoeResultSelection.Ref::id).toList());
+                var mapa=new HashMap<Long,AzoeRecuento.EstadoReferencia>();
+                for(var row:actual)mapa.put(row.id(),row);
+                if(actual.size()!=refs.size()||mapa.size()!=refs.size()||refs.stream().anyMatch(r->!mapa.containsKey(r.id())||!Objects.equals(mapa.get(r.id()).spv(),r.spv()))){
+                    c.invalidarResultados();return elegirAlcance(c,"Uno o más registros cambiaron de identidad o ya no están disponibles. Consulta nuevamente la lista.");
+                }
+                long cantidad=actual.stream().filter(r->Objects.equals(r.estado(),e.id())).count();
+                return respuesta("Selección de restauraciones","Consulté el estado actual de los mismos registros, sin añadir nuevas coincidencias.",
+                        List.of(dato("Seleccionadas",F.entero(refs.size())),dato("En "+e.nombre(),F.entero(cantidad))),List.of("Ver selección","¿Cuántas quedaron?"),List.of(),false);
+            }
+            case NEXT -> {if((c.paginaSeleccion+1L)*AzoeQueryContract.PAGE_SIZE<c.seleccionResultados.records().size())c.paginaSeleccion++;return mostrarConjunto(c,"Página de la selección capturada.",true);}
+            case PREVIOUS -> {c.paginaSeleccion=Math.max(0,c.paginaSeleccion-1);return mostrarConjunto(c,"Página de la selección capturada.",true);}
+            case SHOW -> {return mostrarConjunto(c,"Estos son los SPV de tu selección capturada.",true);}
+            case COUNT -> {return mostrarConjunto(c,"Esta cantidad corresponde a la selección exacta, no a una búsqueda nueva.",false);}
+            default -> {return elegirAlcance(c,"Indica el alcance (página o conjunto completo) o usa SPV completos para ajustar la selección. No cambié la selección actual.");}
+        }
+    }
+    private Respuesta mostrarConjunto(Conversacion c,String mensaje,boolean listar){
+        var sel=c.seleccionResultados;var refs=sel.records();var snap=sel.snapshot();
+        var datos=new ArrayList<Dato>();datos.add(dato("Alcance",snap.scope()==AzoeResultSelection.Scope.PAGE?"Página "+(snap.pageIndex()+1)+" capturada":"Conjunto completo capturado"));
+        datos.add(dato("Total de la consulta",F.entero(snap.total())));datos.add(dato("Seleccionadas",F.entero(refs.size())));
+        var sugerencias=new ArrayList<String>();
+        if(listar){
+            int inicio=c.paginaSeleccion*AzoeQueryContract.PAGE_SIZE;
+            for(var ref:refs.subList(inicio,Math.min(inicio+AzoeQueryContract.PAGE_SIZE,refs.size())))datos.add(dato("SPV "+ref.spv(),"Referencia de la selección"));
+            if(c.paginaSeleccion>0)sugerencias.add("Página anterior de selección");
+            if(inicio+AzoeQueryContract.PAGE_SIZE<refs.size())sugerencias.add("Página siguiente de selección");
+            if(refs.size()>AzoeQueryContract.PAGE_SIZE)mensaje+=" Página "+(c.paginaSeleccion+1)+" de la selección.";
+        }else sugerencias.add("Ver selección");
+        sugerencias.add("¿Cuántas quedaron?");
+        if(!refs.isEmpty())sugerencias.add("¿Cuántas de la selección están en Tienda?");
+        return respuesta("Selección de restauraciones",mensaje+" Solo lectura; vigencia de cinco minutos desde la captura.",datos,sugerencias,List.of(),false);
+    }
+
     private Respuesta recuento(Conversacion c,AzoeRecuento.Filtro f,int pagina,boolean listar){
+        c.invalidarResultados();c.referenciaBloqueada=true;
+        if(pagina<0||pagina>10_000)return aclararAvanzada("La página está fuera del límite admitido.");
         var resultado=restauraciones.consultarAzoe(f,pagina);
-        if(pagina>0&&resultado.filas().isEmpty()){pagina=0;resultado=restauraciones.consultarAzoe(f,0);}
+        if(pagina>0&&resultado.filas().isEmpty())return aclararAvanzada("No hay registros en esa página. Vuelve a consultar la lista.");
         c.filtroRest=f;c.paginaRest=pagina;c.dominio="recuento";c.tema=Tema.RESTAURACIONES;c.consultaFecha=null;c.preguntaRecuento=null;c.actual=null;c.opciones=List.of();c.pendiente=null;
         String alcance=f.usuario()==null?"en el sistema":"por ti";
         String rango=f.desde()==null?"Todo el histórico":f.desde().equals(f.hasta())?fecha(f.desde()):fecha(f.desde())+" al "+fecha(f.hasta());
@@ -662,10 +908,19 @@ public class AzoeService {
         var datos=new ArrayList<Dato>();datos.add(dato("Total",F.entero(resultado.total())));
         if(f.usuario()!=null)datos.add(dato("Usuario",c.usuarioNombre));
         if(f.cliente()!=null)datos.add(dato("Cliente","Filtro de cliente aplicado"));
+        if(c.observadoRest!=null)mensaje+=" "+detallePeriodo(c.observadoRest);
         if(listar)for(var fila:resultado.filas())datos.add(dato("SPV "+fila.spv(),fecha(fila.fecha())+" · "+fila.cliente()));
         var sugerencias=new ArrayList<String>();
         if(resultado.total()>0&&!listar){sugerencias.add("Ver lista");mensaje+=" ¿Quieres ver la lista?";}
-        if(listar){mensaje+=" Página "+(pagina+1)+" · "+resultado.filas().size()+" registros visibles.";if(pagina>0)sugerencias.add("Página anterior");if(resultado.siguiente())sugerencias.add("Página siguiente");}
+        if(listar){
+            mensaje+=" Página "+(pagina+1)+" · "+resultado.filas().size()+" registros visibles.";
+            if(pagina>0)sugerencias.add("Página anterior");if(resultado.siguiente())sugerencias.add("Página siguiente");
+            if(c.usuarioId!=null){
+                capturarResultados(c,f,pagina,resultado);
+                if(c.resultadoPagina!=null){sugerencias.add("Seleccionar página actual");mensaje+=" Puedes referirte a la página capturada durante cinco minutos.";}
+                if(c.resultadoCompleto!=null){sugerencias.add("Seleccionar conjunto completo");mensaje+=" El conjunto completo también está disponible para selección explícita.";}
+            }
+        }
         sugerencias.add("¿Cuántas restauraciones he subido hoy?");sugerencias.add("¿Cuántas están en tienda?");
         return respuesta(listar?"Lista de restauraciones":"Recuento de restauraciones",mensaje,datos,sugerencias,List.of(),false);
     }

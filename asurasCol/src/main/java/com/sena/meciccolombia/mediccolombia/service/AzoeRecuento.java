@@ -12,6 +12,11 @@ public final class AzoeRecuento {
     public record Filtro(Long usuario,Long estado,String nombreEstado,LocalDate desde,LocalDate hasta,Long cliente){}
     public record Fila(Long id,String spv,String cliente,LocalDateTime fecha){}
     public record Pagina(long total,boolean siguiente,List<Fila> filas){}
+    // Scalar projections for advanced queries; no contact or history data.
+    public record Dia(LocalDate fecha,long total){}
+    public record GrupoEstado(Long id,String nombre,long total){}
+    public record EstadoReferencia(long id,String spv,Long estado){}
+
     public record Interpretacion(Filtro filtro,String error,boolean pedirFecha){}
     public static boolean personal(String n){return tiene(n,"he subido|he registrado|he creado|he hecho|he ingresado|he cargado|he realizado|que hice yo|que registre yo|he tramitado|tramite|subi|registre|cree|hice|ingrese|cargue|realice|mis|mias|mios|por mi|yo");}
     public static boolean cantidad(String n){return tiene(n,"cuantas|cuantos|cantidad|total|numero de|cuanto hay|cuantas hay|lista|listar|listado|muestrame|mostrar");}

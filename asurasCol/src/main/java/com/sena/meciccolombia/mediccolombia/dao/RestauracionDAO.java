@@ -40,6 +40,37 @@ public interface RestauracionDAO extends JpaRepository<Restauracion, Long>, org.
     @org.springframework.data.jpa.repository.Query("select year(r.fechaCreacion), month(r.fechaCreacion), day(r.fechaCreacion), count(r) from Restauracion r where r.activo = true and r.fechaCreacion >= :start and r.fechaCreacion < :until group by year(r.fechaCreacion), month(r.fechaCreacion), day(r.fechaCreacion)")
     List<Object[]> widgetDailyCreated(@org.springframework.data.repository.query.Param("start") java.time.LocalDateTime start, @org.springframework.data.repository.query.Param("until") java.time.LocalDateTime until);
 
+    // Shared Azoe filter universe: same creation-date, owner, current-state and client
+    // semantics as consultarAzoe. All values are typed parameters, not query text.
+    String AZOE_FILTER = " where (:usuario is null or r.usuarioRegistra.id = :usuario)"
+            + " and (:estado is null or e.id = :estado)"
+            + " and (:cliente is null or r.cliente.id = :cliente)"
+            + " and (:desde is null or r.fechaCreacion >= :desde)"
+            + " and (:hasta is null or r.fechaCreacion < :hasta)";
+    String AZOE_FROM = " from Restauracion r left join r.estadoActual e";
+
+    @org.springframework.data.jpa.repository.Query("select r.id, r.numeroSpv" + AZOE_FROM + AZOE_FILTER + " order by r.fechaCreacion desc, r.id desc")
+    List<Object[]> referenciasAzoe(@org.springframework.data.repository.query.Param("usuario") Long usuario,
+            @org.springframework.data.repository.query.Param("estado") Long estado, @org.springframework.data.repository.query.Param("cliente") Long cliente,
+            @org.springframework.data.repository.query.Param("desde") java.time.LocalDateTime desde, @org.springframework.data.repository.query.Param("hasta") java.time.LocalDateTime hasta,
+            org.springframework.data.domain.Pageable limit);
+
+    @org.springframework.data.jpa.repository.Query("select e.id, e.nombre, count(r)" + AZOE_FROM + AZOE_FILTER + " group by e.id, e.nombre order by e.nombre, e.id")
+    List<Object[]> gruposEstadoAzoe(@org.springframework.data.repository.query.Param("usuario") Long usuario,
+            @org.springframework.data.repository.query.Param("estado") Long estado, @org.springframework.data.repository.query.Param("cliente") Long cliente,
+            @org.springframework.data.repository.query.Param("desde") java.time.LocalDateTime desde, @org.springframework.data.repository.query.Param("hasta") java.time.LocalDateTime hasta,
+            org.springframework.data.domain.Pageable limit);
+
+    @org.springframework.data.jpa.repository.Query("select year(r.fechaCreacion), month(r.fechaCreacion), day(r.fechaCreacion), count(r)" + AZOE_FROM + AZOE_FILTER
+            + " group by year(r.fechaCreacion), month(r.fechaCreacion), day(r.fechaCreacion) order by year(r.fechaCreacion), month(r.fechaCreacion), day(r.fechaCreacion)")
+    List<Object[]> diasAzoe(@org.springframework.data.repository.query.Param("usuario") Long usuario,
+            @org.springframework.data.repository.query.Param("estado") Long estado, @org.springframework.data.repository.query.Param("cliente") Long cliente,
+            @org.springframework.data.repository.query.Param("desde") java.time.LocalDateTime desde, @org.springframework.data.repository.query.Param("hasta") java.time.LocalDateTime hasta,
+            org.springframework.data.domain.Pageable limit);
+
+    @org.springframework.data.jpa.repository.Query("select r.id, r.numeroSpv, e.id" + AZOE_FROM + " where r.id in :ids")
+    List<Object[]> estadosReferenciasAzoe(@org.springframework.data.repository.query.Param("ids") List<Long> ids);
+
     Optional<Restauracion> findByNumeroSpv(String numeroSpv);
     List<Restauracion> findByNumeroSpvEndingWithOrderByIdAsc(String sufijo);
 

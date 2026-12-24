@@ -1,6 +1,9 @@
 package com.sena.meciccolombia.mediccolombia.service.impl;
 
 import com.sena.meciccolombia.mediccolombia.service.AzoeRecuento;
+import com.sena.meciccolombia.mediccolombia.service.AzoeQueryContract;
+import com.sena.meciccolombia.mediccolombia.service.AzoeResultSelection;
+import java.time.LocalDate;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -271,7 +274,14 @@ public class RestauracionServiceImpl implements IRestauracionService {
         @Transactional(readOnly = true)
         public AzoeRecuento.Pagina consultarAzoe(AzoeRecuento.Filtro f,int pagina) {
             if(f==null||pagina<0)throw new IllegalArgumentException("Consulta inválida.");
-            Specification<Restauracion> spec=(root,query,cb)->{
+            var resultado=restauracionDAO.findAll(filtroAzoe(f),PageRequest.of(pagina,AzoeQueryContract.PAGE_SIZE,Sort.by(Sort.Order.desc("fechaCreacion"),Sort.Order.desc("id"))));
+            return new AzoeRecuento.Pagina(resultado.getTotalElements(),resultado.hasNext(),resultado.getContent().stream()
+                .map(r->new AzoeRecuento.Fila(r.getId(),r.getNumeroSpv(),r.getCliente().getNombreCliente(),r.getFechaCreacion())).toList());
+        }
+
+        private Specification<Restauracion> filtroAzoe(AzoeRecuento.Filtro f) {
+            if(f==null)throw new IllegalArgumentException("Consulta inválida.");
+            return (root,query,cb)->{
                 List<Predicate> condiciones=new ArrayList<>();
                 if(f.usuario()!=null)condiciones.add(cb.equal(root.get("usuarioRegistra").get("id"),f.usuario()));
                 if(f.estado()!=null)condiciones.add(cb.equal(root.get("estadoActual").get("id"),f.estado()));
@@ -281,9 +291,55 @@ public class RestauracionServiceImpl implements IRestauracionService {
                 if(f.hasta()!=null)condiciones.add(cb.lessThan(fecha,f.hasta().plusDays(1).atStartOfDay()));
                 return cb.and(condiciones.toArray(new Predicate[0]));
             };
-            var resultado=restauracionDAO.findAll(spec,PageRequest.of(pagina,8,Sort.by(Sort.Order.desc("fechaCreacion"),Sort.Order.desc("id"))));
-            return new AzoeRecuento.Pagina(resultado.getTotalElements(),resultado.hasNext(),resultado.getContent().stream()
-                .map(r->new AzoeRecuento.Fila(r.getId(),r.getNumeroSpv(),r.getCliente().getNombreCliente(),r.getFechaCreacion())).toList());
+        }
+
+        @Override @Transactional(readOnly=true)
+        public long contarAzoe(AzoeRecuento.Filtro f) {
+            return restauracionDAO.count(filtroAzoe(f));
+        }
+
+        private static LocalDateTime desdeAzoe(AzoeRecuento.Filtro f) {
+            return f.desde()==null?null:f.desde().atStartOfDay();
+        }
+        private static LocalDateTime hastaAzoe(AzoeRecuento.Filtro f) {
+            return f.hasta()==null?null:f.hasta().plusDays(1).atStartOfDay();
+        }
+        private static long numero(Object o) { return ((Number)o).longValue(); }
+        private static Long idNullable(Object o) { return o==null?null:numero(o); }
+
+        @Override @Transactional(readOnly=true)
+        public List<AzoeResultSelection.Ref> referenciasAzoe(AzoeRecuento.Filtro f) {
+            var rows=restauracionDAO.referenciasAzoe(f.usuario(),f.estado(),f.cliente(),desdeAzoe(f),hastaAzoe(f),
+                    PageRequest.of(0,AzoeResultSelection.MAX_ALL+1));
+            // Do not materialize an incomplete set or synthesize a reference for legacy noncanonical SPVs.
+            if(rows.size()>AzoeResultSelection.MAX_ALL)return List.of();
+            return rows.stream().map(r->new AzoeResultSelection.Ref(numero(r[0]),(String)r[1])).toList();
+        }
+
+        @Override @Transactional(readOnly=true)
+        public List<AzoeRecuento.GrupoEstado> gruposEstadoAzoe(AzoeRecuento.Filtro f) {
+            var rows=restauracionDAO.gruposEstadoAzoe(f.usuario(),f.estado(),f.cliente(),desdeAzoe(f),hastaAzoe(f),PageRequest.of(0,101));
+            if(rows.size()>100)throw new IllegalArgumentException("Demasiados estados para el desglose.");
+            return rows.stream().map(r->new AzoeRecuento.GrupoEstado(idNullable(r[0]),r[1]==null?"Sin estado":(String)r[1],numero(r[2]))).toList();
+        }
+
+        @Override @Transactional(readOnly=true)
+        public List<AzoeRecuento.Dia> diasAzoe(AzoeRecuento.Filtro f) {
+            if(f.desde()==null||f.hasta()==null||f.hasta().isBefore(f.desde())||
+                    java.time.temporal.ChronoUnit.DAYS.between(f.desde(),f.hasta())+1>AzoeQueryContract.MAX_DAYS)
+                throw new IllegalArgumentException("Indica un rango de fechas válido.");
+            var rows=restauracionDAO.diasAzoe(f.usuario(),f.estado(),f.cliente(),desdeAzoe(f),hastaAzoe(f),PageRequest.of(0,(int)AzoeQueryContract.MAX_DAYS+1));
+            if(rows.size()>AzoeQueryContract.MAX_DAYS)throw new IllegalArgumentException("Demasiadas fechas para el desglose.");
+            return rows.stream().map(r->new AzoeRecuento.Dia(LocalDate.of(((Number)r[0]).intValue(),((Number)r[1]).intValue(),((Number)r[2]).intValue()),numero(r[3]))).toList();
+        }
+
+        @Override @Transactional(readOnly=true)
+        public List<AzoeRecuento.EstadoReferencia> estadosReferenciasAzoe(List<Long> ids) {
+            if(ids==null||ids.size()>AzoeResultSelection.MAX_ALL||ids.stream().anyMatch(id->id==null||id<=0)||
+                    ids.stream().distinct().count()!=ids.size())throw new IllegalArgumentException("Selección inválida.");
+            if(ids.isEmpty())return List.of();
+            return restauracionDAO.estadosReferenciasAzoe(ids).stream()
+                    .map(r->new AzoeRecuento.EstadoReferencia(numero(r[0]),(String)r[1],idNullable(r[2]))).toList();
         }
 
         @Override
