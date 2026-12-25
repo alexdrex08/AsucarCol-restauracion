@@ -38,7 +38,7 @@ final class AzoeAdvancedRestoration {
     record Request(AzoeQueryContract.Period period, AzoeQueryContract.Period baseline, ComparisonMode comparison,
                    Group group, boolean list, Boolean own, String state, String client, boolean followup) {}
     record Parsed(Request request,String error) {}
-    private record Time(AzoeQueryContract.Period period,int start,int end) {}
+    record Time(AzoeQueryContract.Period period,int start,int end) {}
 
     static String fold(String value) {
         return AzoeIntent.fold(value).replaceFirst("^[¿¡]+","").replaceFirst("[?!.]+$","")
@@ -199,17 +199,19 @@ final class AzoeAdvancedRestoration {
             case RANGE->null;
         };
     }
-    private static Time time(String n,LocalDate today){
+    private static Time time(String n,LocalDate today){return time(n,today,Basis.CALENDAR);}
+    /** Shared grammar, separate calendars. */
+    static Time time(String n,LocalDate today,Basis basis){
         var m=RANGE.matcher(n);
         if(m.find()){
             int a=m.group(1)!=null?1:m.group(3)!=null?3:5;
-            return new Time(range(Basis.CALENDAR,date(m.group(a),today),date(m.group(a+1),today)),m.start(),m.end());
+            return new Time(range(basis,date(m.group(a),today),date(m.group(a+1),today)),m.start(),m.end());
         }
         m=SHORT_RANGE.matcher(n);
         if(m.find()){
             int a=m.group(1)!=null?1:m.group(3)!=null?3:5;
             int month=MONTHS.indexOf(m.group(7))+1,y=Integer.parseInt(m.group(8));
-            return new Time(range(Basis.CALENDAR,LocalDate.of(y,month,Integer.parseInt(m.group(a))),LocalDate.of(y,month,Integer.parseInt(m.group(a+1)))),m.start(),m.end());
+            return new Time(range(basis,LocalDate.of(y,month,Integer.parseInt(m.group(a))),LocalDate.of(y,month,Integer.parseInt(m.group(a+1)))),m.start(),m.end());
         }
         // A malformed range must never degrade into a read of just its first date.
         if(tiene(n,"entre|desde|hasta")||DE_RANGE.matcher(n).find()||n.matches(".*\\bdel? [0-9].*\\b(?:al?|hasta)\\b.*"))throw new IllegalArgumentException();
@@ -217,29 +219,29 @@ final class AzoeAdvancedRestoration {
         if(m.find()){
             int days=Integer.parseInt(m.group(1));
             if(days<1||days>MAX_DAYS)throw new IllegalArgumentException();
-            return new Time(range(Basis.CALENDAR,today.minusDays(days-1L),today),m.start(),m.end());
+            return new Time(range(basis,today.minusDays(days-1L),today),m.start(),m.end());
         }
         // Parse a complete date before a named month included in that date.
         m=SINGLE.matcher(n);
-        if(m.find())return new Time(day(Basis.CALENDAR,date(m.group(1),today)),m.start(),m.end());
+        if(m.find())return new Time(day(basis,date(m.group(1),today)),m.start(),m.end());
         m=NAMED_MONTH.matcher(n);
-        if(m.find())return new Time(month(Basis.CALENDAR,YearMonth.of(Integer.parseInt(m.group(2)),MONTHS.indexOf(m.group(1))+1)),m.start(),m.end());
+        if(m.find())return new Time(month(basis,YearMonth.of(Integer.parseInt(m.group(2)),MONTHS.indexOf(m.group(1))+1)),m.start(),m.end());
         m=NAMED_YEAR.matcher(n);
-        if(m.find())return new Time(year(Basis.CALENDAR,Integer.parseInt(m.group(1))),m.start(),m.end());
+        if(m.find())return new Time(year(basis,Integer.parseInt(m.group(1))),m.start(),m.end());
         m=RELATIVE.matcher(n);
         if(m.find()){
             String v=m.group();
             var period=switch(v){
-                case "hoy"->day(Basis.CALENDAR,today);
-                case "ayer"->day(Basis.CALENDAR,today.minusDays(1));
-                case "anteayer"->day(Basis.CALENDAR,today.minusDays(2));
-                case "manana"->day(Basis.CALENDAR,today.plusDays(1));
-                case "esta semana"->week(Basis.CALENDAR,today);
-                case "semana pasada","semana anterior"->week(Basis.CALENDAR,today.minusWeeks(1));
-                case "este mes"->month(Basis.CALENDAR,YearMonth.from(today));
-                case "mes pasado","mes anterior"->month(Basis.CALENDAR,YearMonth.from(today).minusMonths(1));
-                case "este ano"->year(Basis.CALENDAR,today.getYear());
-                default->year(Basis.CALENDAR,today.getYear()-1);
+                case "hoy"->day(basis,today);
+                case "ayer"->day(basis,today.minusDays(1));
+                case "anteayer"->day(basis,today.minusDays(2));
+                case "manana"->day(basis,today.plusDays(1));
+                case "esta semana"->week(basis,today);
+                case "semana pasada","semana anterior"->week(basis,today.minusWeeks(1));
+                case "este mes"->month(basis,(basis==Basis.COMMERCIAL?MarcacionCalculos.periodo(today):YearMonth.from(today)));
+                case "mes pasado","mes anterior"->month(basis,(basis==Basis.COMMERCIAL?MarcacionCalculos.periodo(today):YearMonth.from(today)).minusMonths(1));
+                case "este ano"->year(basis,(basis==Basis.COMMERCIAL?MarcacionCalculos.periodo(today).getYear():today.getYear()));
+                default->year(basis,(basis==Basis.COMMERCIAL?MarcacionCalculos.periodo(today).getYear():today.getYear())-1);
             };
             return new Time(period,m.start(),m.end());
         }

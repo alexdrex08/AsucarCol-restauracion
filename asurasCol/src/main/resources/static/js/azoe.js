@@ -45,13 +45,20 @@
   scroll();
  }
  function mostrarError(titulo,mensaje){mostrar({titulo,mensaje,tipo:'error',datos:[],opciones:[],sugerencias:[],enlaces:[],pedirFecha:false},false);}
- function recordarRespuesta(r){if(!live())return;const m=String(r.titulo||'').match(/^Restauración ([0-9]{10,13})$/);const spv=r.datos?.find(d=>d.etiqueta==='SPV'&&/^[0-9]{10,13}$/.test(String(d.valor)));if((m&&spv&&String(spv.valor)===m[1])||(r.titulo==='Operación · confirmar'&&spv))window.AzoeRemote?.rememberRecord(String(spv.valor));else if(r.enlaces?.some(e=>/^\/clientes\/\d+$/.test(e.ruta))||['¿Es un nombre de cliente?','Búsqueda cancelada','Aclaremos la consulta','Clientes','Cliente no encontrado','Lista de clientes','Clientes con contacto incompleto','Lista de restauraciones','Restauraciones con observación','Recuento de restauraciones','Selección de restauraciones','Comparación de restauraciones','Desglose de restauraciones','Periodo no iniciado'].includes(r.titulo)||r.titulo==='SPV no encontrado'||r.titulo==='¿Qué identificador es?'||r.titulo==='Identifica el registro'||r.titulo==='Cliente sin restauraciones'||r.titulo.startsWith('Encontré ')&&r.opciones?.length||r.titulo==='Coincidencias del SPV'||r.titulo==='Operación · elegir restauración')window.AzoeRemote?.blockWrites?.();}
+ function recordarRespuesta(r){if(!live())return;const m=String(r.titulo||'').match(/^Restauración ([0-9]{10,13})$/);const spv=r.datos?.find(d=>d.etiqueta==='SPV'&&/^[0-9]{10,13}$/.test(String(d.valor)));if((m&&spv&&String(spv.valor)===m[1])||(r.titulo==='Operación · confirmar'&&spv))window.AzoeRemote?.rememberRecord(String(spv.valor));else if(r.enlaces?.some(e=>/^\/clientes\/\d+$/.test(e.ruta))||['¿Es un nombre de cliente?','Búsqueda cancelada','Aclaremos la consulta','Clientes','Cliente no encontrado','Lista de clientes','Clientes con contacto incompleto','Lista de restauraciones','Restauraciones con observación','Recuento de restauraciones','Selección de restauraciones','Comparación de restauraciones','Desglose de restauraciones','Periodo no iniciado','Consulta comercial','Desglose comercial','Comparación comercial','Presupuesto comercial','Cumplimiento comercial'].includes(r.titulo)||r.titulo==='SPV no encontrado'||r.titulo==='¿Qué identificador es?'||r.titulo==='Identifica el registro'||r.titulo==='Cliente sin restauraciones'||r.titulo.startsWith('Encontré ')&&r.opciones?.length||r.titulo==='Coincidencias del SPV'||r.titulo==='Operación · elegir restauración')window.AzoeRemote?.blockWrites?.();}
  function personalizarLocal(r){if(!trato?.nombre||r.opciones?.length||r.tipo==='error'||!/^Listo\.|^He mostrado |^Vamos a |^He cambiado |^De acuerdo/.test(r.mensaje||''))return r;if(localVariant++%3!==0)return r;return {...r,mensaje:trato.nombre+', '+r.mensaje.charAt(0).toLowerCase()+r.mensaje.slice(1)};}
  function intentoCliente(q){
    // Invalidate the old SPV before sending an explicit customer search, even on network failure.
    const n=q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/^[¿¡]+/,'').trim();
    return /^(?:(?:busca(?:r|me)?|consulta(?:r|me)?|localiza(?:r|me)?|ubica(?:r|me)?|muestra(?:me)?|ver|quiero ver|dime) )?(?:el |la )?cliente(?: |$)/.test(n)||
      /^(?:(?:cuantas|cuantos|cantidad de|total de|muestra(?:me)?|busca(?:r|me)?|consulta(?:r|me)?|ver|quiero ver|dime) )?(?:las )?restauraciones(?: |$)/.test(n);
+ }
+ function intentoComercial(q){
+  const n=q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/^[¿¡]+/,'').trim();
+  if(/^(?:registra|registrar|guarda|guardar|modifica|cambia|actualiza|elimina|borra|hoy vendi)\b/.test(n))return false;
+  if(/^(?:y|ahora|entonces|tambien|solo)\b/.test(n)&&/\b(?:tipo [ab]|solo [ab]|ambos tipos|ventas?|marcaciones|presupuesto|cumplimiento|por (?:dia|semana|mes))\b/.test(n))return true;
+  return /^(?:(?:compara(?:r|me)?|consulta(?:r|me)?|muestrame|dime|agrupa|desglosa|calcula) )?(?:(?:las?|los?|el) )?(?:(?:cuantas|cantidad de|total de|numero de) )?(?:marcaciones|ventas?|presupuestos?|cumplimiento|avance|cuanto (?:vendimos|vendi|se vendio|hemos vendido|facturamos)|como vamos|como voy|cual es el presupuesto)\b/.test(n)&&
+   /\b(?:entre|desde|hasta|del? [0-9]+|ultimos|por (?:dia|semana|mes|estado|asesor)|compara\w*|contra|versus|vs|ano|anual|comercial|comerciales|(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre) (?:de )?[0-9]{4}|de (?:hoy|ayer|anteayer|manana) al?)\b/.test(n);
  }
  function intentoConjunto(q){
    const n=q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/^[¿¡]+/,'').replace(/^(?:y|ahora|entonces) /,'').trim();
@@ -154,12 +161,12 @@
  async function procesarEnvio(q){
   if(!live()||busy||!loaded)return;q=q.trim();if(!q)return;if(!operando&&/^(?:cierra|cerrar|oculta) (?:a )?azoe[.!]?$/i.test(q)){input.value='';cerrar();return;}
   if(await gestionarTrato(q)||!live())return;
-  if(!serverPending&&!operando&&!fechaPendiente&&!esAnotacion(q)&&!intentoConjunto(q)&&window.AzoeRemote){
+  if(!serverPending&&!operando&&!fechaPendiente&&!esAnotacion(q)&&!intentoConjunto(q)&&!intentoComercial(q)&&window.AzoeRemote){
    lock(true);status.textContent='Comprobando ventanas…';
    let remote=null;try{remote=await window.AzoeRemote.handle(q,root.dataset.base);}finally{lock(false);status.textContent='';}
    if(!live())return;if(remote){log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);log.append(element('div','azoe-question-bubble ag-motion-question',q));input.value='';date.value='';mostrarFecha(false);mostrar(personalizarLocal(remote),true,true,"local");maybeTrato(remote);if(!panel.hidden)input.focus({preventScroll:true});return;}
   }
-  const negocio=esAnotacion(q)||intentoConjunto(q)||(!window.AzoeNavigation?.explicitExport?.(q)&&/\b(?:export\w*|excel|xlsx|imprim\w*|spv|psv)\b/i.test(q))||intentoSpv(q)||(/\b\d{4}\b/.test(q)&&/\b(?:cambia\w*|fecha|producto|cliente)\b/i.test(q));
+  const negocio=esAnotacion(q)||intentoConjunto(q)||intentoComercial(q)||(!window.AzoeNavigation?.explicitExport?.(q)&&/\b(?:export\w*|excel|xlsx|imprim\w*|spv|psv)\b/i.test(q))||intentoSpv(q)||(/\b\d{4}\b/.test(q)&&/\b(?:cambia\w*|fecha|producto|cliente)\b/i.test(q));
   const navigation=serverPending||operando||negocio?null:window.AzoeNavigation?.handle(q,root.dataset.base);
   if(navigation){window.AzoeWorkspace?.clearPending?.();window.AzoeRemote?.clearPending();}
   const local=serverPending||operando||negocio?null:(navigation||window.AzoeWorkspace?.handle(q));
@@ -175,7 +182,7 @@
   log.querySelectorAll('.azoe-choice').forEach(b=>b.disabled=true);
   log.append(element('div','azoe-question-bubble ag-motion-question',(/^confirmar [a-f0-9]{32}$/.test(q)?'Confirmar operación':q)+(fecha?' · '+fecha:'')));scroll();input.value='';
   try{
-   if(!operando&&(intentoSpv(q)||intentoCliente(q)||intentoConjunto(q)))window.AzoeRemote?.blockWrites?.();
+   if(!operando&&(intentoSpv(q)||intentoCliente(q)||intentoConjunto(q)||intentoComercial(q)))window.AzoeRemote?.blockWrites?.();
    const ctx=window.AzoeRemote?.context?.();
    const affirmative=/^(?:sí|si|confirmo|confirmar|sí confirmo|si confirmo|de acuerdo)$/i.test(q);const body={pregunta:confirmToken&&affirmative?confirmToken:q,periodo:root.dataset.periodo||null,fecha,spvActivo:ctx?.record||null,contextoBloqueado:ctx?.writeBlocked===true};
    const r=await request(root.dataset.endpoint,{method:'POST',headers:{'Content-Type':'application/json',[header]:csrf},body:JSON.stringify(body)});

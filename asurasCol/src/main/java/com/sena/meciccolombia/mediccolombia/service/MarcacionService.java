@@ -92,6 +92,25 @@ public class MarcacionService {
             default -> throw new IllegalArgumentException("Acción no válida.");
         };
     }
+    /** A complete read uses one server-resolved store, including both comparison windows. */
+    @Transactional(readOnly=true)
+    public AzoeMarkingRead.Report lecturaAzoe(AzoeMarkingRead.Prepared prepared){
+        Objects.requireNonNull(prepared);
+        String scope=tienda();
+        var first=lecturaAzoeVentana(scope,prepared.request().query(),prepared.first());
+        var second=prepared.second()==null?null:lecturaAzoeVentana(scope,prepared.request().query(),prepared.second());
+        return new AzoeMarkingRead.Report(scope,first,second);
+    }
+    private AzoeMarkingRead.Summary lecturaAzoeVentana(String scope,AzoeQueryContract.Query query,AzoeMarkingRead.Window window){
+        var actual=window.actual();var target=window.target();
+        List<AzoeMarkingRead.Day> rows=actual==null||actual.days()==0?List.of():
+            dias.findByTiendaAndFechaBetweenOrderByFechaAsc(scope,actual.from(),actual.untilExclusive().minusDays(1)).stream()
+                .map(d->new AzoeMarkingRead.Day(d.getFecha(),d.getCantidadA(),d.getCantidadB(),d.getTarifaA(),d.getTarifaB())).toList();
+        List<AzoeMarkingRead.Budget> metas=target==null?List.of():
+            presupuestos.findByTiendaAndInicioSemanaBetweenOrderByInicioSemanaAsc(scope,target.from(),target.untilExclusive().minusDays(1)).stream()
+                .map(d->new AzoeMarkingRead.Budget(d.getInicioSemana(),d.getValor())).toList();
+        return AzoeMarkingRead.summarize(query,window,rows,metas);
+    }
     public record AsesorDia(LocalDate fecha,String codigo,int marcaciones,int facturas) {}
     @Transactional(readOnly=true)
     public List<AsesorDia> asesoresRango(LocalDate desde,LocalDate hasta) {

@@ -109,6 +109,11 @@ async function run(){
  await send('Muéstrame la lista de restauraciones entre ayer y hoy');
  check(lastBody.pregunta==='Muéstrame la lista de restauraciones entre ayer y hoy'&&lastBody.contextoBloqueado&&remoteCalls===rc&&localCalls===lc,'natural list blocks old anchor even on network failure');
  fail=false;$('azoe-close').events.click();await $('azoe-launch').events.click();
+ await send('SPV 2790');rc=remoteCalls;lc=localCalls;
+ next=()=>{next=null;return make('Consulta comercial','Marcaciones de tienda');};
+ await send('Cuántas marcaciones tipo A desde ayer hasta hoy');check(lastBody.pregunta==='Cuántas marcaciones tipo A desde ayer hasta hoy'&&lastBody.contextoBloqueado&&remoteCalls===rc&&localCalls===lc,'commercial range server only');
+ rc=remoteCalls;lc=localCalls;next=()=>{next=null;return make('Consulta comercial','Ventas');};await send('Y solo tipo B');check(lastBody.pregunta==='Y solo tipo B'&&lastBody.contextoBloqueado&&remoteCalls===rc&&localCalls===lc,'commercial follow server only');
+ await send('SPV 2790');rc=remoteCalls;lc=localCalls;fail=true;await send('Compara ventas este mes con el mes pasado');check(lastBody.pregunta==='Compara ventas este mes con el mes pasado'&&lastBody.contextoBloqueado&&remoteCalls===rc&&localCalls===lc,'comparison blocks stale SPV');fail=false;$('azoe-close').events.click();await $('azoe-launch').events.click();
  const before=requests;$('azoe-question').value='SPV 2790';$('azoe-form').events.submit({preventDefault(){}});$('azoe-form').events.submit({preventDefault(){}});await flush();
  check(requests===before+1,'simultaneous submissions only one request');
  console.log(checks+' comprobaciones de Azoe UI correctas (DOM y red simulados).');

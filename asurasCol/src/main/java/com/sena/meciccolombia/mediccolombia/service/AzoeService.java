@@ -26,7 +26,7 @@ public class AzoeService {
     private static final MarcacionFormato F=new MarcacionFormato();
     private static final DateTimeFormatter FECHA=DateTimeFormatter.ofPattern("d 'de' MMMM 'de' uuuu",Locale.forLanguageTag("es-CO"));
     private static final DateTimeFormatter HORA=DateTimeFormatter.ofPattern("d 'de' MMMM 'de' uuuu, HH:mm",Locale.forLanguageTag("es-CO"));
-    private static final List<String> INICIO=List.of("¿Cuánto me falta esta semana?","¿Cuántas marcaciones necesito hoy?","Consultar restauración por SPV","Buscar cliente por nombre","¿Cuántas restauraciones he subido hoy?","¿Cuántas están en tienda?","Ventanas disponibles");
+    private static final List<String> INICIO=List.of("¿Cuánto me falta esta semana?","¿Cuántas marcaciones necesito hoy?","Consultar restauración por SPV","Buscar cliente por nombre","¿Cuántas restauraciones he subido hoy?","¿Cuántas están en tienda?","Ejemplos de consultas de marcaciones","Ventanas disponibles");
     public record Dato(String etiqueta,String valor){}
     public record Opcion(int numero,String etiqueta,String valor,String tipo){
         public Opcion(int numero,String etiqueta,String valor){this(numero,etiqueta,valor,null);}
@@ -48,13 +48,14 @@ public class AzoeService {
         private String pendiente;
         private String consultaFecha;
         private Contexto marcacion;
+        private AzoeAdvancedMarking.Request marcacionAvanzada;
         private LocalDate fechaMarcacion;
         private LocalDate hoyConsulta;
         private String dominio="";
         private Tema tema=Tema.GENERAL;
         private int varianteSocial, varianteTrato;
         public synchronized Tema tema(){return tema;}
-        private void cancelarConsulta(){invalidarResultados();observadoRest=null;nombrePendiente=null;venceNombre=null;venceOpciones=null;opciones=List.of();actual=null;pendiente=null;consultaFecha=null;preguntaRecuento=null;marcacion=null;fechaMarcacion=null;filtroRest=null;paginaRest=0;dominio="";listadoEspecial=null;paginaEspecial=0;numeroPendiente=null;venceNumero=null;busquedaPendiente=null;venceBusqueda=null;flujo.limpiar();}
+        private void cancelarConsulta(){invalidarResultados();observadoRest=null;nombrePendiente=null;venceNombre=null;venceOpciones=null;opciones=List.of();actual=null;pendiente=null;consultaFecha=null;preguntaRecuento=null;marcacion=null;marcacionAvanzada=null;fechaMarcacion=null;filtroRest=null;paginaRest=0;dominio="";listadoEspecial=null;paginaEspecial=0;numeroPendiente=null;venceNumero=null;busquedaPendiente=null;venceBusqueda=null;flujo.limpiar();}
         private Long usuarioId;
         private String usuarioNombre;
         private String tratoNombre;
@@ -314,6 +315,11 @@ public class AzoeService {
         if(seleccion!=null)return responderConjunto(c,seleccion,Instant.now());
         boolean previoRest=c.filtroRest!=null&&c.dominio.equals("recuento");
         if(AzoeAdvancedRestoration.candidate(pregunta,previoRest))return responderAvanzada(c,pregunta,hoy);
+        var previaComercial="marcacion-avanzada".equals(c.dominio)?c.marcacionAvanzada:null;
+        if(n.matches("^(?:(?:dame|muestra(?:me)?) )?ejemplos de (?:consultas? de )?marcaciones$"))return texto("Ejemplos de consultas comerciales","Combina periodos comerciales, rangos exactos, tipos A/B, ventas y presupuestos. Prueba estas frases; después pregunta «Y solo tipo B» o «Y por semana».",EJEMPLOS_COMERCIALES);
+        if(AzoeAdvancedMarking.candidate(sinReformular,previaComercial))return responderMarcacionAvanzada(c,sinReformular,hoy,previaComercial);
+        if(previaComercial!=null&&AzoeComprension.esContexto(n))return texto("Nuestro contexto","Conservo el periodo, la métrica, el tipo y el desglose de la última consulta comercial.",List.of("Y ventas","Y marcaciones"));
+        c.marcacionAvanzada=null;if("marcacion-avanzada".equals(c.dominio))c.dominio="";
         // The next business turn invalidates the old capture. Pagination is a new
         // read and captures its own revision. Social turns have already returned.
         c.invalidarResultados();
@@ -927,6 +933,49 @@ public class AzoeService {
     private static List<HistorialResponseDTO> historial(RestauracionDetalleDTO r){
         return r.getHistorial()==null?List.of():r.getHistorial().stream().filter(h->h.getFecha()!=null).toList();
     }
+
+    private static final List<String> EJEMPLOS_COMERCIALES=List.of("Cuántas marcaciones tipo A desde ayer hasta hoy","Ventas por semana de los últimos 30 días","Compara ventas este mes con el mes pasado","Presupuesto por semana este mes comercial","Cumplimiento del presupuesto este mes comercial");
+    private Respuesta aclararComercial(String mensaje){return texto("Aclaremos la consulta",mensaje,EJEMPLOS_COMERCIALES);}
+    private Respuesta responderMarcacionAvanzada(Conversacion c,String pregunta,LocalDate hoy,AzoeAdvancedMarking.Request previa){
+        c.cancelarConsulta();c.referenciaBloqueada=true;c.tema=Tema.MARCACIONES;
+        var parsed=AzoeAdvancedMarking.parse(pregunta,hoy,previa);if(parsed.error()!=null)return aclararComercial(parsed.error());
+        var req=parsed.request();var q=req.query();
+        if(AzoeQueryContract.plan(q,x->c.usuarioId!=null).outcome()!=AzoeCapabilityCatalog.Outcome.READY)return aclararComercial("No pude validar tu sesión para consultar la tienda.");
+        try{
+            var prepared=AzoeMarkingRead.prepare(req,hoy);var report=datosMarcacion.lecturaAzoe(prepared);
+            if(report==null||report.first()==null||prepared.second()!=null&&report.second()==null)return aclararComercial("No pude verificar los datos de la tienda.");
+            c.marcacionAvanzada=req;c.dominio="marcacion-avanzada";
+            boolean budget=q.metric()==AzoeQueryContract.Metric.MARKINGS_BUDGET,units=q.metric()==AzoeQueryContract.Metric.MARKINGS_COUNT;
+            var filter=(AzoeQueryContract.MarkingFilters)q.filters();
+            var out=new ArrayList<Dato>();out.add(dato("Tienda activa",report.store()));out.add(dato("Tipo",switch(filter.type()){case A->"A";case B->"B";case ALL->"Ambos tipos";}));
+            var a=report.first().total();
+            if(prepared.second()!=null){
+                var b=report.second().total();
+                out.add(dato("Primer periodo",rango(prepared.first().period().dates())));out.add(dato("Primer intervalo leído",rango(a.dates())));out.add(dato("Primero",valorComercial(a,budget,units)));out.add(dato("Cobertura primero",coberturaComercial(a,budget)));
+                out.add(dato("Segundo periodo",rango(prepared.second().period().dates())));out.add(dato("Segundo intervalo leído",rango(b.dates())));out.add(dato("Segundo",valorComercial(b,budget,units)));out.add(dato("Cobertura segundo",coberturaComercial(b,budget)));
+                Long x=budget?a.target():(a.hasActual()?Long.valueOf(a.value()):null);Long y=budget?b.target():(b.hasActual()?Long.valueOf(b.value()):null);
+                if(x==null||y==null)out.add(dato("Variación","No calculable: falta información de un periodo."));
+                else{long delta=x-y;out.add(dato("Diferencia",units?F.entero(delta):F.cop(delta)));var variacion=AzoeMarkingRead.change(x,y);out.add(dato("Variación",variacion==null?"No calculable (base cero)":F.porcentaje(variacion)));}
+                String modo=budget?"Metas semanales completas planificadas; no se recortan por la fecha actual.":req.comparison()==AzoeQueryContract.ComparisonMode.COMPLETE_PERIODS?"Comparación de periodos comerciales cerrados.":"Comparación del mismo número de días terminados; hoy no se incluye.";
+                return respuesta("Comparación comercial",modo+" "+(budget?"Una meta ausente no equivale a cero.":"Se comparan únicamente registros disponibles, no ventas supuestas."),out,budget?EJEMPLOS_COMERCIALES:List.of("Y solo tipo A","Y solo tipo B","Y ambos tipos","Y marcaciones","Y ventas"),List.of(new Enlace("Abrir Marcaciones","/marcaciones")),false);
+            }
+            out.add(dato("Periodo solicitado",rango(prepared.first().period().dates())));
+            if(prepared.first().actual()!=null){var actual=prepared.first().actual();out.add(dato("Intervalo registrado",actual.days()==0?"Periodo no iniciado":rango(actual)));out.add(dato("Días con registro",a.registered()+" de "+a.observed()+" días consultables"));out.add(dato("Días sin registro",F.entero(a.observed()-a.registered())));out.add(dato(units?"Marcaciones":"Ventas registradas",valorComercial(a,false,units)));}
+            if(budget){out.add(dato("Presupuesto completo",valorComercial(a,true,false)));out.add(dato("Semanas con presupuesto",a.configuredWeeks()+" de "+a.weeks()));if(a.target()==null&&a.configuredWeeks()>0)out.add(dato("Subtotal configurado (incompleto)",F.cop(a.configuredTarget())));
+                if(req.fulfillment()){var pct=a.fulfillment();out.add(dato("Cumplimiento del presupuesto completo",pct==null?"No calculable":F.porcentaje(pct)));if(a.target()!=null&&a.hasActual())out.add(dato("Faltante sobre lo registrado",F.cop(MarcacionCalculos.faltante(a.value(),a.target()))));}
+            }
+            for(var g:report.first().groups()){String v=valorComercial(g,budget,units)+" · "+coberturaComercial(g,budget);if(req.fulfillment())v+=" · Ventas: "+valorComercial(g,false,false)+" · Cumplimiento: "+(g.fulfillment()==null?"No calculable":F.porcentaje(g.fulfillment()));out.add(dato(rango(g.dates()),v));}
+            String msg=budget?"Metas de semanas comerciales completas. Una semana sin presupuesto no cuenta como cero.":"Total de los registros de la tienda activa en el intervalo consultado.";
+            if(prepared.first().actual()!=null)msg+=" "+(prepared.first().actual().days()==0?"Periodo no iniciado; no hay ventas que consultar.":q.period().untilExclusive().isAfter(hoy)?"Periodo parcial hasta hoy, jornada en curso incluida.":"Periodo cerrado.")+" Los días sin registro no equivalen a cero ventas.";
+            if(req.fulfillment())msg+=" El porcentaje se calcula contra la meta completa, no contra un presupuesto diario ni una proyección.";
+            String title=req.fulfillment()?"Cumplimiento comercial":budget?"Presupuesto comercial":q.group()!=AzoeQueryContract.Group.NONE?"Desglose comercial":"Consulta comercial";
+            var suggestions=budget?List.of("Y por semana","Y cumplimiento","Y ventas","Presupuesto por mes este año comercial"):List.of("Y solo tipo A","Y solo tipo B","Y ambos tipos","Y por semana",units?"Y ventas":"Y marcaciones");
+            return respuesta(title,msg,out,suggestions,List.of(new Enlace("Abrir Marcaciones","/marcaciones")),false);
+        }catch(IllegalArgumentException|ArithmeticException ex){c.marcacionAvanzada=null;c.dominio="";return aclararComercial(ex instanceof ArithmeticException?"Los importes registrados superan el rango admitido.":ex.getMessage());}
+    }
+    private static String coberturaComercial(AzoeMarkingRead.Bucket b,boolean budget){return budget?b.configuredWeeks()+" de "+b.weeks()+" semanas configuradas":b.registered()+" de "+b.observed()+" días con registro";}
+    private static String valorComercial(AzoeMarkingRead.Bucket b,boolean budget,boolean units){if(budget)return b.target()!=null?F.cop(b.target()):"Incompleto ("+b.configuredWeeks()+" de "+b.weeks()+" semanas)";if(b.observed()==0)return "Periodo no iniciado";return !b.hasActual()?"Sin registros":units?F.entero(b.value()):F.cop(b.value());}
+
     private Respuesta responderMarcacion(Conversacion c,String pregunta,YearMonth periodo,LocalDate elegida,LocalDate hoy){
         String n=normalizar(pregunta);
         boolean mismoDominio=c.dominio.equals("marcacion");
